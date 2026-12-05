@@ -108,6 +108,8 @@ export interface UpgradeStep {
   checkNote?: string;
   /** The change itself, so several steps can be applied together and exported (`apply`). */
   change?: ApplyChange;
+  /** For gear steps: what to search for on the trade site. */
+  trade?: { type: string; name?: string };
 }
 
 export interface Problem {

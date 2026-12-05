@@ -611,7 +611,11 @@ local function equipped(slotName)
 	return slot and slot.selItemId and slot.selItemId ~= 0 and build.itemsTab.items[slot.selItemId] or nil
 end
 
-local function rankGems()
+local function rankGems(request)
+	-- Measured in chunks (from, count over the candidate list) so other calls, such as hover
+	-- tooltips, get a turn between them; `total` says how many candidates there are.
+	local from = math.max(1, math.floor(tonumber(request.from) or 1))
+	local last = request.count and from + math.floor(tonumber(request.count) or 0) - 1 or math.huge
 	local group = mainSocketGroup()
 	if not group then return { options = { } } end
 	local supports = { }
@@ -636,16 +640,19 @@ local function rankGems()
 	for i, gem in ipairs(group.gemList or { }) do
 		if i ~= replace and gem.gemData then families[gem.gemData.gemFamily or gem.gemData.name] = true end
 	end
-	local options = { }
+	local options, total = { }, 0
 	for _, s in ipairs(compatibleSupports()) do
 		local gem = build.data.gems[s.id]
 		local family = gem.gemFamily or gem.name
 		if not (gem.tags and gem.tags.lineage) and not families[family] then
-			local after = withGems(group, s.id, replace)
-			if after then options[#options + 1] = { name = s.name, family = family, after = after } end
+			total = total + 1
+			if total >= from and total <= last then
+				local after = withGems(group, s.id, replace)
+				if after then options[#options + 1] = { name = s.name, family = family, after = after } end
+			end
 		end
 	end
-	return { skill = activeGemName(group), replaces = replaceName, supports = #supports, options = options }
+	return { skill = activeGemName(group), replaces = replaceName, supports = #supports, options = options, total = total }
 end
 
 local function rankPassives(request)
@@ -739,7 +746,7 @@ function poetool.rank(json)
 	local request = dkjson.decode(json or "")
 	if type(request) ~= "table" then error("rank expects a JSON object") end
 	local result
-	if request.kind == "gems" then result = rankGems()
+	if request.kind == "gems" then result = rankGems(request)
 	elseif request.kind == "passives" then result = rankPassives(request)
 	elseif request.kind == "gear" then result = rankGear(request)
 	elseif request.kind == "fixes" then result = rankFixes(request)
@@ -1115,8 +1122,16 @@ function poetool.eval(code)
 	return tostring(fn())
 end
 
+-- Calls that leave a lot of garbage behind. PoB's GC pause (400) lets the Lua heap reach about
+-- twice its live size before collecting, and WebAssembly memory never shrinks, so a phone keeps
+-- that peak. A full collection after these calls keeps the peak at ~320 MB instead of ~550 MB,
+-- for ~10% more engine time (docs/m0-report.md). It doesn't change any number.
+local COLLECT_AFTER = { load_code = true, load_xml = true, rank = true, apply = true }
+
 function poetool_call(name, payload)
 	local fn = poetool[name]
 	if not fn then error("unknown poetool call: " .. tostring(name)) end
-	return fn(payload)
+	local result = fn(payload)
+	if COLLECT_AFTER[name] then collectgarbage("collect") end
+	return result
 end

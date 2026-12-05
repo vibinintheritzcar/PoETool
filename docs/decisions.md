@@ -8,6 +8,18 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: ranked next steps
 
+### D27 · Trade links search the base type, not the mods
+
+- **Decision:** a gear step's "Find on trade" opens the official trade site searching for the
+  item's base type (or a unique by name), online sellers, cheapest first, in a league the player
+  types (kept in the browser; default "Standard"). The mods are listed in the step for the player
+  to add as filters. Built in `data/trade.ts` as `trade2/search/poe2/<league>?q=<query>`.
+- **Why not the mods:** the trade site's stat ids aren't documented by GGG, and the site sits
+  behind a bot check we don't get around, so we can't verify them. Our rules allow links to the
+  trade site, not reverse-engineered data. Revisit if GGG documents the trade search.
+- **Needs checking by a person:** that the link opens a filled-in search, and the 1.0 league's
+  name at launch. Changing the default league is one line in `data/trade.ts`.
+
 ### D26 · Steps apply together and export as a PoB code
 
 - **Decision:** host.lua's `apply` applies chosen steps to the build as PoB's own tabs would

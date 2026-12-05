@@ -98,7 +98,7 @@ export interface WhatIfResult {
  * passives), the target's items slot by slot, and a resistance added to an equipped piece.
  */
 export type RankRequest =
-  | { kind: "gems" }
+  | { kind: "gems"; from?: number; count?: number }
   | { kind: "passives"; maxCost?: number; target?: number[] }
   | { kind: "gear"; gear: { slot: string; raw: string }[] }
   | { kind: "fixes"; fixes: { element: string; amount: number }[] };
@@ -137,6 +137,8 @@ export interface RankResult {
   /** The support each option replaces, when the main skill's supports are full. */
   replaces?: string;
   supports?: number;
+  /** gems: how many candidates there are in all, when measured in chunks. */
+  total?: number;
 }
 
 /** One change `apply` can make to the build, as PoB's own tabs would. */

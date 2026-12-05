@@ -2,6 +2,7 @@ import { Check, Circle, CircleDot, Diamond, Eye, Gauge, Gem, Info, Network, Rota
 import { useState } from "react";
 import { href } from "../app/router.ts";
 import { STATS, describeChange, formatStat, label } from "../data/stats.ts";
+import { readLeague, saveLeague, tradeUrl } from "../data/trade.ts";
 import type { Part, StatKey, Stats, UpgradeStep } from "../data/types.ts";
 
 const KIND = {
@@ -45,6 +46,46 @@ function PartsBox({ parts }: { parts: Part[] }) {
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/** Opens the official trade site on the item's base (or the unique), in the player's league. */
+function TradeNote({ step }: { step: UpgradeStep }) {
+  const [league, setLeague] = useState(readLeague);
+  const item = step.trade;
+  return (
+    <div className="inline-note trade-note" role="status">
+      <Info aria-hidden="true" />
+      <div>
+        {item ? (
+          <p>
+            <a href={tradeUrl(item, league)} target="_blank" rel="noreferrer">
+              Search the trade site for {item.name ?? item.type}
+            </a>
+            {item.name ? "." : ", then add the mods from the parts box as filters."}
+          </p>
+        ) : (
+          <p>
+            Search the{" "}
+            <a href="https://www.pathofexile.com/trade2" target="_blank" rel="noreferrer">
+              official trade site
+            </a>{" "}
+            for the mods in the parts box.
+          </p>
+        )}
+        <label className="trade-league">
+          League{" "}
+          <input
+            className="field"
+            value={league}
+            onChange={(e) => setLeague(e.target.value)}
+            onBlur={() => saveLeague(league)}
+            spellCheck={false}
+            autoComplete="off"
+          />
+        </label>
+      </div>
     </div>
   );
 }
@@ -164,18 +205,7 @@ export function StepPlate({ step, index, state, open, onToggle, previewing, onPr
               </button>
             )}
           </div>
-          {note && (
-            <p className="inline-note" role="status">
-              <Info aria-hidden="true" />
-              <span>
-                Trade searches arrive with trade support in a later version. For now, search the{" "}
-                <a href="https://www.pathofexile.com/trade2" target="_blank" rel="noreferrer">
-                  official trade site
-                </a>{" "}
-                for the mods in the parts box.
-              </span>
-            </p>
-          )}
+          {note && <TradeNote step={step} />}
         </div>
       )}
     </article>

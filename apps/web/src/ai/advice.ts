@@ -122,6 +122,7 @@ function stepFrom(s: Suggestion, r: WhatIfResult, index: number, ctxStats: Map<s
   return {
     ...base,
     touches: slot,
+    trade: r.base ? { type: r.base } : undefined,
     parts: [
       {
         qty: 1,
