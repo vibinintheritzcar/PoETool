@@ -842,6 +842,127 @@ function poetool.apply(json)
 	return toJson(result)
 end
 
+-- Guide stages (M2, D29) ----------------------------------------------------------------------
+-- Guides often hold several stages: PoB loadouts (a tree, item set and skill set with matching
+-- names) or just several passive trees. stages lists them as PoB's loadout menu does; choose_stage
+-- makes one active with PoB's own SetActiveLoadout (or SetActiveSpec) and returns that stage as a
+-- PoB code, which the app opens like any paste. Then the build is put back as it was loaded.
+local function loadoutNames()
+	local names = { }
+	local control = build.controls and build.controls.buildLoadouts
+	for _, entry in ipairs(control and control.list or { }) do
+		if type(entry) == "string" and not entry:find("^%^7%^7") and entry ~= "No Loadouts" then names[#names + 1] = entry end
+	end
+	return names
+end
+
+function poetool.stages()
+	if build.SyncLoadouts then build:SyncLoadouts() end
+	local specs = { }
+	for id, spec in ipairs(build.treeTab.specList or { }) do
+		specs[#specs + 1] = { id = id, title = spec.title or "Default", nodes = (function() local n = 0 for _ in pairs(spec.allocNodes or { }) do n = n + 1 end return n end)() }
+	end
+	local active = build.treeTab.specList[build.treeTab.activeSpec]
+	return toJson({ loadouts = loadoutNames(), specs = specs, activeSpec = build.treeTab.activeSpec, activeTitle = active and active.title or "Default" })
+end
+
+function poetool.choose_stage(json)
+	local request = dkjson.decode(json or "") or { }
+	local original = loadedXml or build:SaveDB("code")
+	local ok, result = pcall(function()
+		if request.loadout then
+			if build.SyncLoadouts then build:SyncLoadouts() end
+			local loadout = build:GetLoadoutByName(request.loadout)
+			if not loadout or not loadout.specId then error("There's no loadout called \"" .. tostring(request.loadout) .. "\".") end
+			build:SetActiveLoadout(loadout)
+		else
+			local id = tonumber(request.spec)
+			if not id or not build.treeTab.specList[id] then error("There's no passive tree " .. tostring(request.spec) .. " in this build.") end
+			build.treeTab:SetActiveSpec(id)
+		end
+		build.buildFlag = true
+		runCallback("OnFrame")
+		return (common.base64.encode(Deflate(build:SaveDB("code"))):gsub("+", "-"):gsub("/", "_"))
+	end)
+	poetool.load_xml(original)
+	if not ok then error(result) end
+	return result
+end
+
+-- In-game Build Planner export (M1, D28) ------------------------------------------------------
+-- The loaded build as a Build object of GGG's documented *.build format (developer docs, "Build
+-- Planner (PoE2 only)", version 1, experimental): ascendancy, skills with their supports (gem ids
+-- are BaseItemTypes ids, which PoB keeps as gemId), and gear slots (uniques by name, rares as
+-- text). Passives are left out: the format wants PassiveSkills ids ("strength89"), which neither
+-- PoB nor any source we may use maps from the tree's numeric ids.
+local PLANNER_SLOTS = { ["Weapon 1"] = "Weapon1", ["Body Armour"] = "BodyArmour1", Boots = "Boots1", Helmet = "Helm1",
+	Gloves = "Gloves1", Belt = "Belt1", ["Ring 1"] = "Ring1", ["Ring 2"] = "Ring2", Amulet = "Amulet1" }
+local PLANNER_SLOT_ORDER = { "Weapon 1", "Helmet", "Body Armour", "Gloves", "Boots", "Belt", "Amulet", "Ring 1", "Ring 2" }
+
+-- GGG's markup treats braces as tags: keep them out of plain text.
+local function plannerText(s)
+	return (tostring(s or ""):gsub("[{}<>]", ""))
+end
+
+function poetool.planner_build(json)
+	local request = json and json ~= "" and dkjson.decode(json) or { }
+	local spec = build.spec
+	local class = spec.tree.classes[spec.curClassId]
+	local ascendClass = class and class.classes and class.classes[spec.curAscendClassId]
+
+	local skills = { }
+	for _, group in ipairs(build.skillsTab.socketGroupList or { }) do
+		if group.enabled ~= false and not group.source then
+			local active, supports = nil, { }
+			for _, gem in ipairs(group.gemList or { }) do
+				local data = gem.gemData
+				if gem.enabled ~= false and data and gem.gemId and gem.gemId:find("^Metadata/") then
+					if isSupport(data) then
+						supports[#supports + 1] = gem.gemId
+					elseif not active and not (data.tags and data.tags.meta) then
+						active = gem.gemId
+					end
+				end
+			end
+			if active then
+				local skill = { id = active }
+				if #supports > 0 then skill.support_skills = supports end
+				skills[#skills + 1] = skill
+			end
+		end
+	end
+
+	local slots = { }
+	for _, slotName in ipairs(PLANNER_SLOT_ORDER) do
+		local item = equipped(slotName)
+		if item then
+			local entry = { inventory_id = PLANNER_SLOTS[slotName] }
+			if item.rarity == "UNIQUE" or item.rarity == "RELIC" then
+				entry.unique_name = item.title
+			else
+				local lines = { }
+				for _, modLine in ipairs(item.explicitModLines or { }) do
+					local line = plainModLine(modLine, item)
+					if line then lines[#lines + 1] = plannerText(line) end
+				end
+				entry.additional_text = "<silver>{" .. plannerText(item.baseName or item.name) .. "}"
+					.. (#lines > 0 and "\n<grey>{" .. concat(lines, "\n") .. "}" or "")
+			end
+			slots[#slots + 1] = entry
+		end
+	end
+
+	local out = {
+		name = plannerText(request.name ~= nil and request.name or ((spec.curAscendClassName ~= "None" and spec.curAscendClassName or spec.curClassName) .. " build")),
+		author = "POETool",
+		description = plannerText(request.description or "Exported by POETool from a Path of Building code. Passives aren't included: follow the tree in Path of Building."),
+		skills = skills,
+		inventory_slots = slots,
+	}
+	if ascendClass and ascendClass.internalId then out.ascendancy = ascendClass.internalId end
+	return toJson(out)
+end
+
 -- Hover details -----------------------------------------------------------------------------
 -- PoB's own tooltip for a passive, an equipped item or a skill gem: the lines desktop PoB shows
 -- on hover, built by the same functions, stat differences included (PoB measures those on a

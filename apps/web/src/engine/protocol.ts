@@ -47,7 +47,19 @@ export interface LoadResult {
   newer?: NewerContent;
   /** The character check-up. Missing when it couldn't run. */
   checkup?: Check[];
+  /** A guide's stages (PoB loadouts or passive trees), when it has more than one. */
+  stages?: Stages;
 }
+
+export interface Stages {
+  loadouts: string[];
+  specs: { id: number; title: string; nodes: number }[];
+  activeSpec: number;
+  activeTitle: string;
+}
+
+/** A stage to make active: a PoB loadout by name, or a passive tree by its position. */
+export type StageChoice = { loadout: string } | { spec: number };
 
 /** One check-up finding, from PoB's own conditions (host.lua `checkup`). The app words it. */
 export type Check =
@@ -199,6 +211,10 @@ export interface EngineMethods {
   whatIf(code: string, change: WhatIfChange): Promise<WhatIfResult>;
   /** Loads the build from its code if needed, then measures one kind of candidate change. */
   rank(code: string, request: RankRequest): Promise<RankResult>;
+  /** The build with another stage active, as a PoB code (D29). */
+  chooseStage(code: string, choice: StageChoice): Promise<string>;
+  /** The build as a Build object for the game's Build Planner (*.build JSON, D28). */
+  plannerBuild(code: string, request: { name?: string; description?: string }): Promise<string>;
   /** Applies changes together on the loaded build, then puts it back as it was. */
   apply(code: string, changes: ApplyChange[]): Promise<ApplyResult>;
   /** Loads the build from its code if needed, then builds PoB's hover tooltip for one thing. */
