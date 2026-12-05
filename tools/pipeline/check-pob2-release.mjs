@@ -23,4 +23,5 @@ const message = newer
   : `PoB2 pin ${pinned} is current against the latest stable release (${latest}).`;
 console.log(message);
 if (newer && process.env.GITHUB_ACTIONS === "true") console.log(`::warning title=PoB2 update available::${message}`);
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `newer=${newer}\nlatest=${latest}\npinned=${pinned}\n`);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `# PoB2 release check\n\n${message}\n`);
