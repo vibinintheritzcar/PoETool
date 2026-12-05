@@ -913,13 +913,13 @@ function poetool.missing()
 	-- Only gems PoB doesn't recognise. An ambiguous name (in hand-written builds without gem ids)
 	-- isn't newer content, so it's not listed.
 	local seen = { }
-	for _, group in ipairs(build.skillsTab.socketGroupList or { }) do
-		-- Item- and passive-granted groups (group.source) come from PoB's own data.
-		if not group.source then
+	for index, group in ipairs(build.skillsTab.socketGroupList or { }) do
+		-- Keep PoB's main-skill exception even if the socket group is turned off.
+		if not group.source and (index == build.mainSocketGroup or (group.enabled and group.slotEnabled)) then
 			for _, gem in ipairs(group.gemList or { }) do
 				local name = trim(gem.nameSpec)
 				local unknown = not gem.gemData and tostring(gem.errMsg or ""):find("^Unrecognised")
-				if unknown and name ~= "" and not seen[name] then
+				if gem.enabled and unknown and name ~= "" and not seen[name] then
 					seen[name] = true
 					result.gems[#result.gems + 1] = name
 				end

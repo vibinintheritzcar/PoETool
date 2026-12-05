@@ -3,7 +3,7 @@ import test from "node:test";
 import { diffBuilds, diffIsEmpty } from "../apps/web/src/data/diff.ts";
 
 test("tree comparisons suppress mismatched versions and preserve empty matching trees", () => {
-  const character = { allocated: [1], treeVersion: "0_4" };
+  const character = { allocated: [1], treeVersion: "0_4", gear: [] };
   const mismatch = diffBuilds(character, { allocated: [2], treeVersion: "0_5" });
   assert.equal(mismatch.treeVersionMismatch, true);
   assert.equal(mismatch.passives, null);

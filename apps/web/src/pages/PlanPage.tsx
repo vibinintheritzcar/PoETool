@@ -4,6 +4,7 @@ import { href } from "../app/router.ts";
 import { AskPanel } from "../components/AskPanel.tsx";
 import { CompareBars, CompareLegend, ResistanceBudget } from "../components/Compare.tsx";
 import { DiffPlan } from "../components/DiffPlan.tsx";
+import { NewerContentNote } from "../components/NewerContent.tsx";
 import { StepPlate } from "../components/StepPlate.tsx";
 import { GOALS, STAGE_LABEL } from "../data/ranking.ts";
 import { MAIN_STATS, addStats } from "../data/stats.ts";
@@ -138,6 +139,8 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
             )}
           </div>
 
+          <NewerContentNote build={character} whose="Your character" />
+          {target && <NewerContentNote build={target} whose="Your target" />}
           {real && (
             <div className="goal-toggle">
               <span className="segmented-label" id="goal-label">

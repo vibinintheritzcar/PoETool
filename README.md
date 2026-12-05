@@ -17,8 +17,9 @@ builds you paste are kept in that browser only (unless you ask for AI advice, be
    *Import/Export Build* in Path of Building desktop. To import or refresh your character,
    paste the copied code outside a text field on any POETool page.
 2. **Pick a target build.** Paste the code from your guide, or use the poe.ninja link to find one.
-3. **Read the plan.** POETool lists the skill gems, passives and gear the target has that
-   you don't, and shows how far your numbers are from the target's. Use **Find your next
+3. **Read the plan.** POETool compares skill gems, passives and gear, including different
+   rolls on matching item modifiers. The plan flags any equipped gear, active gems or
+   passives the bundled Path of Building engine leaves out. Use **Find your next
    passive** to measure options for damage or toughness with your planned point budget.
 4. **Ask for advice (optional).** On the plan, ask "What should I do next to get stronger?".
    An AI model suggests changes, Path of Building measures each one on your build, and the
@@ -28,6 +29,10 @@ Use **Paste or switch build** on your character page to open another code. In **
 you can name and save the current character and its pasted target, then reopen the pair later
 in the same browser. After copying a newer code from poe.ninja or Path of Building, paste it
 and choose **Update from current** on the saved profile.
+
+On the passive tree, search by name or modifier text. Press **Tab** to reach the results
+and **Enter** to center the tree on a passive and read its modifiers. Press **Escape**
+to close the results and return to the search field.
 
 ### AI advice
 

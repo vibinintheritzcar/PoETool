@@ -853,6 +853,45 @@ a.example-tag:hover { border-color: var(--ink-2); }
 .tree-search small { color: var(--dim); font-size: var(--fs-xs); white-space: nowrap; }
 .tree-search:focus-within { outline: 2px solid var(--ink); outline-offset: 1px; }
 
+.passive-search { position: relative; width: min(320px, 100%); }
+.passive-search .tree-search { width: 100%; }
+.passive-search-results {
+  position: absolute;
+  top: calc(100% + var(--s2));
+  z-index: 1;
+  width: 100%;
+  max-height: min(36dvh, 18rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--rail);
+  border: var(--stroke) solid var(--line-strong);
+  border-radius: var(--r-box);
+}
+.passive-search-results ul { list-style: none; margin: 0; padding: 0; }
+.passive-search-results button {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--s2) var(--s3);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.passive-search-results button:hover,
+.passive-search-results button[aria-expanded="true"] { background: var(--plate); }
+.passive-search-results button:focus-visible { outline-offset: -3px; }
+.passive-search-results button span { color: var(--ink-2); font-size: var(--fs-xs); }
+.passive-search-results .passive-search-stats {
+  padding: var(--s2) var(--s3);
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  overflow-wrap: anywhere;
+}
+
 .tree-legend {
   display: flex;
   gap: var(--s4);
