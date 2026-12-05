@@ -1,5 +1,5 @@
 // View models the UI renders. The engine (or the example scenario) fills them in.
-import type { ApplyChange, Check, NewerContent } from "../engine/protocol.ts";
+import type { ApplyChange, Check, NewerContent, Stages } from "../engine/protocol.ts";
 
 export type StatKey =
   | "dps"
@@ -71,6 +71,8 @@ export interface BuildView {
   newer?: NewerContent;
   /** The character check-up: mistakes PoB's numbers show that no single upgrade fixes. */
   checkup?: Check[];
+  /** A guide's stages, when it has more than one (D29). */
+  stages?: Stages;
 }
 
 export type StepKind = "gear" | "gem" | "passive";

@@ -106,6 +106,7 @@ export function buildFromEngine(result: LoadResult, code: string, role: "charact
     code,
     newer: hasNewer(result.newer) ? result.newer : undefined,
     checkup: result.checkup,
+    stages: result.stages,
   };
 }
 

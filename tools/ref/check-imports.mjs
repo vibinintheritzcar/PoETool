@@ -188,3 +188,36 @@ for (let from = 1; from <= allGems.total; from += 40) chunked.push(...JSON.parse
 assert.equal(allGems.options.length, allGems.total);
 assert.deepEqual(chunked, allGems.options);
 console.log(`Support ranking in chunks matches the full list (${allGems.total} supports).`);
+
+// The in-game Build Planner export follows GGG's documented Build object.
+const plannerBase = engine.call("summary");
+const planner = JSON.parse(engine.call("planner_build", JSON.stringify({ name: "Check" })));
+assert.equal(planner.name, "Check");
+assert(planner.skills.length > 0 && planner.skills.every((s) => s.id.startsWith("Metadata/") && (s.support_skills ?? []).every((id) => id.startsWith("Metadata/"))));
+const inventories = new Set(["Weapon1", "BodyArmour1", "Boots1", "Helm1", "Gloves1", "Belt1", "Ring1", "Ring2", "Amulet1"]);
+assert(planner.inventory_slots.every((s) => inventories.has(s.inventory_id) && (s.unique_name || s.additional_text)));
+assert(!planner.passives, "Passives are left out: their PassiveSkills ids aren't available.");
+assert.equal(engine.call("summary"), plannerBase);
+console.log("The Build Planner export uses documented ids and leaves the build unchanged.");
+
+// A guide with several stages: PoB opens the chosen one, and the build in the engine stays as it was (D29).
+{
+  const xml = readFileSync(join(builds, "10-warrior-warbringer-armour-breaker.xml"), "utf8");
+  const spec = xml.match(/<Spec [\s\S]*?<\/Spec>/)[0];
+  const early = spec
+    .replace(/nodes="([^"]*)"/, (_, n) => `nodes="${n.split(",").slice(0, 25).join(",")}"`)
+    .replace("<Spec ", '<Spec title="Early" ');
+  const staged = xml
+    .replace(spec, early + "\n" + spec.replace("<Spec ", '<Spec title="Endgame" '))
+    .replace('<Tree activeSpec="1">', '<Tree activeSpec="2">');
+  engine.call("load_code", code(staged));
+  const base = engine.call("summary");
+  const stages = JSON.parse(engine.call("stages"));
+  assert.deepEqual(stages.loadouts, ["Early", "Endgame"]);
+  assert.equal(stages.specs.length, 2);
+  const earlyCode = engine.call("choose_stage", JSON.stringify({ loadout: "Early" }));
+  assert.equal(engine.call("summary"), base);
+  engine.call("load_code", earlyCode);
+  assert(JSON.parse(engine.call("summary")).stats.Life < JSON.parse(base).stats.Life, "The early stage has fewer passives.");
+  console.log("Choosing a guide's stage opens that stage and leaves the guide unchanged.");
+}

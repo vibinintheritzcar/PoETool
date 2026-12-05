@@ -8,6 +8,30 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: ranked next steps
 
+### D29 · A guide's stage is picked by the player
+
+- **Decision:** when a target has more than one passive tree, the Target page shows "This guide
+  has N stages" with a list of PoB's loadouts (or tree titles when there are none). Choosing one
+  runs host.lua's `choose_stage`, which makes that loadout or tree active the way PoB's own
+  loadout menu does (`SetActiveLoadout`, or `SetActiveSpec`), recalculates, exports the code
+  and restores the build. The target then reopens with that code, like a paste.
+- **Default:** whatever the guide's author left active. We don't guess a stage from tree titles,
+  which are free text; the label asks the player to pick the one nearest their level.
+- **Checked:** `ref:imports` builds a two-stage guide from a golden build, picks the early
+  stage, and checks it has less life and that the guide in the engine is unchanged.
+
+### D28 · Export to the in-game Build Planner, without passives
+
+- **Decision:** the Target page offers "Download for the Build Planner": a `.build` file in
+  GGG's documented Build object (developer docs, "Build Planner (PoE2 only)", version 1). It
+  carries the name, ascendancy (`internalId`), skills with supports by gem id, and gear: uniques
+  by `unique_name`, rares as `additional_text` with the base and mods. host.lua's
+  `planner_build` writes it from PoB's own data.
+- **Why no passives:** the format names passives by GGG's PassiveSkills ids (`strength89`),
+  which PoB's tree data doesn't carry. Guessing them would break our permitted-sources rule.
+  The page says so and points to the Passive tree page.
+- **Revisit:** if PoB's tree export gains those ids, or GGG changes the format at 1.0.
+
 ### D27 · Trade links search the base type, not the mods
 
 - **Decision:** a gear step's "Find on trade" opens the official trade site searching for the

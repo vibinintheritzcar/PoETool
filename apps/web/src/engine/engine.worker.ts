@@ -46,6 +46,13 @@ function loadResult(start: number): LoadResult {
   } catch (err) {
     console.warn("POETool: couldn't check for content newer than PoB", err);
   }
+  let stages: LoadResult["stages"];
+  try {
+    const s = JSON.parse(e.call("stages")) as NonNullable<LoadResult["stages"]>;
+    if (s.specs.length > 1) stages = s;
+  } catch (err) {
+    console.warn("POETool: couldn't list the build's stages", err);
+  }
   let checkup: LoadResult["checkup"];
   try {
     checkup = JSON.parse(e.call("checkup"));
@@ -59,6 +66,7 @@ function loadResult(start: number): LoadResult {
     details,
     newer,
     checkup,
+    stages,
   };
 }
 
@@ -125,6 +133,16 @@ const methods: EngineMethods = {
       const msg = err instanceof Error ? err.message : String(err);
       throw new Error(msg.replace(/\nstack traceback:[\s\S]*$/, "").replace(/^[^\n]*?\.lua:\d+: /, ""));
     }
+  },
+
+  async chooseStage(code, choice) {
+    ensureLoaded(code);
+    return requireEngine().call("choose_stage", JSON.stringify(choice));
+  },
+
+  async plannerBuild(code, request) {
+    ensureLoaded(code);
+    return requireEngine().call("planner_build", JSON.stringify(request));
   },
 
   async apply(code, changes) {

@@ -1261,3 +1261,17 @@ a.example-tag:hover { border-color: var(--ink-2); }
 .trade-note > div { display: flex; flex-direction: column; gap: var(--s2); }
 .trade-league { display: flex; align-items: center; gap: var(--s2); color: var(--dim); font-size: var(--fs-xs); }
 .trade-league .field { width: 14ch; padding-block: 4px; font-size: var(--fs-s); }
+
+/* ---------- In-game Build Planner export ---------- */
+
+.planner-export { display: flex; flex-direction: column; gap: var(--s2); }
+.planner-export .section-title, .planner-export .section-lede { margin: 0; }
+.planner-export code { font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.planner-export > .btn { align-self: flex-start; }
+
+/* ---------- Guide stages ---------- */
+
+.stage-picker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0 0 var(--s5); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-box); font-size: var(--fs-s); color: var(--ink-2); }
+.stage-picker strong { color: var(--ink); font-weight: 650; }
+.stage-picker .field { width: auto; min-width: 16ch; max-width: 100%; }
+.stage-busy { color: var(--dim); font-size: var(--fs-xs); }

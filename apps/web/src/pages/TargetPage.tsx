@@ -4,6 +4,8 @@ import { href, navigate } from "../app/router.ts";
 import { ResistanceBudget } from "../components/Compare.tsx";
 import { ImportBox } from "../components/ImportBox.tsx";
 import { NewerContentNote } from "../components/NewerContent.tsx";
+import { PlannerExport } from "../components/PlannerExport.tsx";
+import { StagePicker } from "../components/StagePicker.tsx";
 import { summarizeDiff } from "../data/diff.ts";
 import { MAIN_STATS, formatStat, label } from "../data/stats.ts";
 import type { StatKey, Stats } from "../data/types.ts";
@@ -110,6 +112,7 @@ export function TargetPage() {
           {t.mainSkill ? ` using ${t.mainSkill}` : ""}.
         </p>
       </div>
+      <StagePicker build={t} yourLevel={j.character.level} />
       <NewerContentNote build={t} whose="This build" />
 
       <div className="targetpage">
@@ -159,6 +162,7 @@ export function TargetPage() {
               Path of Building couldn't read this target's gear, gems or passives, so they can't be compared part by part.
             </p>
           )}
+          <PlannerExport build={t} />
           <div className="next-step">
             <p>
               <strong>Next: your upgrade plan</strong>
