@@ -1,5 +1,6 @@
-// Ask the model, then measure every suggestion with Path of Building before it reaches the plan.
-// A suggestion PoB can't apply (an unknown gem, an unreachable passive) is left out with the reason.
+// Ask the model to explain Path of Building's ranked steps for the player's question (D30). New
+// suggestions are opt-in, and each is measured with PoB before it reaches the plan; one PoB can't
+// apply (an unknown gem, an unreachable passive) is left out with the reason.
 import type { RealDiff } from "../data/diff.ts";
 import { SLOT_NAMES, resistanceGapsFromEngine } from "../data/fromEngine.ts";
 import { PART_ICON, effectsOf, headlineFor } from "../data/measured.ts";
@@ -7,7 +8,7 @@ import type { BuildView, Problem, UpgradeStep } from "../data/types.ts";
 import type { EngineClient } from "../engine/client.ts";
 import type { WhatIfChange, WhatIfResult } from "../engine/protocol.ts";
 import { loadTreeData } from "../tree/treeData.ts";
-import { ADVICE_SCHEMA, SYSTEM_PROMPT, buildBrief } from "./brief.ts";
+import { ADVICE_SCHEMA, buildBrief, systemPrompt } from "./brief.ts";
 import { AiError, chatJson } from "./openrouter.ts";
 
 interface Suggestion {
@@ -33,6 +34,8 @@ export interface AdviceResult {
   answeredBy?: string;
   at: number;
   steps: UpgradeStep[];
+  /** Ranked steps the model picked for the question, in its order, with its reason (D30). */
+  explained?: { stepId: string; title: string; why: string }[];
   /** Suggestions Path of Building couldn't apply, with its reason. */
   leftOut: { title: string; reason: string }[];
 }
@@ -41,9 +44,15 @@ export type AdviceStage = "context" | "model" | "check";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
-function readSuggestions(raw: unknown): { answer: string; steps: Suggestion[] } {
-  const obj = (raw ?? {}) as { answer?: unknown; steps?: unknown };
+export function readSuggestions(raw: unknown, ranked: UpgradeStep[]): { answer: string; explained: NonNullable<AdviceResult["explained"]>; steps: Suggestion[] } {
+  const obj = (raw ?? {}) as { answer?: unknown; order?: unknown; steps?: unknown };
   const answer = str(obj.answer);
+  const seen = new Set<string>();
+  const explained = (Array.isArray(obj.order) ? obj.order : [])
+    .map((o: Record<string, unknown>) => ({ step: ranked[Number(o.step) - 1], why: str(o.why) }))
+    .filter((o): o is { step: UpgradeStep; why: string } => !!o.step && !seen.has(o.step.id) && !!seen.add(o.step.id))
+    .slice(0, 5)
+    .map((o) => ({ stepId: o.step.id, title: o.step.title, why: o.why }));
   const steps = (Array.isArray(obj.steps) ? obj.steps : [])
     .map((s: Record<string, unknown>) => ({
       kind: s.kind as Suggestion["kind"],
@@ -59,8 +68,8 @@ function readSuggestions(raw: unknown): { answer: string; steps: Suggestion[] } 
     }))
     .filter((s) => ["gem", "passive", "gear"].includes(s.kind) && s.title)
     .slice(0, 5);
-  if (!answer && !steps.length) throw new AiError("The model's answer was empty. Ask again, or try another model.");
-  return { answer, steps };
+  if (!answer && !steps.length && !explained.length) throw new AiError("The model's answer was empty. Ask again, or try another model.");
+  return { answer, explained, steps };
 }
 
 function changeFor(s: Suggestion): WhatIfChange {
@@ -149,6 +158,10 @@ export interface AskInput {
   target: BuildView | null;
   problems: Problem[];
   realDiff: RealDiff | null;
+  /** Path of Building's ranked steps, best first: what the model explains. */
+  ranked: UpgradeStep[];
+  /** Also ask for changes the ranking didn't cover. Always on when nothing is ranked. */
+  suggest: boolean;
   engine: EngineClient;
   pobVersion?: string;
   signal?: AbortSignal;
@@ -159,6 +172,7 @@ export async function askForAdvice(input: AskInput): Promise<AdviceResult> {
   const { character, engine } = input;
   if (!character.code) throw new AiError("AI advice needs a character opened from a Path of Building code.");
 
+  const suggest = input.suggest || input.ranked.length === 0;
   input.onStage?.("context");
   const [ctx, tree] = await Promise.all([engine.call("adviceContext", character.code), loadTreeData().catch(() => null)]);
   const brief = buildBrief({
@@ -169,6 +183,8 @@ export async function askForAdvice(input: AskInput): Promise<AdviceResult> {
     ctx,
     tree,
     pobVersion: input.pobVersion,
+    ranked: input.ranked,
+    suggest,
   });
 
   input.onStage?.("model");
@@ -180,11 +196,12 @@ export async function askForAdvice(input: AskInput): Promise<AdviceResult> {
     signal: input.signal,
     schema: ADVICE_SCHEMA,
     messages: [
-      { role: "system", content: SYSTEM_PROMPT },
+      { role: "system", content: systemPrompt(suggest) },
       { role: "user", content: `${brief}\n\n## The player's question\n${input.question}` },
     ],
   });
-  const { answer, steps: suggestions } = readSuggestions(raw);
+  const { answer, explained, steps: found } = readSuggestions(raw, input.ranked);
+  const suggestions = suggest ? found.slice(0, 3) : [];
 
   input.onStage?.("check");
   const ctxStats = new Map([...ctx.notables, ...ctx.keystones].map((n) => [n.name, n.stats] as const));
@@ -198,5 +215,5 @@ export async function askForAdvice(input: AskInput): Promise<AdviceResult> {
       leftOut.push({ title: s.title, reason: err instanceof Error ? err.message : String(err) });
     }
   }
-  return { characterId: character.id, question: input.question, answer, model: input.model, answeredBy, at: Date.now(), steps, leftOut };
+  return { characterId: character.id, question: input.question, answer, model: input.model, answeredBy, at: Date.now(), steps, explained, leftOut };
 }

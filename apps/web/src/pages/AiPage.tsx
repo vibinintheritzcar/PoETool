@@ -310,8 +310,8 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
         </h2>
         <ul>
           <li>
-            Your character's level, class, numbers, skills, gear mods and passives, the same for your target build if you picked one, and
-            your question.
+            Your character's level, class, numbers, skills, gear mods and passives, the steps Path of Building ranked for you, the same
+            for your target build if you picked one, and your question.
           </li>
           <li>Your key goes only to OpenRouter.</li>
           <li>OpenRouter can pass your request to the company running the model, whose privacy terms apply.</li>

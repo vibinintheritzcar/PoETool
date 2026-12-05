@@ -297,12 +297,11 @@ export async function keyInfo(key: string): Promise<KeyInfo> {
 }
 
 export class AiError extends Error {
-  constructor(
-    message: string,
-    /** What the player can do about it, when it's on the settings page. */
-    readonly fix?: "settings",
-  ) {
+  /** What the player can do about it, when it's on the settings page. */
+  readonly fix?: "settings";
+  constructor(message: string, fix?: "settings") {
     super(message);
+    this.fix = fix;
   }
 }
 

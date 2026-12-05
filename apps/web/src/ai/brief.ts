@@ -3,7 +3,7 @@
 import type { RealDiff } from "../data/diff.ts";
 import { pobSlot } from "../data/fromEngine.ts";
 import { RESISTS, formatStat, resistanceGap } from "../data/stats.ts";
-import type { BuildView, Problem, StatKey } from "../data/types.ts";
+import type { BuildView, Problem, StatKey, UpgradeStep } from "../data/types.ts";
 import type { AdviceContext } from "../engine/protocol.ts";
 import type { TreeData } from "../tree/TreeView.tsx";
 
@@ -68,14 +68,24 @@ export interface BriefInput {
   ctx: AdviceContext;
   tree: TreeData | null;
   pobVersion?: string;
+  /** The steps Path of Building ranked, best first; the model explains these (D30). */
+  ranked: UpgradeStep[];
+  /** Also list the options PoB found, so the model can suggest changes the ranking didn't cover. */
+  suggest: boolean;
 }
 
-export function buildBrief({ character, target, problems, realDiff, ctx, tree, pobVersion }: BriefInput): string {
+/** A ranked step as one line: its number, instruction, PoB's measured gain and what it involves. */
+function rankedLine(s: UpgradeStep, i: number): string {
+  const parts = s.parts.map((p) => `${p.name}${p.lines.length ? ` (${p.lines.join("; ")})` : ""}`).join("; ");
+  return `${i + 1}. ${s.title}. Measured: ${s.headline}.${parts ? ` Involves: ${parts}.` : ""}`;
+}
+
+export function buildBrief({ character, target, problems, realDiff, ctx, tree, pobVersion, ranked, suggest }: BriefInput): string {
   const out: string[] = [];
   out.push(`Game: Path of Exile 2. Every number below was calculated by Path of Building${pobVersion ? ` ${pobVersion}` : ""} for this exact character.`);
 
   out.push(`\n## The player's character\n${identity(character)}\n${statLine(character)}`);
-  if (problems.length) out.push(`Problems found: ${problems.map((p) => p.title).join("; ")}.`);
+  if (problems.length) out.push(`Problems found (including Path of Building's check-up):\n${problems.map((p) => `- ${p.title}: ${p.detail}`).join("\n")}`);
   out.push(`Passive points allocated: ${ctx.pointsUsed}.`);
   if (ctx.taken.length) {
     out.push(`Notables and keystones already allocated:\n${ctx.taken.map((t) => `- ${t.name}${t.kind === "Keystone" ? " (keystone)" : ""}: ${t.stats.join(" / ")}`).join("\n")}`);
@@ -83,16 +93,23 @@ export function buildBrief({ character, target, problems, realDiff, ctx, tree, p
   out.push(`\n### Skills (a skill holds at most ${MAX_SUPPORTS} supports; each support gem can be used only once across all skills)\n${skillsBlock(character)}`);
   out.push(`\n### Gear (Path of Building slot names)\n${gearBlock(character)}`);
 
-  out.push("\n## Options Path of Building found for this character");
-  out.push(
-    `Notables within reach (number = passive points needed, including the path):\n${ctx.notables
-      .map((n) => `- ${n.name} (${n.cost})${n.ascendancy ? ` [${n.ascendancy} ascendancy]` : ""}: ${n.stats.join(" / ")}`)
-      .join("\n")}`,
-  );
-  if (ctx.keystones.length) {
-    out.push(`Keystones within reach:\n${ctx.keystones.map((k) => `- ${k.name} (${k.cost}): ${k.stats.join(" / ")}`).join("\n")}`);
+  if (!ranked.length) out.push("\n## Steps Path of Building ranked for this character\nNone yet.");
+  else {
+    out.push(`\n## Steps Path of Building ranked for this character (each measured alone, best first)\n${ranked.map(rankedLine).join("\n")}`);
   }
-  out.push(`Supports that work with ${ctx.mainSkill ?? "the main skill"} and aren't used yet: ${ctx.supports.join(", ") || "none"}.`);
+
+  if (suggest) {
+    out.push("\n## Options Path of Building found for this character");
+    out.push(
+      `Notables within reach (number = passive points needed, including the path):\n${ctx.notables
+        .map((n) => `- ${n.name} (${n.cost})${n.ascendancy ? ` [${n.ascendancy} ascendancy]` : ""}: ${n.stats.join(" / ")}`)
+        .join("\n")}`,
+    );
+    if (ctx.keystones.length) {
+      out.push(`Keystones within reach:\n${ctx.keystones.map((k) => `- ${k.name} (${k.cost}): ${k.stats.join(" / ")}`).join("\n")}`);
+    }
+    out.push(`Supports that work with ${ctx.mainSkill ?? "the main skill"} and aren't used yet: ${ctx.supports.join(", ") || "none"}.`);
+  }
 
   if (target) {
     out.push(`\n## The build the player is aiming for: ${target.name}\n${identity(target)}\n${statLine(target)}`);
@@ -106,32 +123,55 @@ export function buildBrief({ character, target, problems, realDiff, ctx, tree, p
   return out.join("\n");
 }
 
-export const SYSTEM_PROMPT = `You advise Path of Exile 2 players inside POETool, a build planner. Players are guildmates, often not experts. Answer the player's question about their character using the facts given, and give concrete changes they can make now.
-
-Return JSON matching the schema:
-- "answer": 2 to 4 short sentences in plain language that answer the question directly. No markdown, no headings, no lists.
-- "steps": 1 to 5 changes, most helpful first. Resistances below the cap come before damage.
-
-Each step is exactly one change:
+const STEP_RULES = `Each new step is exactly one change:
 - kind "gem": add one support gem to one skill. "add" is the support's exact name from "Supports that work with". "skill" is the skill's exact name. A skill holds at most 5 supports: if it has 5, set "remove" to the support it replaces; otherwise "remove" is "".
 - kind "passive": allocate one notable or keystone from "within reach", by its exact name, in "passive". The path to it is included automatically. Ascendancy passives cost ascendancy points, which come from trials; mention that in "why".
 - kind "gear": replace the item in one slot ("slot" is the Path of Building slot name from the gear list) with an item that has the mods in "mods". List the replacement's complete mods, including anything worth keeping from the current item such as resistances, as Path of Building mod lines like "+40% to Fire Resistance" or "+80 to maximum Life". Use values a player can find or buy at the character's level. "base" is a base type name, or "" to keep the current base.
+- "title": a short instruction, like "Add Concentrated Area to Snap", "Take Dampening Shield", or "Get a ring with life and fire resistance".
+- Fields that don't apply to a step's kind are "" (or [] for "mods").
+- Don't repeat a ranked step as a new step.`;
+
+/**
+ * The model explains Path of Building's ranked steps for this character and question (D30). With
+ * `suggest`, it may also propose up to 3 changes the ranking didn't cover, which PoB then measures.
+ */
+export function systemPrompt(suggest: boolean): string {
+  return `You advise Path of Exile 2 players inside POETool, a build planner. Players are guildmates, often not experts. Path of Building has already measured changes for this character and ranked them; your job is to explain them for the player's question.
+
+Return JSON matching the schema:
+- "answer": 2 to 4 short sentences in plain language that answer the question directly. No markdown, no headings, no lists.
+- "order": the ranked steps that best answer the question, in the order the player should do them (at most 5). "step" is the step's number from "Steps Path of Building ranked". "why" is one or two plain sentences on why it matters for this character and question. Fixing an urgent problem (resistances below the cap, missing attributes, over-reserved spirit) comes before damage. Leave out steps that don't help with the question.
+${
+  suggest
+    ? `- "steps": 0 to 3 new changes the ranked steps don't cover, most helpful first, only if they would clearly help.
+
+${STEP_RULES}`
+    : `- "steps": always [].`
+}
 
 Rules:
 - Use names exactly as given. Don't invent gems, passives or unique items.
-- "title": a short instruction, like "Add Concentrated Area to Snap", "Take Dampening Shield", or "Get a ring with life and fire resistance".
-- "why": one or two sentences on what it fixes or improves for this character, in plain words.
-- Fields that don't apply to a step's kind are "" (or [] for "mods").
-- Don't state numbers you can't see; the app measures each step with Path of Building.
+- Don't state numbers that aren't in the facts; Path of Building measured every ranked step.
+- If no ranked step fits the question, say so in "answer" and leave "order" empty.
 
 Reply with only the JSON object, shaped like this:
-{"answer": "...", "steps": [{"kind": "gem", "title": "...", "why": "...", "skill": "...", "add": "...", "remove": "", "passive": "", "slot": "", "base": "", "mods": []}]}`;
+{"answer": "...", "order": [{"step": 1, "why": "..."}], "steps": []}`;
+}
 
 /** The answer's shape. Strict mode needs every field required, so unused fields are "" or []. */
 export const ADVICE_SCHEMA = {
   type: "object",
   properties: {
     answer: { type: "string" },
+    order: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { step: { type: "integer" }, why: { type: "string" } },
+        required: ["step", "why"],
+        additionalProperties: false,
+      },
+    },
     steps: {
       type: "array",
       items: {
@@ -153,6 +193,6 @@ export const ADVICE_SCHEMA = {
       },
     },
   },
-  required: ["answer", "steps"],
+  required: ["answer", "order", "steps"],
   additionalProperties: false,
 } as const;
