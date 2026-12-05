@@ -35,7 +35,13 @@ This branch only changes \`pob2.version\`. CI rebuilds the engine from it, check
 Opened by the PoB2 release workflow.`;
 
 // Pull requests opened with the workflow token don't start other workflows, so run CI directly.
-const startCi = () => run("gh", ["workflow", "run", "ci.yml", "--ref", branch]);
+const startCi = () => {
+  try {
+    run("gh", ["workflow", "run", "ci.yml", "--ref", branch]);
+  } catch (error) {
+    console.log(`Could not start CI (${String(error.stderr || error.message).trim()}); opening the pull request will run it.`);
+  }
+};
 
 let pr = "";
 try {
