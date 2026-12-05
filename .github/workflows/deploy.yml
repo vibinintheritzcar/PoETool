@@ -48,8 +48,16 @@ jobs:
       - name: Engine parity (must match native PoB2 exactly)
         run: pnpm parity
 
-      - name: Catalogue + engine bundle
-        run: pnpm catalog:tree && pnpm engine:bundle
+      # The tree art script decodes PoB2's DDS textures: Python 3.14 for compression.zstd,
+      # Pillow for BC1/BC7 decoding and WebP.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - run: pip install pillow==13.0.0
+
+      - name: Catalogue, tree art + engine bundle
+        run: pnpm catalog:tree && pnpm catalog:art && pnpm engine:bundle
 
       - name: Build web app
         run: pnpm --filter @poetool/web build

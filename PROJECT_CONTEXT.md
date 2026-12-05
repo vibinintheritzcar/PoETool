@@ -82,6 +82,6 @@ desktop PoB exactly.
 - [docs/guild-release.md](docs/guild-release.md): the release checklist, and how to update PoB2.
 - [docs/m0-report.md](docs/m0-report.md): engine findings and performance.
 
-**Development:** Node 22+, pnpm and Docker. Run `pnpm install`, `pnpm pob2:fetch`,
-`pnpm engine:wasm`, `pnpm parity`, `pnpm catalog:tree`, `pnpm engine:bundle`, then `pnpm dev`
-(http://localhost:5180).
+**Development:** Node 22+, pnpm, Docker, and Python 3.14+ with Pillow. Run `pnpm install`,
+`pnpm pob2:fetch`, `pnpm engine:wasm`, `pnpm parity`, `pnpm catalog:tree`, `pnpm catalog:art`,
+`pnpm engine:bundle`, then `pnpm dev` (http://localhost:5180).

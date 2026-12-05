@@ -37,7 +37,8 @@ build browsing and indexing other builds (needs poe.ninja's permission), trade s
 - [ ] AI advice with a real key: connect a free OpenRouter account, ask on the plan, check the steps
       and that "Connect with OpenRouter" returns to the site. The owner does this with their own account.
 - [ ] "Get your PoB code" guide on the start page, replacing the account sign-in (in progress).
-- [ ] Passive tree node icons, and PoB-style hover details for passives, items and gems (in progress).
+- [x] Passive tree node icons and frames from PoB2's tree art, with PoB's orbit arcs.
+- [ ] PoB-style hover details for passives, items and gems (in progress).
 - [ ] Set `DISCORD_URL` in `apps/web/src/app/links.ts` to the guild's invite or channel link.
 - [ ] Post the link in the guild Discord with the "What's real" table from the README.
 
