@@ -95,7 +95,11 @@ function gearChanges(you: BuildView, target: BuildView): GearChange[] {
       continue;
     }
     const kind = theirs.rarity === "unique" && (yours.rarity !== "unique" || norm(yours.name) !== norm(theirs.name)) ? "unique" : "mods";
-    const mods = compareMods(yours.mods, theirs.mods);
+    let mods = compareMods(yours.mods, theirs.mods);
+    // A unique is one decision, not a list of mods: swapping to the target's unique shows as one
+    // change, and when yours is a unique and theirs isn't, your unique's mods aren't "missing".
+    if (kind === "unique") mods = { lacking: [], extra: [], rolls: [] };
+    else if (yours.rarity === "unique" && norm(yours.name) !== norm(theirs.name)) mods = { lacking: mods.lacking, extra: [], rolls: [] };
     if (
       kind === "unique" ||
       norm(yours.base) !== norm(theirs.base) ||

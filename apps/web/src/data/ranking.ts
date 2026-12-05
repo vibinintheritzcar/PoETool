@@ -63,6 +63,9 @@ const MIN_DPS = 10;
 /** The resistance a fix asks for: a mid roll that's easy to find. */
 const FIX_AMOUNT = 30;
 
+/** The ranked gear step's id for a PoB slot ("Ring 1"), so other views can link to it. */
+export const gearStepId = (pobSlot: string) => `rank-gear-${slug(pobSlot)}`;
+
 export const rankingKey = (character: BuildView, target: BuildView | null) => `${character.id}|${target?.id ?? ""}`;
 
 const slug = (s: string) =>
@@ -211,7 +214,7 @@ function gearCandidates(r: RankResult, target: BuildView | null): Candidate[] {
       group: `gear-${slot}`,
       step: {
         ...base,
-        id: `rank-gear-${slug(slot)}`,
+        id: gearStepId(slot),
         kind: "gear",
         title: unique
           ? `Wear ${itemName} like your target`

@@ -17,7 +17,7 @@ Goal: guildmates can use POETool from a link before Path of Exile 2 1.0 launches
 | Gear and skills pages for pasted builds | Done |
 | Passive tree search with keyboard selection, modifier text, and canvas centering | Done |
 | Ranked next steps for a real character, no AI key: PoB measures every fitting support, nearby passive, target item and resistance fix, and the best come first, for the goal the player picks (D23) | Done |
-| Example character with a numbered, previewable plan | Done (labelled "Example data") |
+| Example character and target: two real builds, ranked by the engine like a paste | Done (labelled "Example builds") |
 | Send feedback page: three GitHub forms, optional Discord link | Done (Discord link to add) |
 | AI advice: ask a question on the plan; suggestions are measured by PoB2 and become steps. OpenRouter, free or paid models, player's own key | Done (needs a real-key test) |
 | Hosted at poe2.ritzcar.dev (Cloudflare), deployed on every merge to `main` after the engine parity check; previews on pull requests | Done (live since 5 Dec) |

@@ -1,6 +1,9 @@
 import { Gem, Network, Shirt } from "lucide-react";
 import { href } from "../app/router.ts";
 import { diffIsEmpty, type GearChange, type RealDiff } from "../data/diff.ts";
+import { pobSlot } from "../data/fromEngine.ts";
+import { gearStepId } from "../data/ranking.ts";
+import { useJourney } from "../state/journey.tsx";
 import type { BuildView } from "../data/types.ts";
 import { useTreeData } from "../tree/treeData.ts";
 
@@ -11,21 +14,35 @@ const GEAR_ORDER: Record<GearChange["kind"], number> = { unique: 0, empty: 1, mo
 
 function GearRow({ change }: { change: GearChange }) {
   const { slot, yours, theirs, kind, lacking, extra, rolls } = change;
+  // The ranked plan's measured step for this slot, when it has one.
+  const steps = useJourney().steps;
+  const step = steps.find((s) => s.id === gearStepId(pobSlot(slot)));
   return (
     <li className="diffrow">
       <p className="diffrow-title">{slot}</p>
       {kind === "unique" && (
         <p className="diffrow-text">
-          Your target uses the unique <span className="r-unique">{theirs.name}</span> here. You have{" "}
-          <span className={`r-${yours!.rarity}`}>{yours!.name}</span>.
+          Wear the unique <span className="r-unique">{theirs.name}</span> instead of your{" "}
+          <span className={`r-${yours!.rarity}`}>{yours!.name}</span>, like your target.
         </p>
+      )}
+      {kind === "mods" && yours?.rarity === "unique" && theirs.rarity !== "unique" && (
+        <p className="diffrow-text">
+          You wear the unique <span className="r-unique">{yours.name}</span>. Your target uses a {theirs.rarity} {theirs.base} here, with
+          the mods below.
+        </p>
+      )}
+      {step && (
+        <a className="btn btn-small" href={href("plan", { step: step.id })}>
+          See it measured
+        </a>
       )}
       {kind === "empty" && (
         <p className="diffrow-text">
           Nothing equipped. Your target has <span className={`r-${theirs.rarity}`}>{theirs.name}</span> ({theirs.base}).
         </p>
       )}
-      {kind === "mods" && yours && (yours.base !== theirs.base || yours.rarity !== theirs.rarity) && (
+      {kind === "mods" && yours && yours.rarity !== "unique" && (yours.base !== theirs.base || yours.rarity !== theirs.rarity) && (
         <p className="diffrow-text">
           Your item: {yours.rarity} {yours.base}. Target item: {theirs.rarity} {theirs.base}.
         </p>

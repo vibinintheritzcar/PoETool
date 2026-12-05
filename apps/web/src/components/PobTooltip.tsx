@@ -58,7 +58,7 @@ function fetchTooltip(engine: EngineClient, code: string, request: TooltipReques
 
 /**
  * PoB's tooltip for `request` in the open character, or null while it's loading, when there's no
- * request, or when the character is the example (which has no PoB code).
+ * request, or when the character has no PoB code.
  */
 export function usePobTooltip(request: TooltipRequest | null): PobTooltip | null {
   const j = useJourney();
@@ -188,7 +188,7 @@ const GAP = 10;
 
 /**
  * Shows PoB's tooltip beside its children on hover or keyboard focus, as desktop PoB does.
- * Renders the children alone for the example character, which has no PoB code.
+ * Renders the children alone when the character has no PoB code.
  */
 export function HoverDetails({ request, children, className }: { request: TooltipRequest; children: ReactNode; className?: string }) {
   const j = useJourney();

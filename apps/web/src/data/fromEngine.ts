@@ -77,15 +77,16 @@ export function hasNewer(newer: NewerContent | undefined): newer is NewerContent
   return !!newer && (newer.items.length > 0 || newer.gems.length > 0 || newer.passives > 0);
 }
 
-export function buildFromEngine(result: LoadResult, code: string, role: "character" | "target"): BuildView {
+export function buildFromEngine(result: LoadResult, code: string, role: "character" | "target", example = false): BuildView {
   const { summary } = result;
   const s = summary.stats;
   const ascendancy = summary.ascendancy && summary.ascendancy !== "None" ? summary.ascendancy : undefined;
   return {
     id: `engine-${role}-${code.length}-${code.slice(-12)}`,
     source: "engine",
-    name:
-      role === "character"
+    name: example
+      ? `Example ${ascendancy ?? summary.className}${summary.mainSkill ? ` (${summary.mainSkill})` : ""}`
+      : role === "character"
         ? summary.mainSkill
           ? `Your ${summary.mainSkill} build`
           : "Your character"
@@ -95,7 +96,8 @@ export function buildFromEngine(result: LoadResult, code: string, role: "charact
     ascendancy,
     mainSkill: summary.mainSkill,
     treeVersion: summary.treeVersion,
-    origin: "Pasted Path of Building code",
+    origin: example ? "Example build, calculated by Path of Building" : "Pasted Path of Building code",
+    example: example || undefined,
     stats: statsFromEngine(s),
     resistanceGaps: resistanceGapsFromEngine(s),
     allocated: result.nodes,
@@ -192,7 +194,7 @@ export function problemsFor(build: BuildView): Problem[] {
 const lowerFirst = (s: string) => (/^(Fire|Cold|Lightning|Chaos|Not|Your|You)\b/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
 export function verdictFor(build: BuildView, problems: Problem[]): string {
-  const who = build.source === "example" ? build.name : "Your character";
+  const who = build.example ? "The example character" : "Your character";
   const worst = problems[0];
   if (!worst) return `${who} has fire, cold and lightning resistance at the cap. Next, compare with a build you'd like to reach.`;
   const urgent = problems.filter((p) => p.severity === "high").length;

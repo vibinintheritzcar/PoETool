@@ -39,3 +39,14 @@ test("base swaps and rolls on the same unique are differences, and unreadable ge
   assert.equal(diffIsEmpty(unavailable), false);
   assert.match(summarizeDiff(unavailable).gear.summary, /unavailable/);
 });
+
+test("a unique swap is one change, and a unique's own mods aren't listed as differences", () => {
+  const unique = { rarity: "unique", name: "Fixture Unique" };
+  const toUnique = diffBuilds(build(["+20 to maximum Life"]), build(["+10 to Strength", "+30% to Cold Resistance"], unique)).gear[0];
+  assert.equal(toUnique.kind, "unique");
+  assert.deepEqual([toUnique.lacking, toUnique.extra, toUnique.rolls], [[], [], []]);
+  const fromUnique = diffBuilds(build(["+10 to Strength"], unique), build(["+20 to maximum Life"])).gear[0];
+  assert.equal(fromUnique.kind, "mods");
+  assert.deepEqual(fromUnique.lacking, ["+20 to maximum Life"]);
+  assert.deepEqual(fromUnique.extra, []);
+});

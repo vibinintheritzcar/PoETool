@@ -65,7 +65,7 @@ export function GearPage() {
       ) : (
         <div className="empty">
           <h2>No gear to show</h2>
-          <p>Path of Building couldn't list this build's items. The example character shows how this page works.</p>
+          <p>Path of Building couldn't list this build's items.</p>
         </div>
       )}
       <NextToPlan />

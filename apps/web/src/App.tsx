@@ -62,15 +62,6 @@ function Shell() {
     if (!path) navigate(hasBuild ? "character" : "start");
   }, [path, hasBuild]);
 
-  // A link with ?example=1 opens straight into the example, for demos and sharing.
-  const wantsExample = query.get("example") === "1";
-  useEffect(() => {
-    if (wantsExample && !j.character) {
-      j.loadExample("character");
-      j.loadExample("target");
-    }
-  }, [wantsExample, j]);
-
   useEffect(() => {
     document.title = `${TITLES[current]} | POETool`;
   }, [current]);

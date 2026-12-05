@@ -8,6 +8,19 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: ranked next steps
 
+### D25 · The example is real builds, not scripted data
+
+- **Decision:** "Try the example" (and `#/…?example=1` links) loads two bundled PoB codes,
+  `apps/web/public/examples/character.txt` and `target.txt`, through the engine like a paste. They
+  are corpus builds 09 (Titan, Molten Blast) and 10 (Warbringer), with item titles renamed
+  "Example Item". Builds carry `example: true`, which only changes labels ("Example builds").
+  The scripted `data/example.ts` and every scripted-plan branch (`planAvailable`, `j.diff`) are gone.
+- **Why:** principle 1. The first thing a new player saw was made-up numbers. Now the example
+  shows real ranking, the check-up and the target comparison, and it tests the real path.
+- **Cost:** the example waits for the engine (about 4 s on first boot). `ref:imports` checks
+  that both codes load, so a PoB2 update that breaks them fails CI. If one breaks, regenerate
+  it from the corpus (see D25's builds) with `CompressionStream`/`deflateSync` and base64url.
+
 ### D24 · The character check-up uses only PoB's own conditions
 
 - **Decision:** "Things to fix" adds a check-up for mistakes no single upgrade fixes. host.lua's
@@ -143,7 +156,7 @@ Recorded by Codex during its audit ([docs/audit/](audit/handoff.md)); the owner 
 - **Plans:** a real build's stats always come from the imported build. Each candidate change is
   measured alone, against that build; ticking a step records progress and doesn't add its
   effects (summing separate measurements is wrong for caps, shared paths and competing gear).
-  Only the example plan has a scripted combined result.
+  The example is two real bundled builds (`public/examples/`), calculated like any paste (D25).
 - **Next step without AI:** rank reachable notables within a chosen point budget by one goal
   (damage or toughness), measured by `whatif`. AI explains and picks; it doesn't replace this.
 - **Saved builds:** profiles (character and target codes) live in IndexedDB. Saved codes are

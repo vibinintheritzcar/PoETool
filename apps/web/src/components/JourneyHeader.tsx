@@ -65,10 +65,10 @@ export function JourneyHeader() {
           </span>
         )}
       </a>
-      {(j.character?.source === "example" || j.target?.source === "example") && (
-        <span className="example-tag" title="The example builds and upgrade numbers are made up to show how POETool works.">
+      {(j.character?.example || j.target?.example) && (
+        <span className="example-tag" title="Sample builds, calculated by Path of Building like any pasted build.">
           <Info aria-hidden="true" />
-          Example data
+          Example builds
         </span>
       )}
       <NewerContentTag />

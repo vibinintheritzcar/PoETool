@@ -148,3 +148,12 @@ if (lowGem !== xml) {
   engine.call("load_code", code(xml));
 }
 console.log("The check-up reports PoB's own warnings and under-levelled gems without changing the build.");
+
+// The bundled example builds are real PoB codes: they must load with this PoB version.
+for (const role of ["character", "target"]) {
+  const example = readFileSync(join(import.meta.dirname, "../../apps/web/public/examples", `${role}.txt`), "utf8").trim();
+  engine.call("load_code", example);
+  const summary = JSON.parse(engine.call("summary"));
+  assert(summary.level > 0 && summary.stats.Life > 0, `The example ${role} loads with real numbers.`);
+}
+console.log("The bundled example character and target load with this PoB version.");
