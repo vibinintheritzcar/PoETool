@@ -13,3 +13,11 @@
 - Resume by capturing the baseline commands in `BASELINE_RESULTS.md`, tracing the player journey,
   and reviewing the release and roadmap documents. Follow the existing browser-only privacy
   model for the audit and use corpus builds and synthetic credentials for local checks.
+
+## 2026-12-05 · Pass 1 complete
+
+Baseline, competitor evidence, decisions, prioritized findings and revised milestones are
+recorded in the five Pass 1 documents. Preserve the pinned calculator and focus on true
+current stats, safe storage, and measurable local guidance. Pass 2 starts with A01–A03.
+The browser reproductions are in `/tmp/poetool-audit-browser.py` on this machine and
+documented in the baseline for a fresh checkout.

@@ -1,10 +1,12 @@
 # Remaining issues and resume point
 
-## Pass 1 in progress
+Pass 1 is complete. Use the [implementation log](IMPLEMENTATION_LOG.md) for the latest
+checkpoint and [audit finding table](PROJECT_AUDIT.md#tracked-findings) for acceptance criteria.
 
-The starting tree is `2fd3f63`. Establish the baseline, verify the competitor evidence,
-classify findings, and write the roadmap before choosing the first implementation milestone.
-
-OpenCode Go live access was already unverified at this baseline. The existing preview uses
-mocked browser validation for the key handling and provider request shape. Keep that distinction
-when discussing provider readiness.
+- **P0 in order:** A01 exact real stats, A02 safe restore and retry, A03 fail-closed parity.
+- **P1 next:** A04 unsupported-version import, A05 no-key ranked passives, A06 real-key
+  provider smoke, A07 release notice and version-aware comparison.
+- **Later:** A08 caps/config and profiles, A09 startup/accessibility, A10 permitted economy.
+- **External:** Current Cloud egress blocks competitive sites and provider APIs. The real
+  poe.ninja account copy flow and live OpenCode Go use need an authorized browser and real
+  account. No real key should be pasted into the chat or committed to the repo.
