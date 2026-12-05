@@ -708,7 +708,8 @@ function poetool.missing()
 	end
 	local function check(slotName, itemId)
 		itemId = tonumber(itemId)
-		if itemId and itemId ~= 0 and not items[itemId] and not slotName:find("Swap") then
+		-- An id with no item text is a broken reference, not newer content.
+		if itemId and itemId ~= 0 and itemText[itemId] and not items[itemId] and not slotName:find("Swap") then
 			result.items[#result.items + 1] = { slot = slotName, name = itemLabel(itemText[itemId]) }
 		end
 	end
