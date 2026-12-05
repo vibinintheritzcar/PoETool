@@ -22,7 +22,8 @@ export interface BootInfo {
 /** Equipped gear and skill gems, as PoB2 holds them. */
 export interface BuildDetails {
   gear: { slot: string; name: string; base: string; rarity: string; mods: string[] }[];
-  skills: { skill: string; supports: string[]; main: boolean; enabled: boolean }[];
+  /** `group` is the skill's socket group in PoB, for its gems' tooltips. */
+  skills: { group?: number; skill: string; supports: string[]; main: boolean; enabled: boolean }[];
 }
 
 export interface LoadResult {
@@ -68,6 +69,26 @@ export interface WhatIfResult {
   unknown?: string[];
 }
 
+/** Which hover tooltip to build: a passive, the item in a PoB slot, or a gem in a socket group. */
+export type TooltipRequest = { kind: "node"; id: number } | { kind: "item"; slot: string } | { kind: "gem"; group: number; name: string };
+
+/** One line of a PoB tooltip: text with PoB's colour codes (^7, ^xRRGGBB), or a separator. */
+export interface TooltipLine {
+  size?: number;
+  text?: string;
+  italic?: boolean;
+  separator?: boolean;
+}
+
+/** PoB's own hover tooltip, as desktop PoB shows it, stat differences included. */
+export interface PobTooltip {
+  lines: TooltipLine[];
+  /** Item rarity (NORMAL, MAGIC, RARE, UNIQUE, RELIC) or GEM. */
+  header?: string;
+  /** A skill the passive grants, shown beside it in PoB. */
+  skill?: TooltipLine[];
+}
+
 export interface ParityRow {
   name: string;
   ms: number;
@@ -88,10 +109,9 @@ export interface EngineMethods {
   adviceContext(code: string): Promise<AdviceContext>;
   /** Loads the build from its code if needed, then measures one change. */
   whatIf(code: string, change: WhatIfChange): Promise<WhatIfResult>;
+  /** Loads the build from its code if needed, then builds PoB's hover tooltip for one thing. */
+  tooltip(code: string, request: TooltipRequest): Promise<PobTooltip>;
 }
 
 export type Request = { id: number; method: keyof EngineMethods; args: unknown[] };
-export type Response =
-  | { id: number; result: unknown }
-  | { id: number; error: string }
-  | { progress: ParityRow; done: number; of: number };
+export type Response = { id: number; result: unknown } | { id: number; error: string } | { progress: ParityRow; done: number; of: number };

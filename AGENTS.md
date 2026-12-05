@@ -6,7 +6,7 @@ Claude Code reads this file through [CLAUDE.md](CLAUDE.md).
 ## Read first
 
 1. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md): the one-page brief, the principles and the rules that don't bend.
-2. [docs/decisions.md](docs/decisions.md): decisions D1–D18 and why. Don't reopen them without the owner.
+2. [docs/decisions.md](docs/decisions.md): decisions D1–D19 and why. Don't reopen them without the owner.
    To change one, add a new entry that supersedes it.
 3. [MILESTONES.md §10](MILESTONES.md#10-immediate-next-steps): what to do next.
 4. [docs/guild-release.md](docs/guild-release.md): the current release checklist, and how to update PoB2.
@@ -49,5 +49,9 @@ In the same pull request as the change, update whatever it made stale:
   with Pillow (`pip install pillow==13.0.0`) for the passive tree art.
 - First run: `pnpm install`, `pnpm pob2:fetch`, `pnpm engine:wasm`, `pnpm parity`, `pnpm catalog:tree`,
   `pnpm catalog:art`, `pnpm engine:bundle`, then `pnpm dev`.
+- To see what the engine returns for hover tooltips, run
+  `node tools/ref/tooltip-probe.mjs <file with a PoB code> [passive ids]`.
+- Docker can't follow a `vendor/pob2` that is a junction or symlink (a worktree sharing another
+  checkout's copy), so run `pnpm parity` where `vendor/pob2` is a real folder.
 - The dev server runs on port 5180. Port 5173 is taken on the owner's machine (Windows, PowerShell).
 - The `gh` CLI is signed in as the repository owner on their machine.

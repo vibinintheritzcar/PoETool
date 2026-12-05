@@ -12,11 +12,15 @@ interface Manifest {
 /** Asset name (an icon path or a frame name such as "NotableFrameAllocated") → texture. */
 export type TreeArt = Map<string, Texture>;
 
-async function loadImage(url: string): Promise<HTMLImageElement> {
-  const img = new Image();
-  img.src = url;
-  await img.decode();
-  return img;
+// onload rather than decode(): decode() can wait until a background tab is shown, which kept
+// the tree on "Loading" in a tab opened behind another.
+function loadImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`Couldn't load ${url}`));
+    img.src = url;
+  });
 }
 
 /**

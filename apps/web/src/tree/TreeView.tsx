@@ -2,11 +2,12 @@
 // icon in its frame, dimmed until allocated, with links following PoB's orbit arcs. Allocated links
 // are ink; passives your plan suggests get PoB's "can allocate" frame and a highlighter ring.
 // Without the art (tools/pipeline/extract-tree-art.py hasn't run) it falls back to line art.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Application, Container, Graphics, Sprite, type Texture } from "pixi.js";
 // Pixi builds shader uploads with new Function() unless this is loaded; the site's
 // Content-Security-Policy (apps/web/public/_headers) doesn't allow eval.
 import "pixi.js/unsafe-eval";
+import { PobTooltipBody, usePobTooltip } from "../components/PobTooltip.tsx";
 import { loadTreeArt } from "./treeArt.ts";
 import { loadTreeData } from "./treeData.ts";
 
@@ -122,6 +123,8 @@ export interface TreeViewProps {
   showFps?: boolean;
   /** What a highlighted passive means here, shown in its tooltip. */
   plannedLabel?: string;
+  /** Ask the engine for PoB's own tooltip (with stat differences) for the open character. */
+  pobTooltips?: boolean;
 }
 
 export function TreeView({
@@ -133,6 +136,7 @@ export function TreeView({
   onData,
   showFps,
   plannedLabel = "Suggested by your upgrade plan",
+  pobTooltips = false,
 }: TreeViewProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<Scene | null>(null);
@@ -141,6 +145,21 @@ export function TreeView({
   const [error, setError] = useState<string | null>(null);
   const plannedRef = useRef<Set<number>>(new Set());
   plannedRef.current = new Set(planned ?? []);
+  const tipRef = useRef<HTMLDivElement>(null);
+  const pob = usePobTooltip(pobTooltips && hover ? { kind: "node", id: hover.node.id } : null);
+
+  // Keep the tooltip inside the tree: beside the pointer, flipped left near the right edge.
+  useLayoutEffect(() => {
+    const tip = tipRef.current;
+    const host = hostRef.current;
+    if (!tip || !host || !hover) return;
+    const w = tip.offsetWidth;
+    const h = tip.offsetHeight;
+    const left = hover.x + 16 + w > host.clientWidth - 8 ? Math.max(8, hover.x - 16 - w) : hover.x + 16;
+    const top = Math.max(8, Math.min(hover.y + 16, host.clientHeight - 8 - h));
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  }, [hover, pob]);
 
   useEffect(() => {
     const host = hostRef.current!;
@@ -168,6 +187,10 @@ export function TreeView({
         return;
       }
       host.appendChild(app.canvas);
+      // resizeTo follows window resizes only; the tree's box also changes when the header wraps.
+      const resizer = new ResizeObserver(() => app.resize());
+      resizer.observe(host);
+      cleanups.push(() => resizer.disconnect());
       const { d: treeData, art } = shared;
 
       // Ascendancies sit in their own area of PoB's layout; they get their own view later.
@@ -244,6 +267,8 @@ export function TreeView({
       canvas.setAttribute("aria-label", "Passive tree. Drag to move, scroll to zoom, double-click to fit.");
       canvas.setAttribute("role", "img");
       let drag: { x: number; y: number } | null = null;
+      // Where the pointer went down and how far it has moved, to tell a tap from a drag.
+      let press: { x: number; y: number; moved: number } | null = null;
       const toWorld = (cx: number, cy: number) => ({ x: (cx - world.x) / world.scale.x, y: (cy - world.y) / world.scale.y });
       const local = (e: PointerEvent | WheelEvent) => {
         const rect = canvas.getBoundingClientRect();
@@ -268,6 +293,7 @@ export function TreeView({
       };
       const onDown = (e: PointerEvent) => {
         drag = local(e);
+        press = { ...drag, moved: 0 };
         canvas.setPointerCapture(e.pointerId);
       };
       const onMove = (e: PointerEvent) => {
@@ -276,7 +302,8 @@ export function TreeView({
           world.x += p.x - drag.x;
           world.y += p.y - drag.y;
           drag = p;
-          setHover(null);
+          if (press) press.moved = Math.max(press.moved, Math.hypot(p.x - press.x, p.y - press.y));
+          if (e.pointerType === "mouse" || (press?.moved ?? 0) > 6) setHover(null);
           return;
         }
         const w = toWorld(p.x, p.y);
@@ -286,6 +313,14 @@ export function TreeView({
       const onUp = (e: PointerEvent) => {
         drag = null;
         canvas.releasePointerCapture(e.pointerId);
+        // Touch and pens have no hover: a tap shows a passive's details, and another tap hides them.
+        if (e.pointerType !== "mouse" && press && press.moved <= 6) {
+          const p = local(e);
+          const w = toWorld(p.x, p.y);
+          const n = findNode(w.x, w.y);
+          setHover((h) => (n && h?.node.id !== n.id ? { node: n, x: p.x, y: p.y } : null));
+        }
+        press = null;
       };
       const onWheel = (e: WheelEvent) => {
         e.preventDefault();
@@ -296,7 +331,8 @@ export function TreeView({
         world.x = p.x - before.x * scale;
         world.y = p.y - before.y * scale;
       };
-      const onLeave = () => setHover(null);
+      // A finger lifting also "leaves"; keep a tapped passive's details up.
+      const onLeave = (e: PointerEvent) => e.pointerType === "mouse" && setHover(null);
       canvas.addEventListener("pointerdown", onDown);
       canvas.addEventListener("pointermove", onMove);
       canvas.addEventListener("pointerup", onUp);
@@ -442,14 +478,20 @@ export function TreeView({
         </div>
       )}
       {hover && (
-        <div className="tooltip" style={{ left: hover.x + 16, top: hover.y + 16 }}>
+        <div ref={tipRef} className={`tooltip${pob ? " tooltip-pob" : ""}`} style={{ left: hover.x + 16, top: hover.y + 16 }}>
           <div className="tooltip-kind">{KIND_LABEL[hover.node.k]}</div>
-          <div className="tooltip-title">{hover.node.n || "Passive"}</div>
-          {hover.node.s.map((line, i) => (
-            <div key={i} className="tooltip-line">
-              {line}
-            </div>
-          ))}
+          {pob ? (
+            <PobTooltipBody tooltip={pob} />
+          ) : (
+            <>
+              <div className="tooltip-title">{hover.node.n || "Passive"}</div>
+              {hover.node.s.map((line, i) => (
+                <div key={i} className="tooltip-line">
+                  {line}
+                </div>
+              ))}
+            </>
+          )}
           {plannedRef.current.has(hover.node.id) && <div className="tooltip-plan">{plannedLabel}</div>}
           {allocated?.includes(hover.node.id) && (
             <div className="tooltip-kind" style={{ marginTop: 6 }}>

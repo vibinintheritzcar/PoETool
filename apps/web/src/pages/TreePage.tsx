@@ -62,11 +62,12 @@ export function TreePage({ focus }: { focus: number | null }) {
         <TreeView
           allocated={allocated}
           planned={planned}
-          focus={matchesCatalog ? focus ?? (stepPath.length ? stepPath[stepPath.length - 1] : null) : null}
+          focus={matchesCatalog ? (focus ?? (stepPath.length ? stepPath[stepPath.length - 1] : null)) : null}
           plannedLabel={comparing ? "In your target build, not yours" : undefined}
           search={search}
           onSearchCount={setCount}
           onData={onData}
+          pobTooltips={matchesCatalog && j.character?.source === "engine"}
         />
         <div className="tree-tools">
           <label className="tree-search">
@@ -115,7 +116,8 @@ export function TreePage({ focus }: { focus: number | null }) {
           )}
           {data && !matchesCatalog && (
             <p className="tree-plan">
-              Your build uses tree {characterTreeVersion}. This view shows tree {data.version}. Open the build in Path of Building to see its allocations.
+              Your build uses tree {characterTreeVersion}. This view shows tree {data.version}. Open the build in Path of Building to see
+              its allocations.
             </p>
           )}
         </div>

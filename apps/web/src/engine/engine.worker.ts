@@ -1,7 +1,17 @@
 /// <reference lib="webworker" />
 // Runs PoB2 (Lua 5.2 in WebAssembly) off the UI thread.
 import { PobEngine, fetchBundle, compareOutputs, type CreatePobLua } from "@poetool/engine";
-import type { AdviceContext, BootInfo, EngineMethods, LoadResult, ParityRow, Request, Response, WhatIfResult } from "./protocol.ts";
+import type {
+  AdviceContext,
+  BootInfo,
+  EngineMethods,
+  LoadResult,
+  ParityRow,
+  PobTooltip,
+  Request,
+  Response,
+  WhatIfResult,
+} from "./protocol.ts";
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -101,6 +111,11 @@ const methods: EngineMethods = {
     }
   },
 
+  async tooltip(code, request) {
+    ensureLoaded(code);
+    return JSON.parse(requireEngine().call("tooltip", JSON.stringify(request))) as PobTooltip;
+  },
+
   async corpusNames() {
     const index = JSON.parse(await fetchText("corpus/index.json")) as { builds: { name: string }[] };
     return index.builds.map((b) => b.name);
@@ -120,7 +135,14 @@ const methods: EngineMethods = {
         const ms = performance.now() - t;
         const result = compareOutputs(JSON.parse(expectedText), JSON.parse(e.call("output")));
         const d = result.diffs[0];
-        row = { name, ms, total: result.total, exact: result.exact + result.close, diffs: result.diffs.length, firstDiff: d && `${d.key}: ${String(d.expected)} vs ${String(d.actual)}` };
+        row = {
+          name,
+          ms,
+          total: result.total,
+          exact: result.exact + result.close,
+          diffs: result.diffs.length,
+          firstDiff: d && `${d.key}: ${String(d.expected)} vs ${String(d.actual)}`,
+        };
       } catch (err) {
         row = { name, ms: performance.now() - t, total: 0, exact: 0, diffs: 0, error: err instanceof Error ? err.message : String(err) };
       }

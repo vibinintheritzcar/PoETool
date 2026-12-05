@@ -1,4 +1,5 @@
 import { href } from "../app/router.ts";
+import { HoverDetails } from "../components/PobTooltip.tsx";
 import { useJourney } from "../state/journey.tsx";
 import { EmptyCharacter, NextToPlan } from "./EmptyCharacter.tsx";
 
@@ -15,14 +16,23 @@ export function SkillsPage() {
     <div className="page">
       <div className="pagehead">
         <h1>Skills</h1>
-        <p className="lede">Your skills and the support gems linked to each. Supports change how a skill works.</p>
+        <p className="lede">
+          Your skills and the support gems linked to each. Supports change how a skill works.
+          {c.source === "engine" && " Point at or tap a gem for Path of Building's full details."}
+        </p>
       </div>
       {c.skills ? (
         <ul className="skillgroups">
           {c.skills.map((g) => (
             <li key={g.skill} className={`skillgroup ${g.main ? "is-main" : ""}`}>
               <div className="skillgroup-head">
-                <span className="skill-name">{g.skill}</span>
+                {g.group !== undefined ? (
+                  <HoverDetails request={{ kind: "gem", group: g.group, name: g.skill }} className="skill-name">
+                    {g.skill}
+                  </HoverDetails>
+                ) : (
+                  <span className="skill-name">{g.skill}</span>
+                )}
                 {g.main && <span className="tag">Main skill</span>}
                 {g.note && <span className="tag">{g.note}</span>}
                 {changed.has(g.skill.toLowerCase()) && (
@@ -35,14 +45,26 @@ export function SkillsPage() {
                 <ul className="supports" aria-label={`Supports for ${g.skill}`}>
                   {g.supports.map((s) => {
                     const isSwap = swap?.touches === s;
-                    return (
-                      <li key={s} className={`support ${isSwap ? "is-swap" : ""}`}>
+                    const pill = (
+                      <>
                         <i aria-hidden="true" />
                         {s}
                         {isSwap && swap && (
                           <a className="support-flag" href={href("plan", { step: swap.id })}>
                             Swap in step {swapIndex}
                           </a>
+                        )}
+                      </>
+                    );
+                    const cls = `support ${isSwap ? "is-swap" : ""}`;
+                    return (
+                      <li key={s}>
+                        {g.group !== undefined ? (
+                          <HoverDetails request={{ kind: "gem", group: g.group, name: s }} className={cls}>
+                            {pill}
+                          </HoverDetails>
+                        ) : (
+                          <span className={cls}>{pill}</span>
                         )}
                       </li>
                     );

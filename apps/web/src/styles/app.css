@@ -45,6 +45,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 
 .main {
   display: grid;
+  /* An explicit column, or long build names in the header widen the page past the window. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
@@ -186,7 +188,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .jheader {
   display: flex;
   align-items: center;
-  gap: var(--s4);
+  /* Long build names push the controls onto a second row rather than shrinking to "You…". */
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
   padding: 14px var(--s7);
   border-bottom: 1px solid var(--line);
   min-width: 0;
@@ -196,6 +200,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   display: flex;
   flex-direction: column;
   min-width: 0;
+  max-width: 100%;
   text-align: left;
   background: none;
   border: none;
@@ -723,6 +728,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 /* ---------- Gear and skills ---------- */
 
 .gearlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s3); }
+.gearlist > li { display: flex; }
+.gearlist > li > .item { flex: 1; }
 
 .item {
   padding: var(--s4);
@@ -763,7 +770,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .treepage .page { padding: 0; height: 100%; overflow: hidden; }
 
 .tree { position: absolute; inset: 0; background: var(--ground); }
-.tree-canvas { position: absolute; inset: 0; cursor: grab; }
+.tree-canvas { position: absolute; inset: 0; overflow: hidden; cursor: grab; }
 .tree-canvas:active { cursor: grabbing; }
 .tree-message { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); }
 .tree-hud { position: absolute; right: var(--s4); bottom: var(--s3); color: var(--dim); font-size: var(--fs-xs); pointer-events: none; }
@@ -836,6 +843,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .tooltip {
   position: absolute;
   z-index: 3;
+  /* Its own width, not what's left of the container, so it can be measured and flipped. */
+  width: max-content;
   max-width: 320px;
   padding: 10px 12px;
   border-radius: var(--r-box);
@@ -849,6 +858,20 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .tooltip-kind { color: var(--dim); font-size: var(--fs-xs); margin-bottom: 4px; }
 .tooltip-line { color: var(--ink-2); font-size: var(--fs-xs); }
 .tooltip-plan { color: var(--mark-ink); font-size: var(--fs-xs); margin-top: 6px; font-weight: 600; }
+
+/* PoB's own tooltip text (components/PobTooltip.tsx): its colour codes arrive as inline colours
+   mapped to the tokens, so only size, weight and rules are set here. */
+.tooltip-pob,
+.tooltip-float { max-width: 400px; }
+.tooltip-float { position: fixed; z-index: 40; }
+.pob-tooltip { color: var(--ink-2); font-size: var(--fs-xs); line-height: 1.4; overflow-wrap: anywhere; }
+.pob-title { color: var(--ink); font-size: var(--fs-m); font-weight: 700; line-height: 1.3; }
+.pob-heading { font-size: var(--fs-s); font-weight: 700; }
+.pob-line { font-size: var(--fs-s); }
+.pob-small { font-size: var(--fs-xs); }
+.pob-flavour { font-style: italic; }
+.pob-gap { height: 4px; }
+.pob-sep { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 
 /* ---------- Empty and notice states ---------- */
 
