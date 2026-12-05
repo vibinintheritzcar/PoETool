@@ -415,6 +415,15 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .planhead { display: flex; align-items: flex-end; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s1); }
 .planhead-progress { margin-left: auto; color: var(--dim); font-size: var(--fs-s); }
 .planhead-progress strong { color: var(--ink); }
+.goal-toggle { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: var(--s2) 0 var(--s3); }
+.goal-toggle .segmented button { min-height: 36px; }
+/* Placeholder plates while Path of Building measures the first steps. */
+.rank-busy { display: grid; gap: var(--s2); }
+.rank-busy span { height: 58px; border-radius: var(--r-plate, 10px); background: var(--plate); animation: rank-pulse 1.4s ease-in-out infinite; }
+.rank-busy span:nth-child(2) { animation-delay: 0.2s; }
+.rank-busy span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes rank-pulse { 50% { opacity: 0.45; } }
+.plan-diff { margin-top: var(--s7); }
 
 .step {
   border: var(--stroke) dashed var(--line-strong);

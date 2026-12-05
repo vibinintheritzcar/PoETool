@@ -108,3 +108,23 @@ assert.equal(missing.passives, 1);
 engine.call("load_code", code(xml));
 assert.deepEqual(JSON.parse(engine.call("missing")), { gems: [], items: [], passives: 0 });
 console.log("Items, gems and passives newer than this PoB version are reported, and a known build reports none.");
+
+// The ranked next steps: each kind measures real options and leaves the build unchanged.
+engine.call("load_code", code(xml));
+const rankBase = JSON.parse(engine.call("summary"));
+const rank = (request) => JSON.parse(engine.call("rank", JSON.stringify(request)));
+const gems = rank({ kind: "gems" });
+assert(gems.options.length > 10, "Supports that fit the main skill are measured.");
+assert(gems.options.every((o) => o.name && o.family && typeof o.after.CombinedDPS === "number"));
+const passives = rank({ kind: "passives", maxCost: 6 });
+assert(passives.options.length > 0 && passives.options.every((o) => o.cost >= 1 && o.cost <= 6 && o.path.length === o.cost));
+const ownGear = JSON.parse(engine.call("details")).gear.filter((g) => g.raw);
+assert(ownGear.length > 0, "Details carry each item's text.");
+const sameGear = rank({ kind: "gear", gear: ownGear.map((g) => ({ slot: g.slot, raw: g.raw })) });
+assert(sameGear.options.length > 0);
+for (const o of sameGear.options) assert.equal(o.after.CombinedDPS, sameGear.before.CombinedDPS, `Re-equipping your own ${o.slot} changes nothing.`);
+const fixes = rank({ kind: "fixes", fixes: [{ element: "Chaos", amount: 10 }] });
+assert(fixes.options.length <= 1 && fixes.options.every((o) => o.line === "+10% to Chaos Resistance" && o.after.ChaosResist > fixes.before.ChaosResist));
+assert.throws(() => engine.call("rank", JSON.stringify({ kind: "nonsense" })), /Unknown rank kind/);
+assert.deepEqual(JSON.parse(engine.call("summary")), rankBase);
+console.log("Ranking measures supports, passives, items and resistance fixes without changing the build.");

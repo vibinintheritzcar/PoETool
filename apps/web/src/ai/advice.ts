@@ -1,9 +1,9 @@
 // Ask the model, then measure every suggestion with Path of Building before it reaches the plan.
 // A suggestion PoB can't apply (an unknown gem, an unreachable passive) is left out with the reason.
 import type { RealDiff } from "../data/diff.ts";
-import { SLOT_NAMES, resistanceGapsFromEngine, statsFromEngine } from "../data/fromEngine.ts";
-import { STATS } from "../data/stats.ts";
-import type { BuildView, Part, Problem, StatKey, Stats, UpgradeStep } from "../data/types.ts";
+import { SLOT_NAMES, resistanceGapsFromEngine } from "../data/fromEngine.ts";
+import { PART_ICON, effectsOf, headlineFor } from "../data/measured.ts";
+import type { BuildView, Problem, UpgradeStep } from "../data/types.ts";
 import type { EngineClient } from "../engine/client.ts";
 import type { WhatIfChange, WhatIfResult } from "../engine/protocol.ts";
 import { loadTreeData } from "../tree/treeData.ts";
@@ -68,42 +68,6 @@ function changeFor(s: Suggestion): WhatIfChange {
   if (s.kind === "passive") return { kind: "passive", node: s.passive };
   return { kind: "gear", slot: s.slot, base: s.base, mods: s.mods };
 }
-
-/** Stat changes worth showing: anything that moved by at least half a point. */
-function effectsOf(r: WhatIfResult): { before: Stats; after: Stats; effects: Stats } {
-  const before = statsFromEngine(r.before);
-  const after = statsFromEngine(r.after);
-  const effects: Stats = {};
-  for (const k of Object.keys(STATS) as StatKey[]) {
-    const d = (after[k] ?? 0) - (before[k] ?? 0);
-    if (Math.abs(d) >= 0.5) effects[k] = d;
-  }
-  return { before, after, effects };
-}
-
-const ELEMENT = { fire: "fire", cold: "cold", lightning: "lightning", chaos: "chaos" } as const;
-
-/** The one change that matters most, for the step's compact line. */
-function headlineFor(before: Stats, effects: Stats): string {
-  for (const k of ["fire", "cold", "lightning"] as const) {
-    const d = effects[k] ?? 0;
-    if (d > 0) return `+${Math.round(d)}% ${ELEMENT[k]} res`;
-  }
-  const rel = (k: StatKey) => ((effects[k] ?? 0) / Math.max(before[k] ?? 0, 1)) * 100;
-  const options = [
-    { pct: rel("dps"), text: "damage" },
-    { pct: rel("toughness"), text: "toughness" },
-    { pct: rel("life"), text: "life" },
-    { pct: rel("es"), text: "energy shield" },
-  ].sort((a, b) => b.pct - a.pct);
-  const best = options[0];
-  if (best && best.pct >= 0.5) return `+${Math.round(best.pct)}% ${best.text}`;
-  const chaos = effects.chaos ?? 0;
-  if (chaos > 0) return `+${Math.round(chaos)}% chaos res`;
-  return "No gain measured";
-}
-
-const PART_ICON: Record<string, Part["icon"]> = { "Ring 1": "ring", "Ring 2": "ring", "Ring 3": "ring", Amulet: "amulet" };
 
 function stepFrom(s: Suggestion, r: WhatIfResult, index: number, ctxStats: Map<string, string[]>): UpgradeStep {
   const { before, after, effects } = effectsOf(r);

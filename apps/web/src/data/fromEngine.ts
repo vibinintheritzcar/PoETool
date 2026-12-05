@@ -27,6 +27,7 @@ function gearFrom(details: NonNullable<LoadResult["details"]>): GearItem[] {
     base: g.base,
     rarity: rarityOf(g.rarity),
     mods: g.mods,
+    raw: g.raw,
   }));
 }
 
@@ -119,6 +120,8 @@ export function problemsFor(build: BuildView): Problem[] {
         gap >= 30
           ? `${names[key]} hits deal far more damage than they should. Fix this before anything else.`
           : `${names[key]} damage hurts more than it should. Worth fixing soon.`,
+      // The ranked plan's measured fix for this element, when it found one.
+      fixStep: build.source === "engine" ? `rank-fix-${key}` : undefined,
     });
   }
   const chaos = build.stats.chaos;
