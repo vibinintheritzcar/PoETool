@@ -2,7 +2,7 @@ import { AlertTriangle, ChevronDown, CircleAlert } from "lucide-react";
 import { useState } from "react";
 import { href } from "../app/router.ts";
 import { ResistanceBudget, SpiritBudget } from "../components/Compare.tsx";
-import { RESIST_CAP, STATS, formatStat, label } from "../data/stats.ts";
+import { STATS, formatStat, label, resistanceGap } from "../data/stats.ts";
 import type { BuildView, StatKey, Stats } from "../data/types.ts";
 import { buildLine, useJourney } from "../state/journey.tsx";
 import { EmptyCharacter } from "./EmptyCharacter.tsx";
@@ -13,7 +13,8 @@ function StatRow({ k, build, stats, exact }: { k: StatKey; build: BuildView; sta
   const [open, setOpen] = useState(false);
   const def = STATS[k];
   const v = stats[k];
-  const low = def.percent && v !== undefined && k !== "chaos" && RESIST_CAP - v >= 30;
+  const gap = def.element && resistanceGap(def.element, v, build.resistanceGaps);
+  const low = def.element !== "chaos" && gap !== undefined && gap >= 30;
   const breakdown = build.breakdowns?.[k];
   const id = `explain-${k}`;
   return (
@@ -117,7 +118,7 @@ export function CharacterPage() {
             <p style={{ fontWeight: 700, fontSize: "var(--fs-l)", marginBottom: "var(--s4)" }}>
               {c.name}, {buildLine(c)}
             </p>
-            <ResistanceBudget you={j.current} exact={j.exact} />
+            <ResistanceBudget you={j.current} gaps={c.resistanceGaps} exact={j.exact} />
             {c.spirit && (
               <div style={{ marginTop: "var(--s5)" }}>
                 <SpiritBudget used={c.spirit.used} total={c.spirit.total} />

@@ -1,8 +1,8 @@
 // Ask the model, then measure every suggestion with Path of Building before it reaches the plan.
 // A suggestion PoB can't apply (an unknown gem, an unreachable passive) is left out with the reason.
 import type { RealDiff } from "../data/diff.ts";
-import { SLOT_NAMES, statsFromEngine } from "../data/fromEngine.ts";
-import { RESIST_CAP, STATS } from "../data/stats.ts";
+import { SLOT_NAMES, resistanceGapsFromEngine, statsFromEngine } from "../data/fromEngine.ts";
+import { STATS } from "../data/stats.ts";
 import type { BuildView, Part, Problem, StatKey, Stats, UpgradeStep } from "../data/types.ts";
 import type { EngineClient } from "../engine/client.ts";
 import type { WhatIfChange, WhatIfResult } from "../engine/protocol.ts";
@@ -87,8 +87,7 @@ const ELEMENT = { fire: "fire", cold: "cold", lightning: "lightning", chaos: "ch
 function headlineFor(before: Stats, effects: Stats): string {
   for (const k of ["fire", "cold", "lightning"] as const) {
     const d = effects[k] ?? 0;
-    const b = before[k] ?? 0;
-    if (d > 0 && b < RESIST_CAP) return `+${Math.round(Math.min(d, RESIST_CAP - b))}% ${ELEMENT[k]} res`;
+    if (d > 0) return `+${Math.round(d)}% ${ELEMENT[k]} res`;
   }
   const rel = (k: StatKey) => ((effects[k] ?? 0) / Math.max(before[k] ?? 0, 1)) * 100;
   const options = [
@@ -114,7 +113,7 @@ function stepFrom(s: Suggestion, r: WhatIfResult, index: number, ctxStats: Map<s
     title: s.title,
     why: s.why,
     effects,
-    measurement: { before, after },
+    measurement: { before, after, resistanceGaps: resistanceGapsFromEngine(r.after) },
     headline: headlineFor(before, effects),
     source: "ai",
   };

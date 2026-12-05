@@ -70,6 +70,8 @@ desktop PoB exactly.
 
 ## Where to look
 
+- [Audit handoff](docs/REMAINING_ISSUES.md) and [current roadmap](docs/IMPROVEMENT_ROADMAP.md): verified changes and where the next session should resume.
+
 - [docs/decisions.md](docs/decisions.md): the decisions, and why.
 - [MILESTONES.md](MILESTONES.md): the plan and milestones.
 - [apps/web/PRODUCT.md](apps/web/PRODUCT.md): users and purpose.

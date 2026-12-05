@@ -16,9 +16,10 @@ builds you paste are kept in that browser only (unless you ask for AI advice, be
    copy a code from your character on poe.ninja without installing anything, or use
    *Import/Export Build* in Path of Building desktop. To import or refresh your character,
    paste the copied code outside a text field on any POETool page.
-2. **Pick a target build.** Paste the code from the guide you're following.
+2. **Pick a target build.** Paste the code from your guide, or use the poe.ninja link to find one.
 3. **Read the plan.** POETool lists the skill gems, passives and gear the target has that
-   you don't, and shows how far your numbers are from the target's.
+   you don't, and shows how far your numbers are from the target's. Use **Find your next
+   passive** to measure options for damage or toughness with your planned point budget.
 4. **Ask for advice (optional).** On the plan, ask "What should I do next to get stronger?".
    An AI model suggests changes, Path of Building measures each one on your build, and the
    ones that work become steps you can preview and tick off. You don't need a target for this.

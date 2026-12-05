@@ -214,7 +214,8 @@ function poetool.export_code()
 end
 
 local SUMMARY_KEYS = { "CombinedDPS", "TotalDPS", "FullDPS", "Life", "EnergyShield", "Mana", "Spirit", "TotalEHP",
-	"Armour", "Evasion", "FireResist", "ColdResist", "LightningResist", "ChaosResist" }
+	"Armour", "Evasion", "FireResist", "ColdResist", "LightningResist", "ChaosResist",
+	"MissingFireResist", "MissingColdResist", "MissingLightningResist", "MissingChaosResist" }
 
 local function headlineStats(out)
 	local stats = { }

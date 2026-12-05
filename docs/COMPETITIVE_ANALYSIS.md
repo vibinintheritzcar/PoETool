@@ -34,3 +34,13 @@ describe benchmark capabilities in their respective scope.
 PoETool can offer a small measured next step for the player's own build, with a direct
 handoff to PoB for deep editing and poe.ninja for discovery. That is the strongest
 near-term use of the already-verified engine.
+
+## Verified changes after Pass 2
+
+| Capability | Updated POETool status | Evidence |
+|---|---|---|
+| Character import and restore | Complete for the audited pasted-code and retry path | Unknown versions leave the current build intact. An aborted asset download preserves the stored code and progress. |
+| Build comparison | Partially implemented | Real numbers use the original build or one measured swap. Mixed tree versions suppress passive comparisons. Deep configuration and editing remain on the roadmap. |
+| No-key next step | Complete for the first bounded passive workflow | Golden Infernalist produced three options for each goal. Gems, equipment and combined plans remain further work. |
+| Defenses and startup | Partially implemented | PoB-derived resistance gaps and demand-loaded tree and lab passed local checks. More defensive details and comprehensive accessibility testing remain open. |
+| Discovery and freshness | Partially implemented | A poe.ninja handoff and daily stable-release check are in place. The audit does not establish live data availability or add a population index. |

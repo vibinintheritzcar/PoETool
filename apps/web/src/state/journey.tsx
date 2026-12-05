@@ -8,7 +8,7 @@ import { EXAMPLE_CHARACTER, EXAMPLE_DIFF, EXAMPLE_PROBLEMS, EXAMPLE_STEPS, EXAMP
 import { diffBuilds, type RealDiff } from "../data/diff.ts";
 import { buildFromEngine, problemsFor, verdictFor } from "../data/fromEngine.ts";
 import { addStats } from "../data/stats.ts";
-import type { BuildDiff, BuildView, Problem, Stats, UpgradeStep } from "../data/types.ts";
+import type { BuildDiff, BuildView, Problem, ResistanceGaps, Stats, UpgradeStep } from "../data/types.ts";
 import type { BuildProfile } from "./profiles.ts";
 
 export type Role = "character" | "target";
@@ -79,10 +79,11 @@ interface JourneyValue {
   realDiff: RealDiff | null;
   /** The last AI advice for this character; its steps are the plan for a real character. */
   advice: AdviceResult | null;
-  /** Your stats with completed steps applied. */
+  /** Stats for the imported build, or the current stage of the example. */
   current: Stats;
-  /** Current stats plus the previewed step. */
+  /** The previewed step's isolated result. */
   previewed: Stats | null;
+  previewGaps?: ResistanceGaps;
   isExample: boolean;
   bootInfo: BootInfo | null;
   /** The shared engine worker, started on first use. */
@@ -329,6 +330,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       advice: ownAdvice,
       current,
       previewed,
+      previewGaps: previewStep && !isExample ? (previewStep.measurement?.resistanceGaps ?? {}) : undefined,
       isExample,
       bootInfo,
       getEngine,

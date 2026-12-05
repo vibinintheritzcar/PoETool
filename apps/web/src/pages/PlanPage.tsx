@@ -79,7 +79,7 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
           <div className="plate compare-plate">
             <CompareBars you={j.current} target={target?.stats} preview={j.previewed} keys={MAIN_STATS} exact={j.exact} scale={scale} />
             <div className="wide-only">
-              <ResistanceBudget you={j.current} preview={j.previewed} exact={j.exact} />
+              <ResistanceBudget you={j.current} preview={j.previewed} gaps={character.resistanceGaps} previewGaps={j.previewGaps} exact={j.exact} />
             </div>
             <CompareLegend hasTarget={!!target} hasPreview={!!j.previewed} />
           </div>
@@ -189,7 +189,7 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
           )}
 
           <div className="narrow-only">
-            <ResistanceBudget you={j.current} preview={j.previewed} exact={j.exact} />
+            <ResistanceBudget you={j.current} preview={j.previewed} gaps={character.resistanceGaps} previewGaps={j.previewGaps} exact={j.exact} />
           </div>
         </section>
       </div>

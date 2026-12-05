@@ -1,12 +1,39 @@
 # Remaining issues and resume point
 
-Pass 1 is complete. Use the [implementation log](IMPLEMENTATION_LOG.md) for the latest
-checkpoint and [audit finding table](PROJECT_AUDIT.md#tracked-findings) for acceptance criteria.
+The two-pass audit is complete for this development session. Read the
+[implementation log](IMPLEMENTATION_LOG.md), [final report](AUDIT_REPORT.md), and
+[roadmap](IMPROVEMENT_ROADMAP.md) before continuing. The branch is
+`codex/project-audit` and starts from the combined preview at `2fd3f63`.
+Baseline findings A01–A10 are defined in the [audit](PROJECT_AUDIT.md#tracked-findings).
 
-- **P0:** A01–A03 are implemented and locally verified. Recheck them on the final combined preview.
-- **P1:** A04, A05 and A07 are implemented and locally verified. A06 live provider testing
-  is open. The scheduled release check needs a merge to the default branch.
-- **Later:** A08 caps/config and profiles, A09 startup/accessibility, A10 permitted economy.
-- **External:** Current Cloud egress blocks competitive sites and provider APIs. The real
-  poe.ninja account copy flow and live OpenCode Go use need an authorized browser and real
-  account. No real key should be pasted into the chat or committed to the repo.
+## Next five tasks
+
+1. **Validate live provider access and the signed-in paste handoff (P1, A06).** Use the
+   preview and the owner's own accounts to validate OpenRouter OAuth, Go browser CORS
+   and allowance, and the poe.ninja character copy flow. Cloud egress is restricted.
+   Ask for authorization only if an operation requires the owner's account.
+2. **Check launch compatibility with the next PoB2 stable tag (P1, A07).** The watcher
+   needs to reach the default branch for its scheduled event. Use the release checklist,
+   verify new content against native PoB, and extend coverage before updating the pin.
+3. **Show calculation assumptions and add measured target swaps (P2, A08).** Start with
+   skill group, enemy/config context, and gear comparison. Keep independently measured
+   alternatives separate until a PoB-backed sandbox can apply and export the exact combination.
+4. **Add profile export/import and broader browser checks (P2).** Verify browser storage
+   limits, corrupt records, concurrent loads, keyboard navigation and screen reader state.
+   Browser smoke checks currently run locally. Move representative journeys into CI with a
+   pinned Chromium runner.
+5. **Benchmark low-memory devices and validate permitted discovery inputs (P2/P3, A09/A10).**
+   Measure cold worker boot and tree navigation on representative devices. For later economy
+   work, check the supported dataset, freshness and permitted use before calling a new API.
+
+## Rollback and known boundaries
+
+- A01–A03 had verified P0 failures and now have locally verified fixes. A04, A05 and the
+  version-check and release-watch portions of A07 also passed local checks. A08 and A09
+  are partial milestones, and A10 has an external handoff only.
+- Begin follow-up development from the audited branch. Git checkpoints include
+  `2fd3f63` (combined preview baseline), `8d0864e` (Pass 1), `6b5837f` (P0 repair),
+  and `2a5e5e6` (patch checks and passive ranking). Retain existing local or user changes
+  when reverting. Review the open stacked PRs before changing their bases.
+- The benchmark corpus is synthetic and pinned. Live 1.0 builds, paid provider calls and
+  the economy API still need separate evidence. Credentials stay in the player's browser.

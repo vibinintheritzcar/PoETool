@@ -29,3 +29,14 @@ assert.deepEqual(JSON.parse(engine.call("summary")), original);
 engine.call("load_code", engine.call("export_code"));
 assert.deepEqual(JSON.parse(engine.call("summary")), original);
 console.log("Valid build import/export round-trips, and unsupported builds leave the loaded build intact.");
+
+const measured = JSON.parse(engine.call("whatif", JSON.stringify({
+  kind: "gear",
+  slot: "Ring 1",
+  base: "Ruby Ring",
+  mods: ["+5% to maximum Lightning Resistance"],
+})));
+assert.equal(measured.after.LightningResist, measured.before.LightningResist);
+assert.equal(measured.after.MissingLightningResist, measured.before.MissingLightningResist + 5);
+assert.deepEqual(JSON.parse(engine.call("summary")), original);
+console.log("PoB measures a changed resistance cap independently of the unchanged resistance value.");

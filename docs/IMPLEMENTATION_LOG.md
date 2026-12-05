@@ -54,3 +54,19 @@ documented in the baseline for a fresh checkout.
   on the default branch.
 - Four Node tests, the import smoke, TypeScript, the web build and 27/27 native parity passed.
   Next check A09 startup cost. A06 requires a live provider account. A08 remains separate.
+
+## 2026-12-05 · Pass 2, performance and stat presentation
+
+- A08 now uses PoB's reported resistance gaps for diagnostics, budgets and AI context.
+  The import/what-if runner passed a custom maximum lightning resistance case. Unknown
+  stats no longer become zero in the comparison views. Rich configuration and editors remain
+  open.
+- A09 splits the tree and engine lab out of the entry bundle. Production JavaScript fell
+  from 633.98 kB to 347.99 kB. Chromium confirmed the heavy routes load on demand and a
+  failed chunk leaves the shell usable. The mobile passive ranking works with keyboard
+  activation. Screen reader, contrast and low-memory budgets still need dedicated passes.
+- A10 replaces the disabled target-browse control with a public poe.ninja link and keeps
+  copying a code as the handoff. There is no new economy or ladder integration.
+- Added `tests/browser/audit_smoke.py` for a new agent to repeat the important browser checks.
+  [AUDIT_REPORT.md](AUDIT_REPORT.md) summarizes both passes. Resume at
+  [REMAINING_ISSUES.md](REMAINING_ISSUES.md).

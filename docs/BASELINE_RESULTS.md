@@ -9,7 +9,7 @@ additional context. GitHub listed zero open issues at the time of inspection.
 | `pnpm parity` | Passed | 27/27 fixtures, 24,433 exact comparisons, zero differing values. Both runtimes produced all fixture outputs. |
 | `pnpm typecheck` | Passed | Both TypeScript packages checked. |
 | `pnpm --filter @poetool/web build` | Passed with size warning | Main JavaScript 633.98 kB, 194.72 kB gzip. Built files include the runtime, bundle, catalog and corpus. |
-| `pnpm audit --prod --json` | Passed | Registry advisory response returned zero known production dependency advisories. This check covers the package registry rather than Lua, Docker or upstream game assets. |
+| `pnpm audit --prod --json` | Passed | Registry advisory response returned zero known production dependency advisories. This check covers package registry advisories. Lua, Docker and upstream assets need separate review. |
 | Unit, browser and lint commands | Unavailable | The baseline contains corpus fixtures and CLI runners. No unit, browser or lint script is wired into CI. |
 | Headless Chromium import at 390 px | Passed | The level 90 golden Infernalist rendered with life 1,787. The page fit the viewport. Cold click-to-result was 6.11 s over the local Vite server. |
 | Two alternative rings on an AI plan | Failed | A mocked provider returned two alternatives for Ring 1. Checking both off changed displayed life from 1,787 to 2,054. A single replacement tested in PoB reached 1,898. |

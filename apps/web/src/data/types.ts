@@ -12,6 +12,8 @@ export type StatKey =
   | "chaos";
 
 export type Stats = Partial<Record<StatKey, number>>;
+export type Resistance = Extract<StatKey, "fire" | "cold" | "lightning" | "chaos">;
+export type ResistanceGaps = Partial<Record<Resistance, number>>;
 
 export interface BreakdownLine {
   label: string;
@@ -50,6 +52,7 @@ export interface BuildView {
   /** Where it came from, in plain words. */
   origin: string;
   stats: Stats;
+  resistanceGaps?: ResistanceGaps;
   spirit?: { used: number; total: number };
   allocated?: number[];
   gear?: GearItem[];
@@ -78,7 +81,7 @@ export interface UpgradeStep {
   /** Stat deltas measured for this individual change, or scripted for the example. */
   effects: Stats;
   /** PoB snapshots of the imported build before and after this one change. */
-  measurement?: { before: Stats; after: Stats };
+  measurement?: { before: Stats; after: Stats; resistanceGaps?: ResistanceGaps };
   /** The headline gain shown on the compact plate. */
   headline: string;
   /** Gear slot or skill this step changes, so other views can flag it. */

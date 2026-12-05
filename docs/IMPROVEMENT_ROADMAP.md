@@ -31,3 +31,11 @@ See [audit findings](PROJECT_AUDIT.md#tracked-findings) and
 - **Defer M13–M15.** A native wrapper, crafting simulator and replacement engine have no
   demonstration of a near-term blocker. Revisit only with real user evidence or missed
   performance budgets. Keep the separate homepage postponed.
+
+## Audit checkpoint
+
+Milestone 1 is complete in the audit branch. Milestones 2 and 3 have verified import,
+comparison, release-check and passive-ranking implementations. Real-provider validation
+remains open. Milestones 4 and 5 progressed through resistance gaps, mobile keyboard smoke
+and deferred tree assets. The remaining verification and priority order are in the
+[handoff](REMAINING_ISSUES.md).
