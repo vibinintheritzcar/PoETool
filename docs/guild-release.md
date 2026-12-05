@@ -36,7 +36,7 @@ build browsing and indexing other builds (needs poe.ninja's permission), trade s
 - [ ] Paste a real character (one of ours, not a test build) on the live site.
 - [ ] AI advice with a real key: connect a free OpenRouter account, ask on the plan, check the steps
       and that "Connect with OpenRouter" returns to the site. The owner does this with their own account.
-- [ ] "Get your PoB code" guide on the start page, replacing the account sign-in (in progress).
+- [x] "Get your PoB code" guide on the start page, replacing the account sign-in (#4).
 - [x] Passive tree node icons and frames from PoB2's tree art, with PoB's orbit arcs.
 - [x] PoB-style hover details for passives, items and gems: PoB's own tooltips, stat differences included.
 - [ ] Set `DISCORD_URL` in `apps/web/src/app/links.ts` to the guild's invite or channel link.
@@ -73,7 +73,7 @@ Paste your character, pick the build you're aiming for, and it tells you what's 
 
 **Not yet:** ranking every possible change by how much it helps, account import, browsing popular builds, trade searches.
 
-**1.0 heads-up:** until Path of Building releases its 1.0 update, new 1.0 content (the Duelist, new items and passives) can fail to open or show wrong numbers. The site updates the same day PoB does.
+**1.0 heads-up:** until Path of Building releases its 1.0 update, builds with new 1.0 content (the Duelist, new items and passives) may not open, or open with a note saying which parts the numbers leave out. The site updates the same day PoB does.
 
 Free, no ads, no account. Your builds stay in your browser. A fan project, not affiliated with or endorsed by Grinding Gear Games.
 
@@ -83,8 +83,10 @@ Free, no ads, no account. Your builds stay in your browser. A fan project, not a
 ## Launch day: PoE 2 1.0
 
 The engine and game data are pinned to one PoB2 release (`pob2.version`). Until PoB2 ships a
-release for 1.0, new 1.0 content (the Duelist, new items and passives) is unknown to it: such
-builds may fail to open or show wrong numbers. Tell the guild this in the release post.
+release for 1.0, new 1.0 content (the Duelist, new items and passives) is unknown to it. Players
+see one of two messages: a build on a newer passive tree doesn't open and says why; a build with
+new items, gems or passives on a known tree opens with a note naming them, because PoB leaves
+them out of the numbers (D22). Tell the guild this in the release post.
 
 When PoB2 publishes its 1.0 release, update right away (below), usually the same day.
 

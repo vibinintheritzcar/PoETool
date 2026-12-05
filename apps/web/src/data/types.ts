@@ -1,4 +1,5 @@
 // View models the UI renders. The engine (or the example scenario) fills them in.
+import type { NewerContent } from "../engine/protocol.ts";
 
 export type StatKey =
   | "dps"
@@ -62,6 +63,8 @@ export interface BuildView {
   breakdowns?: Partial<Record<StatKey, BreakdownLine[]>>;
   /** The PoB code it was loaded from, when there is one. */
   code?: string;
+  /** Content newer than this PoB version, which the numbers leave out. Only when there is some. */
+  newer?: NewerContent;
 }
 
 export type StepKind = "gear" | "gem" | "passive";

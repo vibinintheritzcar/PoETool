@@ -6,6 +6,22 @@ and when to revisit it. To change one, add a new entry that supersedes it; don't
 The 25 decisions from the original planning session are in [MILESTONES.md §2](../MILESTONES.md#2-decisions).
 Where an entry below conflicts with one of them, the entry below wins, and the conflict is noted.
 
+## 2026-12-05 (night): launch-day readiness
+
+### D22 · Say when a build is newer than our PoB
+
+- **Decision:** when a pasted build has things the pinned PoB version doesn't know (an equipped
+  item on an unknown base, an unrecognised gem, passive ids missing from the tree), say so above
+  the numbers, naming them, and flag it in the journey header ("Not all in PoB yet"). host.lua's
+  `missing()` compares the loaded XML with what PoB kept; it reports only what counts toward the
+  numbers (the active item set without weapon swap, jewels on the active tree, gems, passives). An
+  ambiguous gem name (hand-written builds without gem ids) isn't newer content and isn't listed. A
+  newer passive tree is still refused with its own message (`POETOOL_UNSUPPORTED_TREE`).
+- **Why:** PoB drops these without an error, so the build opens with numbers that silently leave
+  them out, which breaks principle 1 (never show an estimate as if it were exact). This happens
+  for a day after every game patch, 1.0 included, until PoB releases its update (principle 5).
+- **Revisit when:** players want the affected numbers marked one by one rather than a note.
+
 ## 2026-12-05 (evening): owner's answers on AI and analytics
 
 ### D20 · OpenRouter only; keys kept until the tab closes

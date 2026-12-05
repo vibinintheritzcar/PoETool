@@ -29,9 +29,10 @@ desktop PoB exactly.
 
 - **Engine:** PoB2's Lua runs as WebAssembly in a Web Worker. The engine source is
   `packages/engine/lua/host.lua`; `apps/web/public/engine/host.lua` is a copy of it. Its string API
-  is `load_code`, `summary`, `details`, `export_code`, `advice_context`, `whatif` and `tooltip`.
-  `whatif` measures a change (a support gem, a passive and its path, a rare item) without changing
-  the build. `tooltip` builds PoB's own hover tooltip for a passive, an equipped item or a gem.
+  is `load_code`, `summary`, `details`, `export_code`, `advice_context`, `whatif`, `tooltip` and
+  `missing`. `whatif` measures a change (a support gem, a passive and its path, a rare item)
+  without changing the build. `tooltip` builds PoB's own hover tooltip for a passive, an equipped
+  item or a gem. `missing` lists what the build has that this PoB version doesn't know yet (D22).
 - **App:** React 19, Vite and TypeScript, with a hash router, and PixiJS for the passive tree. One
   journey: character → target → plan. There are also tree, gear, skills, AI advice and feedback pages.
 - **AI advice:** the player brings an OpenRouter key; free models are the default. One request per question.

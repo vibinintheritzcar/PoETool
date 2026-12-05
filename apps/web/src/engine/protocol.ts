@@ -26,12 +26,24 @@ export interface BuildDetails {
   skills: { group?: number; skill: string; supports: string[]; main: boolean; enabled: boolean }[];
 }
 
+/**
+ * What the build has that this PoB version doesn't know (newer game content). PoB leaves these
+ * out of the numbers without an error: equipped items, gems, and the count of passives.
+ */
+export interface NewerContent {
+  items: { slot: string; name: string }[];
+  gems: string[];
+  passives: number;
+}
+
 export interface LoadResult {
   ms: number;
   summary: BuildSummary;
   nodes: number[];
   /** Missing when the engine couldn't read them; stats still load. */
   details?: BuildDetails;
+  /** Missing when the check couldn't run. */
+  newer?: NewerContent;
 }
 
 /** Real options for AI suggestions, from PoB's data for the loaded build. */

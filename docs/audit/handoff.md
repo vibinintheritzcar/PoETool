@@ -4,18 +4,18 @@ The two-pass audit is complete for this development session. Read the
 [implementation log](log.md), [final report](report.md), and
 [roadmap](roadmap.md) before continuing. The audit was done on `codex/project-audit`, on top
 of the combined preview at `2fd3f63`. It reached `main` with the review fixes from the
-`codex-review` branch: these docs moved into `docs/audit/`, and the OpenCode Go option is hidden
-until OpenCode's API accepts browser requests (see D17 in [decisions](../decisions.md)).
+`codex-review` branch: these docs moved into `docs/audit/`, and the OpenCode Go option was hidden
+(D17), then removed (D20 in [decisions](../decisions.md)). OpenRouter is the only AI provider.
 Baseline findings A01–A10 are defined in the [audit](findings.md#tracked-findings).
 
 ## Next five tasks
 
 1. **Validate live provider access and the signed-in paste handoff (P1, A06).** Use the
-   preview and the owner's own accounts to validate OpenRouter OAuth, Go browser CORS
-   and allowance, and the poe.ninja character copy flow. Cloud egress is restricted.
+   preview and the owner's own accounts to validate OpenRouter OAuth and the poe.ninja
+   character copy flow (both are on the owner's checklist in docs/guild-release.md). Cloud egress is restricted.
    Ask for authorization only if an operation requires the owner's account.
 2. **Check launch compatibility with the next PoB2 stable tag (P1, A07).** The watcher
-   needs to reach the default branch for its scheduled event. Use the release checklist,
+   runs daily on `main`. Builds with content newer than the pin now get a note (D22). Use the release checklist,
    verify new content against native PoB, and extend coverage before updating the pin.
 3. **Show calculation assumptions and add measured target swaps (P2, A08).** Start with
    skill group, enemy/config context, and gear comparison. Keep independently measured

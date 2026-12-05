@@ -573,6 +573,24 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .fix.sev-high > svg { color: var(--loss); }
 .fix.sev-medium > svg { color: var(--dim); }
 .fix-title { font-weight: 650; }
+
+/* Content newer than this PoB version: a caveat on the numbers, not a danger, so no coral. */
+.newer-note {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--s3);
+  padding: var(--s4);
+  margin-bottom: var(--s6);
+  border: var(--stroke) solid var(--line-strong);
+  border-radius: var(--r-box);
+}
+.newer-note > svg { width: 18px; height: 18px; margin-top: 2px; color: var(--ink-2); }
+.newer-note-title { font-size: var(--fs-m); font-weight: 650; margin: 0; }
+.newer-note p, .newer-note ul { color: var(--dim); font-size: var(--fs-s); margin: var(--s2) 0 0; }
+.newer-note ul { padding-left: 1.2em; }
+.newer-note li strong { color: var(--ink-2); font-weight: 600; }
+a.example-tag { text-decoration: none; }
+a.example-tag:hover { border-color: var(--ink-2); }
 .fix-detail { color: var(--dim); font-size: var(--fs-s); }
 
 .statlist { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
