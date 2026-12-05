@@ -63,6 +63,20 @@ function Shell() {
         <div>
           {current !== "start" && current !== "lab" && current !== "feedback" && current !== "ai" && <JourneyHeader />}
           <PasteCharacter />
+          {(j.restoreErrors.character || j.restoreErrors.target) && (
+            <div className="paste-status openbox-actions">
+              <p role="alert">
+                {[
+                  j.restoreErrors.character && `Saved character: ${j.restoreErrors.character}`,
+                  j.restoreErrors.target && `Saved target: ${j.restoreErrors.target}`,
+                ].filter(Boolean).join(" ")}
+              </p>
+              <button className="btn btn-small" onClick={j.retrySavedBuilds} disabled={j.loading.character || j.loading.target}>
+                Retry saved builds
+              </button>
+            </div>
+          )}
+          {j.storageError && <p className="paste-status" role="alert">This browser couldn't save your latest changes.</p>}
         </div>
         <main id="content" className="content">
           {current === "start" && <StartPage showGuide={query.has("guide")} />}

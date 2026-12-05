@@ -1,5 +1,7 @@
 # POETool: Milestone Plan
 
+The [audit improvement roadmap](docs/IMPROVEMENT_ROADMAP.md) tracks the current execution order.
+
 *A friendlier, modern build planner for Path of Exile 2, built on Path of Building PoE2's calculation engine.*
 
 Drafted 2026-12-04 from a 25-question planning session. "POETool" is a working name (see [Open questions](#9-open-questions)).

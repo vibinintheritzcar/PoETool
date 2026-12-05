@@ -21,3 +21,18 @@ recorded in the five Pass 1 documents. Preserve the pinned calculator and focus 
 current stats, safe storage, and measurable local guidance. Pass 2 starts with A01–A03.
 The browser reproductions are in `/tmp/poetool-audit-browser.py` on this machine and
 documented in the baseline for a fresh checkout.
+
+## 2026-12-05 · Pass 2, milestone 1 verified
+
+- A01 separated imported stats from plan progress. Current stats keep the imported PoB values.
+  Individual AI steps carry before and after snapshots. The example retains its scripted totals.
+  In Chromium, marking the two alternative rings done kept life at 1,787.
+- A02 preserves persisted codes and progress on failed restore, adds a retry from the shell,
+  and ignores results superseded by a newer selection. Worker failure rejects pending calls.
+  A blocked bundle left the saved code intact, and retry reopened the same build with both
+  checklist entries retained.
+- A03 compares both runtimes against the fixture list. The comparator rejects empty corpora,
+  missing or unexpected outputs, and zero compared values. Added `pnpm test` to PR and deploy
+  CI. Both new test cases passed. Re-comparing the baseline outputs still passed all 27 fixtures.
+- TypeScript checks, web build and a frozen install passed before the checkpoint.
+  Next is A04, then a no-key passive ranking using the existing PoB measurement path.

@@ -3,7 +3,7 @@
 Pass 1 is complete. Use the [implementation log](IMPLEMENTATION_LOG.md) for the latest
 checkpoint and [audit finding table](PROJECT_AUDIT.md#tracked-findings) for acceptance criteria.
 
-- **P0 in order:** A01 exact real stats, A02 safe restore and retry, A03 fail-closed parity.
+- **P0:** A01–A03 are implemented and locally verified. Recheck them on the final combined preview.
 - **P1 next:** A04 unsupported-version import, A05 no-key ranked passives, A06 real-key
   provider smoke, A07 release notice and version-aware comparison.
 - **Later:** A08 caps/config and profiles, A09 startup/accessibility, A10 permitted economy.

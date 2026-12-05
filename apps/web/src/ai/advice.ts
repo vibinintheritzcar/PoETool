@@ -70,7 +70,7 @@ function changeFor(s: Suggestion): WhatIfChange {
 }
 
 /** Stat changes worth showing: anything that moved by at least half a point. */
-function effectsOf(r: WhatIfResult): { before: Stats; effects: Stats } {
+function effectsOf(r: WhatIfResult): { before: Stats; after: Stats; effects: Stats } {
   const before = statsFromEngine(r.before);
   const after = statsFromEngine(r.after);
   const effects: Stats = {};
@@ -78,7 +78,7 @@ function effectsOf(r: WhatIfResult): { before: Stats; effects: Stats } {
     const d = (after[k] ?? 0) - (before[k] ?? 0);
     if (Math.abs(d) >= 0.5) effects[k] = d;
   }
-  return { before, effects };
+  return { before, after, effects };
 }
 
 const ELEMENT = { fire: "fire", cold: "cold", lightning: "lightning", chaos: "chaos" } as const;
@@ -107,13 +107,14 @@ function headlineFor(before: Stats, effects: Stats): string {
 const PART_ICON: Record<string, Part["icon"]> = { "Ring 1": "ring", "Ring 2": "ring", "Ring 3": "ring", Amulet: "amulet" };
 
 function stepFrom(s: Suggestion, r: WhatIfResult, index: number, ctxStats: Map<string, string[]>): UpgradeStep {
-  const { before, effects } = effectsOf(r);
+  const { before, after, effects } = effectsOf(r);
   const base: Omit<UpgradeStep, "parts" | "checkNote"> = {
     id: `ai-${Date.now().toString(36)}-${index}`,
     kind: s.kind,
     title: s.title,
     why: s.why,
     effects,
+    measurement: { before, after },
     headline: headlineFor(before, effects),
     source: "ai",
   };

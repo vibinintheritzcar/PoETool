@@ -73,7 +73,7 @@ export function StepPlate({ step, index, state, open, onToggle, previewing, onPr
     .filter((k) => k in STATS)
     .map((k) => {
       const b = before[k] ?? 0;
-      const a = b + (step.effects[k] ?? 0);
+      const a = step.measurement?.after[k] ?? b + (step.effects[k] ?? 0);
       const big = STATS[k].percent ? Math.abs(a - b) >= 10 : Math.abs(a - b) / Math.max(b, 1) >= 0.1;
       return { k, b, a, big };
     });

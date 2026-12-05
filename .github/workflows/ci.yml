@@ -31,6 +31,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - run: pnpm test
+
       - name: Fetch pinned PoB2 release
         run: pnpm pob2:fetch
 

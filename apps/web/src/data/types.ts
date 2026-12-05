@@ -74,8 +74,10 @@ export interface UpgradeStep {
   title: string;
   why: string;
   parts: Part[];
-  /** Absolute changes to stats when this step is done. */
+  /** Stat deltas measured for this individual change, or scripted for the example. */
   effects: Stats;
+  /** PoB snapshots of the imported build before and after this one change. */
+  measurement?: { before: Stats; after: Stats };
   /** The headline gain shown on the compact plate. */
   headline: string;
   /** Gear slot or skill this step changes, so other views can flag it. */
