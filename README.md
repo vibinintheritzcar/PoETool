@@ -38,12 +38,10 @@ AI advice runs on [OpenRouter](https://openrouter.ai) with your own account. Set
   20 free questions a minute and 50 a day (1,000 a day once you've bought $10 of credit).
   Answers are simpler, and some free models need permission in your OpenRouter privacy settings.
 - **Low-cost models:** look just below the free models. DeepSeek and Muse Spark 1.3 Contributor
-  appear near the top when your provider offers them.
-- **OpenCode Go** is built in but hidden for now: OpenCode's API doesn't accept requests from
-  web pages yet, so questions would fail.
+  appear near the top when OpenRouter offers them.
 
-"Connect with OpenRouter" makes a key just for POETool with a spending cap. Keys stay in
-tab memory until you reload or close the page, and go only to OpenRouter over HTTPS.
+"Connect with OpenRouter" makes a key just for POETool with a spending cap. Your key stays in
+that browser tab (a reload keeps it, closing the tab clears it) and goes only to OpenRouter over HTTPS.
 When you ask, OpenRouter receives your
 question and a summary of your character and target. Contributor models can use that data for training.
 

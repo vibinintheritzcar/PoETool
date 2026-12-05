@@ -1,9 +1,10 @@
-// Bring-your-own-key AI settings and transport. Each provider keeps its own key and model.
+// Bring-your-own-key AI settings and transport, on OpenRouter (D16, D20).
 import { useSyncExternalStore } from "react";
 
 const API = "https://openrouter.ai/api/v1";
-const GO_API = "https://opencode.ai/inference/go";
 const STORE_KEY = "poetool.ai.v1";
+/** The player's key, in this tab's sessionStorage: it survives reloads and goes when the tab closes (D20). */
+const KEY_KEY = "poetool.ai.key";
 const PKCE_KEY = "poetool.ai.pkce";
 
 export const DEFAULT_PAID_MODEL = "anthropic/claude-sonnet-5.5";
@@ -14,27 +15,14 @@ export const FREE_KEY_LIMIT = 1;
 /** Rough size of one question with a full build summary, for the cost estimate. */
 const TYPICAL_TOKENS = { prompt: 6000, completion: 1500 };
 
-export const AI_PROVIDERS = { openrouter: "OpenRouter", "opencode-go": "OpenCode Go" } as const;
-export type AiProvider = keyof typeof AI_PROVIDERS;
-/**
- * Providers players can pick. OpenCode Go stays hidden until its API accepts browser requests:
- * its chat endpoints don't answer CORS preflights, so every question would fail (decision D17).
- * To offer it again, add it here and put https://opencode.ai back in connect-src in public/_headers.
- */
-export const ENABLED_PROVIDERS: readonly AiProvider[] = ["openrouter"];
-/** How the AI pages name the providers on offer, e.g. "OpenRouter" or "OpenRouter or OpenCode Go". */
-export const PROVIDER_NAMES = ENABLED_PROVIDERS.map((p) => AI_PROVIDERS[p]).join(" or ");
-
+/** Model preferences, kept on the device. Never the key. */
 interface Stored {
-  provider?: AiProvider;
   free?: boolean;
   freeModel?: string;
   paidModel?: string;
-  go?: { model?: string };
 }
 
 export interface AiState {
-  provider: AiProvider;
   key: string | null;
   /** Free models only. */
   free: boolean;
@@ -44,52 +32,59 @@ export interface AiState {
 function readStored(): Stored {
   try {
     const saved = (JSON.parse(localStorage.getItem(STORE_KEY) ?? "{}") as Stored | null) ?? {};
-    return {
-      provider: saved.provider,
-      free: saved.free,
-      freeModel: saved.freeModel,
-      paidModel: saved.paidModel,
-      go: { model: saved.go?.model },
-    };
+    return { free: saved.free, freeModel: saved.freeModel, paidModel: saved.paidModel };
   } catch {
     return {};
   }
 }
 
+function readKey(): string | null {
+  try {
+    return sessionStorage.getItem(KEY_KEY);
+  } catch {
+    return null;
+  }
+}
+
 const stored = readStored();
-let provider: AiProvider = stored.provider && ENABLED_PROVIDERS.includes(stored.provider) ? stored.provider : "openrouter";
-const keys: Record<AiProvider, string | null> = { openrouter: null, "opencode-go": null };
+let key = readKey();
 const router = {
   free: stored.free ?? true,
   freeModel: stored.freeModel || DEFAULT_FREE_MODEL,
   paidModel: stored.paidModel || DEFAULT_PAID_MODEL,
 };
-let goModel = stored.go?.model ?? "";
 
 function snapshot(): AiState {
-  return provider === "opencode-go"
-    ? { provider, key: keys[provider], model: goModel, free: false }
-    : { provider, key: keys[provider], free: router.free, model: router.free ? router.freeModel : router.paidModel };
+  return { key, free: router.free, model: router.free ? router.freeModel : router.paidModel };
 }
 
 let state = snapshot();
 const listeners = new Set<() => void>();
 
 function writePreferences() {
-  const next: Stored = { ...router, provider, go: { model: goModel } };
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(next));
+    localStorage.setItem(STORE_KEY, JSON.stringify(router));
   } catch {
     // The tab can still use AI when the browser blocks persistence.
   }
 }
 
-// Rewrite legacy storage with model preferences only, dropping any previously saved key.
+function writeKey() {
+  try {
+    if (key) sessionStorage.setItem(KEY_KEY, key);
+    else sessionStorage.removeItem(KEY_KEY);
+  } catch {
+    // Blocked storage: the key still works until the page reloads.
+  }
+}
+
+// Rewrite older storage with model preferences only, dropping any key or provider saved by earlier versions.
 writePreferences();
 
 function publish() {
   state = snapshot();
   writePreferences();
+  writeKey();
   for (const l of listeners) l();
 }
 
@@ -102,34 +97,25 @@ export function useAi(): AiState {
   return useSyncExternalStore(subscribe, () => state);
 }
 
-export function setProvider(next: AiProvider) {
-  if (!ENABLED_PROVIDERS.includes(next)) return;
-  provider = next;
-  publish();
-}
-
 function requireSecureContext() {
   if (!window.isSecureContext) throw new AiError("Open POETool over HTTPS to use an API key.");
 }
 
-export function saveKey(key: string) {
+export function saveKey(next: string) {
   requireSecureContext();
-  keys[provider] = key.trim();
+  key = next.trim();
   publish();
 }
 
 export function setModel(model: Pick<ModelInfo, "id" | "free">) {
-  if (provider === "opencode-go") goModel = model.id;
-  else {
-    router.free = model.free;
-    if (model.free) router.freeModel = model.id;
-    else router.paidModel = model.id;
-  }
+  router.free = model.free;
+  if (model.free) router.freeModel = model.id;
+  else router.paidModel = model.id;
   publish();
 }
 
 export function forgetKey() {
-  keys[provider] = null;
+  key = null;
   publish();
 }
 
@@ -197,8 +183,7 @@ async function exchangeCode(code: string, returnedState: string): Promise<void> 
     throw new AiError(res.status === 403 ? "The connection expired (it lasts 10 minutes). Connect again." : await errorText(res));
   const { key } = (await res.json()) as { key?: string };
   if (!key) throw new AiError("OpenRouter didn't send a key back. Connect again.");
-  keys.openrouter = key.trim();
-  setProvider("openrouter");
+  saveKey(key);
 }
 
 // Models, key info, chat -----------------------------------------------------------------------
@@ -213,7 +198,6 @@ export interface ModelInfo {
   free: boolean;
   /** Follows a JSON schema exactly; otherwise it gets JSON mode and the shape in the prompt. */
   structured: boolean;
-  training?: boolean;
 }
 
 interface RawModel {
@@ -228,8 +212,7 @@ interface RawModel {
 let modelsCache: Promise<ModelInfo[]> | null = null;
 
 /** Text models that can answer in JSON, newest first. */
-export function listModels(provider: AiProvider = "openrouter", key?: string | null): Promise<ModelInfo[]> {
-  if (provider === "opencode-go") return listGoModels(key);
+export function listModels(): Promise<ModelInfo[]> {
   modelsCache ??= fetch(`${API}/models`)
     .then((r) => {
       if (!r.ok) throw new AiError("Couldn't load OpenRouter's model list.");
@@ -269,52 +252,6 @@ export function listModels(provider: AiProvider = "openrouter", key?: string | n
       throw err;
     });
   return modelsCache;
-}
-
-interface GoModel {
-  id: string;
-  name?: string;
-  created?: number;
-  type?: string;
-  cost?: { text?: { input?: { price?: number }; output?: { price?: number } } };
-  go?: { training?: boolean };
-}
-
-async function listGoModels(key?: string | null): Promise<ModelInfo[]> {
-  const res = await fetch(`${GO_API}/v1/models`, {
-    headers: key ? { Authorization: `Bearer ${key}` } : undefined,
-    redirect: "error",
-  });
-  if (!res.ok) throw new AiError(statusMessage(res.status, "Couldn't load OpenCode Go's model list.", false, "opencode-go"));
-  const { data } = (await res.json()) as { data: GoModel[] };
-  return data.flatMap((model) => {
-    const prompt = model.cost?.text?.input?.price;
-    const completion = model.cost?.text?.output?.price;
-    // OpenCode's free chat endpoints are restricted to its own client.
-    if (
-      model.type !== "chat" ||
-      prompt === undefined ||
-      completion === undefined ||
-      !Number.isFinite(prompt) ||
-      !Number.isFinite(completion) ||
-      prompt < 0 ||
-      completion < 0 ||
-      (prompt === 0 && completion === 0)
-    )
-      return [];
-    return [
-      {
-        id: model.id,
-        name: model.name ?? model.id,
-        created: model.created ?? 0,
-        prompt: prompt / 1_000_000,
-        completion: completion / 1_000_000,
-        free: false,
-        structured: false,
-        training: model.go?.training,
-      },
-    ];
-  });
 }
 
 /** Recommended free picks. Free models change often; the router always finds one that's up. */
@@ -378,14 +315,7 @@ async function errorText(res: Response): Promise<string> {
   }
 }
 
-function statusMessage(status: number, fallback: string, free = false, provider: AiProvider = "openrouter"): string {
-  if (provider === "opencode-go") {
-    if (status === 401) return "OpenCode Go didn't accept this key. Check your key on the AI advice page.";
-    if (status === 403) return "OpenCode Go denied access. Check your Go plan, key permissions, and workspace model settings.";
-    if (status === 402 || status === 429) return "Check your OpenCode Go allowance and any extra usage limits in the OpenCode Console.";
-    if (status === 404) return "OpenCode Go couldn't find this model. Pick another model on the AI advice page.";
-    return fallback;
-  }
+function statusMessage(status: number, fallback: string, free = false): string {
   if (status === 401) return "OpenRouter didn't accept the key. Check it on the AI advice page, or connect again.";
   if (status === 402)
     return free
@@ -415,7 +345,6 @@ export interface ChatMessage {
  * free router names the model it picked).
  */
 export async function chatJson(opts: {
-  provider: AiProvider;
   key: string;
   model: string;
   structured: boolean;
@@ -425,42 +354,35 @@ export async function chatJson(opts: {
   signal?: AbortSignal;
 }): Promise<{ json: unknown; model: string }> {
   requireSecureContext();
-  const isGo = opts.provider === "opencode-go";
-  const providerName = AI_PROVIDERS[opts.provider];
   let res: Response;
   try {
-    res = await fetch(isGo ? `${GO_API}/openai/v1/chat/completions` : `${API}/chat/completions`, {
+    res = await fetch(`${API}/chat/completions`, {
       method: "POST",
       signal: opts.signal,
       redirect: "error",
       headers: {
         Authorization: `Bearer ${opts.key}`,
         "Content-Type": "application/json",
-        ...(isGo ? { "x-opencode-session": `ses_${crypto.randomUUID()}` } : { "HTTP-Referer": callbackUrl(), "X-Title": "POETool" }),
+        "HTTP-Referer": callbackUrl(),
+        "X-Title": "POETool",
       },
       body: JSON.stringify({
         model: opts.model,
         messages: opts.messages,
         max_tokens: 4000,
-        // Go translates between model APIs. Use the JSON instructions in the prompt.
-        ...(isGo
-          ? {}
-          : {
-              response_format: opts.structured
-                ? { type: "json_schema", json_schema: { name: "advice", strict: true, schema: opts.schema } }
-                : { type: "json_object" },
-              provider: { require_parameters: true },
-            }),
+        response_format: opts.structured
+          ? { type: "json_schema", json_schema: { name: "advice", strict: true, schema: opts.schema } }
+          : { type: "json_object" },
+        provider: { require_parameters: true },
       }),
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
-    throw new AiError(`Couldn't reach ${providerName}. Check your connection, then ask again.`);
+    throw new AiError("Couldn't reach OpenRouter. Check your connection, then ask again.");
   }
   if (!res.ok) {
     const fix = [401, 402, 403, 404].includes(res.status) ? "settings" : undefined;
-    const fallback = isGo ? `OpenCode Go answered with status ${res.status}.` : await errorText(res);
-    throw new AiError(statusMessage(res.status, fallback, opts.free, opts.provider), fix);
+    throw new AiError(statusMessage(res.status, await errorText(res), opts.free), fix);
   }
   const body = (await res.json()) as {
     model?: string;

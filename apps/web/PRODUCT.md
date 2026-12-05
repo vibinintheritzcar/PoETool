@@ -37,8 +37,7 @@ guided "compare with a target build, then upgrade" journey, which PoB doesn't of
   for now, because GGG isn't accepting new OAuth applications. Many new players won't have PoB
   desktop, so getting a code must be explained simply.
 - AI advice uses the player's own OpenRouter account, with free models selected by default.
-  The player's question and build summary go to OpenRouter only when they ask. (OpenCode Go is
-  built in but hidden until its API accepts browser requests: decision D17.)
+  The player's question and build summary go to OpenRouter only when they ask.
 - Upgrades will lead to the official PoE 2 trade site, by links only (planned), and to the
   in-game Build Planner via a downloadable `.build` file (planned).
 - PoE 2 patches change the game often. POETool updates on the same day PoB2 does.

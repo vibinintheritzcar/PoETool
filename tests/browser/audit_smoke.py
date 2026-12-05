@@ -93,7 +93,7 @@ def check_plan_and_recovery(page):
 
 def check_versions_and_ranking(page):
     provider_calls = []
-    page.on("request", lambda request: provider_calls.append(request.url) if any(host in request.url for host in ("openrouter.ai", "opencode.ai")) else None)
+    page.on("request", lambda request: provider_calls.append(request.url) if "openrouter.ai" in request.url else None)
     import_character(page)
     page.get_by_role("link", name="Paste or switch build").click()
     page.get_by_role("textbox", name="Path of Building code").fill(with_tree(b"future"))

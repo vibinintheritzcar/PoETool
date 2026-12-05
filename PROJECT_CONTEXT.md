@@ -34,8 +34,7 @@ desktop PoB exactly.
   the build. `tooltip` builds PoB's own hover tooltip for a passive, an equipped item or a gem.
 - **App:** React 19, Vite and TypeScript, with a hash router, and PixiJS for the passive tree. One
   journey: character → target → plan. There are also tree, gear, skills, AI advice and feedback pages.
-- **AI advice:** the player brings an OpenRouter key; free models are the default. (OpenCode Go is
-  built in but hidden until its API accepts browser requests: D17.) One request per question.
+- **AI advice:** the player brings an OpenRouter key; free models are the default. One request per question.
   The model chooses only from options PoB lists, and each suggestion is measured with `whatif`
   before it becomes a plan step.
 - **Hosting:** Cloudflare Workers static assets. A pull request gets a parity check, a build and
@@ -65,7 +64,7 @@ desktop PoB exactly.
   - poe.ninja's economy API;
   - links to the trade site.
 - **No** trade automation, scraping or writing to game folders.
-- **Keys stay in the player's browser** (in tab memory) and go only to their own provider. A new
+- **Keys stay in the player's browser** (in the tab, until it closes) and go only to OpenRouter. A new
   outside service must be added to the Content-Security-Policy in `apps/web/public/_headers`.
 - **Never use "Path of Exile" or "Path of Building" as our name or branding.**
 

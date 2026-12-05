@@ -8,7 +8,7 @@ import type { EngineClient } from "../engine/client.ts";
 import type { WhatIfChange, WhatIfResult } from "../engine/protocol.ts";
 import { loadTreeData } from "../tree/treeData.ts";
 import { ADVICE_SCHEMA, SYSTEM_PROMPT, buildBrief } from "./brief.ts";
-import { AiError, chatJson, type AiProvider } from "./openrouter.ts";
+import { AiError, chatJson } from "./openrouter.ts";
 
 interface Suggestion {
   kind: "gem" | "passive" | "gear";
@@ -139,7 +139,13 @@ function stepFrom(s: Suggestion, r: WhatIfResult, index: number, ctxStats: Map<s
       ...base,
       passiveTarget: r.node,
       parts: [
-        { qty: cost, name: "Passive points", lines: [cost > 1 ? `${cost - 1} on the way, then ${r.name}` : `Straight onto ${r.name}`], tone: "passive", icon: "points" },
+        {
+          qty: cost,
+          name: "Passive points",
+          lines: [cost > 1 ? `${cost - 1} on the way, then ${r.name}` : `Straight onto ${r.name}`],
+          tone: "passive",
+          icon: "points",
+        },
         { qty: 1, name: r.name ?? s.passive, lines: ctxStats.get(r.name ?? "") ?? [], tone: "passive", icon: "notable" },
       ],
       checkNote: `Measured in Path of Building with all ${cost} passive${cost === 1 ? "" : "s"} on the path allocated.`,
@@ -150,7 +156,15 @@ function stepFrom(s: Suggestion, r: WhatIfResult, index: number, ctxStats: Map<s
   return {
     ...base,
     touches: slot,
-    parts: [{ qty: 1, name: `${r.base ?? "Rare item"}, ${slot.toLowerCase()}`, lines: s.mods, tone: "rare", icon: PART_ICON[r.slot ?? ""] ?? "body" }],
+    parts: [
+      {
+        qty: 1,
+        name: `${r.base ?? "Rare item"}, ${slot.toLowerCase()}`,
+        lines: s.mods,
+        tone: "rare",
+        icon: PART_ICON[r.slot ?? ""] ?? "body",
+      },
+    ],
     checkNote:
       `Measured in Path of Building as a rare ${r.base ?? "item"} with exactly these mods${r.replaces ? `, in place of ${r.replaces}` : ""}.` +
       (unread.length ? ` It couldn't read: ${unread.join("; ")}.` : ""),
@@ -158,7 +172,6 @@ function stepFrom(s: Suggestion, r: WhatIfResult, index: number, ctxStats: Map<s
 }
 
 export interface AskInput {
-  provider: AiProvider;
   key: string;
   model: string;
   /** The model follows JSON schemas exactly (otherwise JSON mode). */
@@ -181,11 +194,18 @@ export async function askForAdvice(input: AskInput): Promise<AdviceResult> {
 
   input.onStage?.("context");
   const [ctx, tree] = await Promise.all([engine.call("adviceContext", character.code), loadTreeData().catch(() => null)]);
-  const brief = buildBrief({ character, target: input.target, problems: input.problems, realDiff: input.realDiff, ctx, tree, pobVersion: input.pobVersion });
+  const brief = buildBrief({
+    character,
+    target: input.target,
+    problems: input.problems,
+    realDiff: input.realDiff,
+    ctx,
+    tree,
+    pobVersion: input.pobVersion,
+  });
 
   input.onStage?.("model");
   const { json: raw, model: answeredBy } = await chatJson({
-    provider: input.provider,
     key: input.key,
     model: input.model,
     structured: input.structured,

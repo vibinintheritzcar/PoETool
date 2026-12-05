@@ -46,8 +46,8 @@ build browsing and indexing other builds (needs poe.ninja's permission), trade s
 
 - Cloudflare adds its Web Analytics script (`static.cloudflareinsights.com/beacon.min.js`) to pages
   for browsers. The Content-Security-Policy blocks it, so nothing is sent, but it logs a console
-  error on every page. Turning Web Analytics off for `poe2.ritzcar.dev` in the Cloudflare dashboard
-  removes it; that's the owner's call, since it's an account setting.
+  error on every page. The owner chose to leave it (D21): it's harmless and sends nothing. Turning
+  Web Analytics off for `poe2.ritzcar.dev` in the Cloudflare dashboard would remove the error.
 
 ## Release post (draft)
 
