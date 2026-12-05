@@ -16,7 +16,7 @@ Claude Code reads this file through [CLAUDE.md](CLAUDE.md).
 
 ## Workflow
 
-- Branch → commit → push → pull request. CI runs parity, typecheck and the build, then posts a
+- Branch → commit → push → pull request. CI runs parity, typecheck, the build and the browser sweep, and posts a
   preview link on the PR (`https://pr-<number>-poetool.<account>.workers.dev`). The owner merges,
   unless they hand a merge to the agent. Merging to `main` deploys https://poe2.ritzcar.dev.
 - **Never push to `main`.** Never handle credentials (API keys, tokens, passwords): the owner sets
@@ -28,6 +28,11 @@ Claude Code reads this file through [CLAUDE.md](CLAUDE.md).
 
 - Run `pnpm typecheck` and `pnpm --filter @poetool/web build`.
 - Run `pnpm parity` when anything under `packages/engine/` changes. Parity must stay at 100%.
+- Run `pnpm test` (unit tests) and, after engine or host.lua changes, `pnpm ref:imports`.
+- CI also runs the browser sweep (`pnpm sweep`, `tools/browser/sweep.mjs`): every golden build on
+  every page. To run it locally, build the web app, serve it with
+  `pnpm --filter @poetool/web exec vite preview --port 4173`, then `pnpm sweep` (add
+  `SWEEP_CHANNEL=msedge` or `chrome` to use an installed browser; `SWEEP_ONLY=3` for a quick run).
 - Format with Prettier, `--print-width 140`.
 - Edit CSS and regex escapes with a file-edit tool, not shell heredocs, which mangle backslashes.
 

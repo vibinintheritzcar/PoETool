@@ -5,7 +5,7 @@ The site is **https://poe2.ritzcar.dev**, served as static files by Cloudflare W
 
 | Event | What happens | Workflow |
 |---|---|---|
-| Pull request opened or updated | Parity, typecheck and build run. Then a preview is uploaded, and its link is posted on the PR: `https://pr-<number>-poetool.<account>.workers.dev` | [ci.yml](../.github/workflows/ci.yml) |
+| Pull request opened or updated | Parity, typecheck and build run. Then a preview is uploaded, and its link is posted on the PR, and the browser sweep runs (every golden build on every page, about 6 minutes): `https://pr-<number>-poetool.<account>.workers.dev` | [ci.yml](../.github/workflows/ci.yml) |
 | Merge (push) to `main` | The same checks run, then the site is deployed to poe2.ritzcar.dev | [deploy.yml](../.github/workflows/deploy.yml) |
 | Something broke | Roll back (below) | — |
 

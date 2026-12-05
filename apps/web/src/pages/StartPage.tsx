@@ -62,7 +62,7 @@ export function StartPage({ showGuide = false }: { showGuide?: boolean }) {
               <Sparkles aria-hidden="true" strokeWidth={1.75} />
               <span>
                 <strong>Not ready? Try the example</strong>
-                <span>A level 68 Infernalist with a target build and a 5-step upgrade plan.</span>
+                <span>A level 90 Titan with a Warbringer target, calculated by Path of Building like a pasted build.</span>
               </span>
               <button
                 className="btn"
