@@ -98,7 +98,7 @@ def check_versions_and_ranking(page):
     page.get_by_role("link", name="Paste or switch build").click()
     page.get_by_role("textbox", name="Path of Building code").fill(with_tree(b"future"))
     page.get_by_role("button", name="Open character").click()
-    expect(page.get_by_role("alert")).to_contain_text("doesn’t support")
+    expect(page.get_by_role("alert")).to_contain_text("newer passive tree")
     assert page.evaluate("JSON.parse(localStorage.getItem('poetool.journey.v1')).character.code") == build_code(XML)
 
     go(page, "target")
