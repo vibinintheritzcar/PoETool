@@ -58,6 +58,8 @@ const MAX_PER_KIND = 3;
 const MIN_GAIN = 1;
 /** Passive gains count per point beyond this many points. */
 const FREE_POINTS = 3;
+/** Damage per second below which damage gains aren't ranked. */
+const MIN_DPS = 10;
 /** The resistance a fix asks for: a mid roll that's easy to find. */
 const FIX_AMOUNT = 30;
 
@@ -97,7 +99,9 @@ function headlineWithCost(before: Stats, effects: Stats, dps: number, ehp: numbe
 
 function measuredStep(before: RankResult["before"], option: RankOption, fix = false) {
   const m = effectsOf({ before, after: option.after });
-  const dps = percentChange(m.before, m.effects, "dps");
+  // Below this much damage a percentage means nothing (3 DPS to 5,000 is "+172,000%"): the main
+  // skill isn't set up, so damage isn't ranked at all.
+  const dps = (m.before.dps ?? 0) >= MIN_DPS ? percentChange(m.before, m.effects, "dps") : 0;
   const ehp = percentChange(m.before, m.effects, "toughness");
   return {
     m,
@@ -113,7 +117,9 @@ function measuredStep(before: RankResult["before"], option: RankOption, fix = fa
 }
 
 function gemCandidates(r: RankResult): Candidate[] {
-  const skill = r.skill ?? "your main skill";
+  // Supports need a main skill PoB can name; without one there's nothing to support.
+  if (!r.skill) return [];
+  const skill = r.skill;
   const tried = r.options.length;
   return r.options.map((o) => {
     const { dps, ehp, base } = measuredStep(r.before, o);

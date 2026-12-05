@@ -116,3 +116,27 @@ test("a minion build's damage is its minion's, and a player's own damage wins wh
   assert.equal(statsFromEngine({ CombinedDPS: 300, MinionDPS: 50 }).dps, 300);
   assert.equal(statsFromEngine({ CombinedDPS: 0 }).dps, 0);
 });
+
+test("with no named main skill or almost no damage, damage isn't ranked", async () => {
+  const engine = {
+    async call(method, code, request) {
+      const before = { CombinedDPS: 3, TotalEHP: 1000 };
+      if (request.kind === "gems")
+        return { before, options: [{ name: "Fiery Death", family: "Fiery Death", after: { CombinedDPS: 5000, TotalEHP: 1000 } }] };
+      if (request.kind === "passives")
+        return {
+          before,
+          options: [
+            { id: 1, name: "Big", cost: 1, after: { CombinedDPS: 900, TotalEHP: 1000 } },
+            { id: 2, name: "Tough", cost: 1, after: { CombinedDPS: 3, TotalEHP: 1100 } },
+          ],
+        };
+      return { before, options: [] };
+    },
+  };
+  const ranking = await measureCandidates(engine, { ...character, resistanceGaps: {} }, null);
+  assert.deepEqual(
+    chooseSteps(ranking, "balanced").map((s) => s.id),
+    ["rank-passive-2"],
+  );
+});
