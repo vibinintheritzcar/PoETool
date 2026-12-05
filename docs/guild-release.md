@@ -19,11 +19,16 @@ Goal: guildmates can use POETool from a link before Path of Exile 2 1.0 launches
 | Ranked next steps for a real character, no AI key: PoB measures every fitting support, nearby passive, target item and resistance fix, and the best come first, for the goal the player picks (D23) | Done |
 | Example character and target: two real builds, ranked by the engine like a paste | Done (labelled "Example builds") |
 | Send feedback page: three GitHub forms, optional Discord link | Done (Discord link to add) |
-| AI advice: ask a question on the plan; suggestions are measured by PoB2 and become steps. OpenRouter, free or paid models, player's own key | Done (needs a real-key test) |
+| AI advice: the model explains which ranked steps to do first for the player's question; new suggestions are opt-in and measured by PoB2 (D30). OpenRouter, free or paid models, player's own key | Done (needs a real-key test) |
+| Character check-up: missing attributes, over-reserved spirit or mana, skill costs, slowed movement, gems far below their level (D24) | Done |
+| Try them together: apply chosen steps at once, one measurement, copy the changed build as a PoB code; "Better together" pairs (D26, D31) | Done |
+| Find on trade: gear steps open the official trade site searching the base type, in a league the player types (D27) | Done (needs one check by a person) |
+| Follow it in the game: download a `.build` file for the in-game Build Planner, without passives (D28) | Done (needs one check in the game) |
+| Guide stages: pick a guide's levelling or endgame tree (D29) | Done |
 | Hosted at poe2.ritzcar.dev (Cloudflare), deployed on every merge to `main` after the engine parity check; previews on pull requests | Done (live since 5 Dec) |
 
-Not in this release: measuring several changes together (sandbox), account import (GGG approval),
-build browsing and indexing other builds (needs poe.ninja's permission), trade searches.
+Not in this release: account import (GGG approval), build browsing and indexing other builds
+(needs poe.ninja's permission), prices.
 
 ## Before release (checklist)
 
@@ -41,6 +46,10 @@ build browsing and indexing other builds (needs poe.ninja's permission), trade s
 - [x] "Get your PoB code" guide on the start page, replacing the account sign-in (#4).
 - [x] Passive tree node icons and frames from PoB2's tree art, with PoB's orbit arcs.
 - [x] PoB-style hover details for passives, items and gems: PoB's own tooltips, stat differences included.
+- [ ] Trade link: on a gear step, click "Find on trade" once and check the search opens filled in
+      (the trade site's bot check stops automated checks).
+- [ ] Build Planner file: on the Target page, download the `.build`, put it in
+      `Documents/My Games/Path of Exile 2/BuildPlanner`, and check the game lists it.
 - [ ] Set `DISCORD_URL` in `apps/web/src/app/links.ts` to the guild's invite or channel link.
 - [ ] Post the link in the guild Discord: the draft is under [Release post](#release-post-draft).
 
@@ -91,7 +100,9 @@ see one of two messages: a build on a newer passive tree doesn't open and says w
 new items, gems or passives on a known tree opens with a note naming them, because PoB leaves
 them out of the numbers (D22). Tell the guild this in the release post.
 
-When PoB2 publishes its 1.0 release, update right away (below), usually the same day.
+When PoB2 publishes its 1.0 release, update right away (below), usually the same day. Also set
+the 1.0 league's name as the trade links' default in `apps/web/src/data/trade.ts` (`DEFAULT_LEAGUE`;
+players can type another one).
 
 ## Updating to a new PoB2 release
 

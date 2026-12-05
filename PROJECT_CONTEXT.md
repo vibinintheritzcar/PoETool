@@ -48,9 +48,9 @@ desktop PoB exactly.
 |---|---|---|
 | P0 · Guild release | Guildmates can use it before 1.0 | Live since 5 Dec; finishing touches (target 9–10 Dec) |
 | P1 · Launch week | PoB2 1.0 update, feedback, hardening | Next |
-| **P2 · v0.2 "Next best step" (MVP)** | Upgrade engine, tiered diagnostics, sandbox, AI over ranked steps | After launch |
-| P3 · Progression | Library (IndexedDB), alternatives, levelling stages, `.build` export | — |
-| P4 · Market | poe.ninja prices, trade-site links, budget constraint | — |
+| **P2 · v0.2 "Next best step" (MVP)** | Upgrade engine, tiered diagnostics, sandbox, AI over ranked steps | Mostly done early: ranking (D23), check-up (D24), steps together (D26), pairs (D31), AI explains (D30) |
+| P3 · Progression | Library (IndexedDB), alternatives, levelling stages, `.build` export | Stages (D29) and `.build` export (D28) done; library waits for evidence |
+| P4 · Market | poe.ninja prices, trade-site links, budget constraint | Trade links done (D27); prices wait for evidence |
 | P5 · Editors | Tree, gems, items and config editors | — |
 
 ## Rules that don't bend
@@ -72,13 +72,12 @@ desktop PoB exactly.
 
 ## Where to look
 
-- [docs/plan-2026-12.md](docs/plan-2026-12.md): the proposed improvement plan from 5 December
-  (awaiting the owner's go-ahead).
+- [docs/plan-2026-12.md](docs/plan-2026-12.md): **the plan of work**, with each item's status. The owner
+  approved it on 5 December; Q1–Q4, S1–S4 and M1–M5 are done.
 - [AGENTS.md](AGENTS.md): working rules for every coding agent (Codex reads it directly; Claude Code through CLAUDE.md).
-- [docs/audit/handoff.md](docs/audit/handoff.md): open work from Codex's December audit, with its
-  [proposed roadmap](docs/audit/roadmap.md).
+- [docs/audit/](docs/audit/README.md): Codex's December audit, closed; what became of it.
 - [docs/decisions.md](docs/decisions.md): the decisions, and why.
-- [MILESTONES.md](MILESTONES.md): the plan and milestones.
+- [MILESTONES.md](MILESTONES.md): the long-range milestones and the launch checklist (§10).
 - [apps/web/PRODUCT.md](apps/web/PRODUCT.md): users and purpose.
 - [apps/web/DESIGN.md](apps/web/DESIGN.md): the design system.
 - [docs/deploy.md](docs/deploy.md): deploys, previews, rollback.

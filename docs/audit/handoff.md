@@ -1,5 +1,8 @@
 # Remaining issues and resume point
 
+> **Closed.** The audit is finished; see [README.md](README.md) for what became of it, and
+> [the plan](../plan-2026-12.md) for current work.
+
 ## Current checkpoint
 
 Start with the [follow-up audit](followup.md) of `main` at `cd5f1c6`. It records Claude's

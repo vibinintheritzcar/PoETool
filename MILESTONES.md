@@ -1,7 +1,8 @@
 # POETool: Milestone Plan
 
-Codex's December audit proposes a new order in [docs/audit/roadmap.md](docs/audit/roadmap.md). This plan stays the plan of
-record until the owner adopts changes here.
+**The plan of work is [docs/plan-2026-12.md](docs/plan-2026-12.md)** (approved 5 December 2026). This file keeps the
+long-range milestones and the launch checklist in [§10](#10-immediate-next-steps). Codex's audit is closed
+([docs/audit/](docs/audit/README.md)).
 
 *A friendlier, modern build planner for Path of Exile 2, built on Path of Building PoE2's calculation engine.*
 
@@ -471,8 +472,8 @@ These are planning ranges, not promises. Major PoE 2 patches will cost a few day
 1. Update to PoB2's 1.0 release as soon as it ships, and re-check the problem rules.
 2. Triage guild feedback; wrong numbers first.
 3. ~~A scheduled check for new PoB2 releases.~~ Done: **Check for a PoB2 release** runs daily and reports
-   a newer tag in its summary ([docs/guild-release.md](docs/guild-release.md#updating-to-a-new-pob2-release)).
-   Opening the update PR itself would need the repository setting "Allow GitHub Actions to create
-   and approve pull requests", which is off; ask the owner before turning it on.
+   a newer tag, pushes a `pob2-<tag>` branch with the bump and opens an issue with a compare link
+   ([docs/guild-release.md](docs/guild-release.md#updating-to-a-new-pob2-release)). It opens a PR instead
+   once the owner turns on "Allow GitHub Actions to create and approve pull requests" (optional).
 4. ~~Clear message when a build uses 1.0 content that PoB2 doesn't know yet.~~ Done (D22): a newer
    tree is refused with its reason; newer items, gems and passives get a note naming them.
