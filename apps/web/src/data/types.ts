@@ -46,6 +46,7 @@ export interface BuildView {
   className: string;
   ascendancy?: string;
   mainSkill?: string;
+  treeVersion?: string;
   /** Where it came from, in plain words. */
   origin: string;
   stats: Stats;

@@ -76,6 +76,7 @@ export function buildFromEngine(result: LoadResult, code: string, role: "charact
     className: summary.className,
     ascendancy,
     mainSkill: summary.mainSkill,
+    treeVersion: summary.treeVersion,
     origin: "Pasted Path of Building code",
     stats: statsFromEngine(s),
     allocated: result.nodes,

@@ -166,13 +166,26 @@ function poetool.load_code(code)
 	-- Reject them here before they can replace a build in the headless app.
 	local document, parseError = common.xml.ParseXML(xml)
 	local root = document and document[1]
+	local hasBuild = false
 	if not parseError and root and root.elem == "PathOfBuilding2" then
 		for _, section in ipairs(root) do
-			if type(section) == "table" and section.elem == "Build" then
-				return poetool.load_xml(xml)
+			if type(section) == "table" then
+				if section.elem == "Build" then
+					hasBuild = true
+				elseif section.elem == "Tree" then
+					for _, spec in ipairs(section) do
+						if type(spec) == "table" and spec.elem == "Spec" then
+							local version = spec.attrib.treeVersion
+							if version and not treeVersions[version] then
+								error("POETOOL_UNSUPPORTED_TREE", 0)
+							end
+						end
+					end
+				end
 			end
 		end
 	end
+	if hasBuild then return poetool.load_xml(xml) end
 	error("Invalid Path of Building XML")
 end
 
@@ -219,6 +232,7 @@ function poetool.summary()
 		ascendancy = build.spec.curAscendClassName,
 		level = build.characterLevel,
 		mainSkill = skillName,
+		treeVersion = build.spec.treeVersion,
 		stats = headlineStats(out),
 	})
 end

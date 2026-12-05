@@ -49,7 +49,8 @@ function GearRow({ change }: { change: GearChange }) {
 /** Part-by-part differences between your character and a real target build. */
 export function DiffPlan({ diff, you, target }: { diff: RealDiff; you: BuildView; target: BuildView }) {
   const missing = diff.passives?.missing ?? [];
-  const tree = useTreeData(missing.length > 0);
+  const catalog = useTreeData(missing.length > 0);
+  const tree = !you.treeVersion || you.treeVersion === catalog?.version ? catalog : null;
   const byId = tree ? new Map(tree.nodes.map((n) => [n.id, n])) : null;
   // Main-tree passives cost passive points; ascendancy passives come from trials, so they're listed apart.
   const known = byId ? missing.map((id) => byId.get(id)).filter((n) => n !== undefined) : [];
@@ -74,10 +75,9 @@ export function DiffPlan({ diff, you, target }: { diff: RealDiff; you: BuildView
 
   return (
     <div className="diffplan">
-      <p className="section-lede">
-        Everything {target.name} has that you don't. Not ranked by impact yet: start with gems, which are cheap and quick to swap,
-        then passives, then gear.
-      </p>
+      <p className="section-lede">Compare the skill gems, passives and gear that POETool could read from both builds.</p>
+      {diff.treeVersionMismatch && <p className="inline-note">Open both builds with the same passive tree version in Path of Building to compare their passives.</p>}
+      {!diff.treeVersionMismatch && !diff.passives && <p className="inline-note">Passive comparison is unavailable for this pair.</p>}
 
       {diff.skills.length > 0 && (
         <section className="plate diffgroup" aria-labelledby="dg-gems">

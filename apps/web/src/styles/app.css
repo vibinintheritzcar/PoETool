@@ -680,9 +680,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .profiles-stack { display: grid; gap: var(--s3); }
 .profiles-stack .section-title { margin-bottom: 0; }
 .profiles-stack p { color: var(--ink-2); }
-.profile-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s3); padding: var(--s3) 0; border-top: 1px solid var(--line); }
-.profile-row > div:first-child { min-width: 0; overflow-wrap: anywhere; }
-.profile-row p { font-size: var(--fs-s); }
+:is(.profile-row, .passive-choice) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s3); padding: var(--s3) 0; border-top: 1px solid var(--line); }
+:is(.profile-row, .passive-choice) > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+:is(.profile-row, .passive-choice) p { font-size: var(--fs-s); }
 
 .alt {
   display: grid;

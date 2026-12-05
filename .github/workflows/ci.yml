@@ -39,6 +39,8 @@ jobs:
       - name: Build WebAssembly runtime
         run: pnpm engine:wasm
 
+      - run: pnpm ref:imports
+
       - name: Reference outputs (native LuaJIT)
         run: pnpm ref:native
 

@@ -50,6 +50,9 @@ export class ImportError extends Error {}
 
 function friendlyError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
+  if (msg.split("\n", 1)[0] === "POETOOL_UNSUPPORTED_TREE") {
+    return `This build uses a passive tree that PoETool’s Path of Building version (${__POB_VERSION__}) doesn’t support. Open it in Path of Building for PoE 2, or try again after PoETool updates.`;
+  }
   if (/decode|inflate|base64|xml|parse/i.test(msg)) {
     return "That doesn't look like a Path of Building code. In Path of Building, open Import/Export, copy the whole code, then paste it here.";
   }

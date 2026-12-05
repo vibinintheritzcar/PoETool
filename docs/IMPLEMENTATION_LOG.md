@@ -36,3 +36,21 @@ documented in the baseline for a fresh checkout.
   CI. Both new test cases passed. Re-comparing the baseline outputs still passed all 27 fixtures.
 - TypeScript checks, web build and a frozen install passed before the checkpoint.
   Next is A04, then a no-key passive ranking using the existing PoB measurement path.
+
+## 2026-12-05 · Pass 2, patch handling and local rankings verified
+
+- A04 checks the imported tree version against the pinned PoB2 catalog before loading a code.
+  Unsupported and invalid codes leave the current build intact. The import smoke in both CI
+  workflows verifies rejection and a valid import/export round trip.
+- A05 adds point-budgeted, deterministic passive ranking for damage or toughness, based on
+  gain per point. Results show actual before and after values from individual PoB what-ifs.
+  Chromium measured three damage options in 1.87 s on the golden Infernalist, also found three
+  toughness options, and navigated to an option on the tree. It made no provider requests.
+  The card fit a 390 px viewport.
+- A07 suppresses comparisons across tree versions and older allocations on the latest
+  catalog. Chromium imported a supported 0.4 target and displayed its numeric comparison
+  without a misleading passive diff. The read-only daily release workflow checks GitHub's
+  stable release. The local check reported v0.23.1 current. A scheduled run needs the workflow
+  on the default branch.
+- Four Node tests, the import smoke, TypeScript, the web build and 27/27 native parity passed.
+  Next check A09 startup cost. A06 requires a live provider account. A08 remains separate.

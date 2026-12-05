@@ -45,6 +45,10 @@ When PoB2 publishes its 1.0 release, update right away (below), usually the same
 
 ## Updating to a new PoB2 release
 
+The **Check for a PoB2 release** workflow runs daily and can be run manually from
+Actions. A higher stable upstream version appears in its summary and annotations.
+The workflow leaves the pin, build fixtures and deployment under owner review.
+
 1. Find the tag on https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases
    (PoE 2 releases are `v0.x.y`, or `v1.x.y` from 1.0; `v2.x` tags are PoE 1 and are refused).
 2. Put the tag in `pob2.version`, then locally:

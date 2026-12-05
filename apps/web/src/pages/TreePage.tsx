@@ -37,7 +37,9 @@ export function TreePage({ focus }: { focus: number | null }) {
   const [data, setData] = useState<TreeData | null>(null);
   const onData = useCallback((d: TreeData) => setData(d), []);
 
-  const allocated = j.character?.allocated ?? null;
+  const characterTreeVersion = j.character?.treeVersion;
+  const matchesCatalog = !characterTreeVersion || characterTreeVersion === data?.version;
+  const allocated = matchesCatalog ? (j.character?.allocated ?? null) : null;
   const passiveStep = j.steps.find((s) => s.kind === "passive" && !j.done.includes(s.id));
   const stepPath = useMemo(
     () => (data && allocated && passiveStep?.passiveTarget ? pathTo(data, allocated, passiveStep.passiveTarget) : []),
@@ -46,10 +48,10 @@ export function TreePage({ focus }: { focus: number | null }) {
   // With a real target and no example step, highlight every passive the target has that you don't.
   const targetMissing = useMemo(() => {
     const missing = j.realDiff?.passives?.missing ?? [];
-    if (!data || !missing.length) return [];
+    if (!data || !matchesCatalog || !missing.length) return [];
     const onTree = new Set(data.nodes.map((n) => n.id));
     return missing.filter((id) => onTree.has(id));
-  }, [data, j.realDiff]);
+  }, [data, j.realDiff, matchesCatalog]);
   const comparing = !stepPath.length && targetMissing.length > 0;
   const planned = comparing ? targetMissing : stepPath;
   const stepIndex = passiveStep ? j.steps.indexOf(passiveStep) + 1 : 0;
@@ -60,7 +62,7 @@ export function TreePage({ focus }: { focus: number | null }) {
         <TreeView
           allocated={allocated}
           planned={planned}
-          focus={focus ?? (stepPath.length ? stepPath[stepPath.length - 1] : null)}
+          focus={matchesCatalog ? focus ?? (stepPath.length ? stepPath[stepPath.length - 1] : null) : null}
           plannedLabel={comparing ? "In your target build, not yours" : undefined}
           search={search}
           onSearchCount={setCount}
@@ -110,6 +112,11 @@ export function TreePage({ focus }: { focus: number | null }) {
               <span>Open your character to see your passives here. </span>
               <a href={href("start")}>Open your character</a>
             </div>
+          )}
+          {data && !matchesCatalog && (
+            <p className="tree-plan">
+              Your build uses tree {characterTreeVersion}. This view shows tree {data.version}. Open the build in Path of Building to see its allocations.
+            </p>
           )}
         </div>
       </div>
