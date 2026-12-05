@@ -4,6 +4,11 @@
 
 Drafted 2026-12-04 from a 25-question planning session. "POETool" is a working name (see [Open questions](#9-open-questions)).
 
+> **Updated 2026-12-05 after the direction review.** The approved decisions are in
+> [docs/decisions.md](docs/decisions.md), and the reasoning is in [docs/vision-review.md](docs/vision-review.md).
+> The phases in [§5](#5-roadmap-at-a-glance) replace the original timing. The milestone details in §6 still
+> apply, with status notes where the direction changed them. The one-page summary is [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
+
 ---
 
 ## 1. Vision
@@ -51,6 +56,16 @@ Drafted 2026-12-04 from a 25-question planning session. "POETool" is a working n
 | 24 | Patch speed | Same day as PoB2, fully automated |
 | 25 | External APIs | Tiny stateless proxy (Cloudflare Worker) |
 
+**Superseded on 2026-12-05** (see [docs/decisions.md](docs/decisions.md)):
+
+- **11 Character import** is postponed, because GGG isn't accepting new OAuth applications (D11).
+- **12 Trade** becomes trade-site links only, with no in-app API calls (D8).
+- **17 Build sources:** poe.ninja ladder builds wait for poe.ninja's permission (D8).
+- **23 First release:** public, for new players broadly, with guildmates as the first users (D12).
+- **25 External APIs:** no proxy until a permitted source needs one (D7).
+- **New:** AI advice with the player's own OpenRouter key (D2, D3, D16); hosting at poe2.ritzcar.dev on
+  Cloudflare Workers (D6); in-game `.build` export (D9).
+
 ## 3. Assumptions (not asked; change if wrong)
 
 - **Desktop-first layout**, still usable at tablet width. Phones get a read-only view later, if ever.
@@ -77,9 +92,10 @@ Drafted 2026-12-04 from a 25-question planning session. "POETool" is a working n
 └───────────────┬──────────────────────────────────────────────┘
                 │ external data only, never user builds
                 ▼
-   Stateless proxy (Cloudflare Worker): forwards + caches
-     ├─ GGG account API (characters)    ├─ PoE 2 trade search/fetch
-     ├─ poe.ninja builds & prices       └─ pobb.in raw build codes
+   openrouter.ai (AI advice, the player's own key, called directly from the browser)
+   Stateless proxy (Cloudflare Worker): only when a permitted source needs one (D7)
+     ├─ poe.ninja economy prices (P4)   ├─ trade: links out only (D8)
+     ├─ GGG account API: blocked (D11)  └─ pobb.in raw build codes, if their terms allow
 ```
 
 ### Key design choices
@@ -94,15 +110,16 @@ Drafted 2026-12-04 from a 25-question planning session. "POETool" is a working n
 | Layer | Choice | Why |
 |-------|--------|-----|
 | UI | React + TypeScript + Vite | Largest ecosystem, easiest to get help |
-| Components | Radix primitives + Tailwind (shadcn-style: you own the code) | Accessible and fully restyleable |
-| Passive tree | PixiJS (WebGL) | Thousands of nodes at 60 fps with zoom and pan |
-| State | Zustand for UI state; engine snapshots for build state; TanStack Query for network | Simple, and keeps the engine the source of truth |
+| Components | Hand-written CSS on design tokens ([DESIGN.md](apps/web/DESIGN.md)), lucide icons *(as built; Radix + Tailwind were the original plan)* | Accessible and fully restyleable |
+| Passive tree | PixiJS (WebGL), eval-free mode for the Content-Security-Policy | Thousands of nodes at 60 fps with zoom and pan |
+| State | React context (journey) + engine results; Zustand or TanStack Query only if needed | Simple, and keeps the engine the source of truth |
 | Engine bridge | Web Worker + a small typed RPC | The UI stays responsive during calcs |
 | Lua runtime | PUC Lua 5.2 (patched to LuaJIT semantics) + LuaBitOp-compatible `bit` via Emscripten | Parity with PoB's LuaJIT target; proven identical on the golden suite in M0 |
-| Storage | IndexedDB (Dexie) + file export/import | Browser-only saving |
-| Proxy + hosting | Cloudflare Worker + Cloudflare Pages | Free tier, stateless, one platform |
-| CI / pipeline | GitHub Actions | Polls PoB2 releases, runs tests, deploys |
-| Tests | Vitest, Playwright (E2E + screenshots), golden suite | Golden suite = native LuaJIT PoB2 vs browser engine |
+| AI advice | OpenRouter with the player's own key, called from the browser; free models by default (D2, D3) | No server, no cost to us, works without credit |
+| Storage | localStorage now; IndexedDB library + file export/import in P3 (D5) | Browser-only saving |
+| Hosting | Cloudflare Workers static assets at poe2.ritzcar.dev; a proxy Worker only when needed (D6, D7) | Free tier, previews, security headers |
+| CI / pipeline | GitHub Actions: parity, build, PR previews, deploy with Wrangler | Docker for Emscripten and native LuaJIT |
+| Tests | Golden parity suite (native LuaJIT PoB2 vs browser engine) in CI; Vitest and Playwright planned | Exactness first |
 | Desktop (later) | Tauri 2 | Reuses the web build, calls APIs directly |
 | Engine (later) | Rust → WebAssembly | Speed and ownership |
 
@@ -123,24 +140,28 @@ vendor/pob2/         pinned PoB2 release (MIT; keep its LICENSE)
 
 ## 5. Roadmap at a glance
 
-| Phase | Milestones | Est. weeks | Ends around (at ~30 h/wk) | Release |
-|-------|-----------|-----------|---------------------------|---------|
-| 0 · Foundations | M0–M2 | 7–10 | Month 2–2.5 | none |
-| 1 · See it | M3–M4 | 6–8 | Month 3–4 | **v0.1**: viewer + character import |
-| 2 · Improve it | M5–M6 | 9–11 | Month 5.5–6.5 | **v0.2**: find builds, compare, upgrade plan, trade |
-| 3 · Edit it | M7–M10 | 12–14 | Month 8.5–10 | **v0.5**: replaces PoB2 for you |
-| 4 · Ship it | M11–M12 | 5–6 | Month 9.5–11 | **v1.0** candidate |
-| 5 · Extend | M13–M15 | ongoing | none | Desktop, crafting sim, Rust engine |
+*Revised 2026-12-05.* The original phase table (Foundations → See it → Improve it → Edit it → Ship it → Extend) was
+overtaken by the guild release and the direction review. These are the phases now:
 
-These are planning ranges, not promises. Heavy use of Claude for implementation may shorten them, and major PoE 2 patches will cost a few days each.
+| Phase | When (rough) | Goal | Contents | Milestones |
+|-------|--------------|------|----------|------------|
+| **P0 · Guild release (v0.1)** | By 10 Dec 2026 | Guildmates can use it before PoE 2 1.0 | Viewer, compare, real differences, AI advice, hosting at poe2.ritzcar.dev | Parts of M3, M5 |
+| **P1 · Launch week** | 11–20 Dec | Survive 1.0 | PoB2 1.0 update; feedback fixes; automatic PoB2 version-bump PRs; project docs | M1 (pipeline part) |
+| **P2 · v0.2 "Next best step" (MVP)** | Jan 2027 | Answer "what next?" without AI | Upgrade engine (ranked, measured steps); diagnostics tiered as confirmed, likely and potential; sandbox; AI over ranked steps; prompt-injection hardening; accessibility audit | M6 (ranking), new |
+| **P3 · v0.3 Progression** | Feb | Plan across time | IndexedDB library; alternatives and several targets; levelling stages; `.build` export; read-only phone view; build library if permitted | M3 (saving), new |
+| **P4 · v0.4 Market** | Mar | Budget-aware upgrades | poe.ninja prices (proxy Worker if needed); trade-site links from stat weights; budget constraint | M6 (trade) |
+| **P5 · v0.5 Editors** | Spring | Replace PoB for planning | Tree, gems, items, config | M7–M10 |
+| **Later** | — | — | Optional AI tool-calling mode; live research; loot filter tips; M11–M12 polish; desktop; crafting; Rust (only if benchmarks demand it); account import (when GGG reopens applications) | M4, M11–M15 |
 
-**Why Phase 2 comes before the editors:**
+These are planning ranges, not promises. Major PoE 2 patches will cost a few days each.
+
+**Why the upgrade engine comes before the editors** (the original reasoning still holds):
 
 - It is the feature set you picked for newer players, and it's what PoB doesn't do.
 - It needs no editors: every "what if" is an engine swap-in.
 - Full PoB-code round-tripping means you can keep editing in PoB2 and view or compare here until the editors land.
 
-If you'd rather replace PoB for your own planning sooner, swap Phases 2 and 3. Neither depends on the other.
+- The AI advice depends on it: with ranked, measured options, free models give good answers (D2).
 
 ---
 
@@ -225,6 +246,11 @@ If you'd rather replace PoB for your own planning sooner, swap Phases 2 and 3. N
 **Exit:** every corpus build displays correctly, import → export → import is lossless, and you reach for this instead of PoB to look at builds.
 
 #### M4 · GGG character import (2–3 weeks)
+
+> **Status (2026-12-05): postponed.** GGG's developer docs say they are currently unable to process new OAuth
+> applications, so there's no way to read a player's characters. Pasting a PoB code stays the main way in (D11).
+> The outreach draft is kept for when applications reopen.
+
 - **Sign-in:** "Sign in with Path of Exile" (OAuth with PKCE; the token exchange goes through the proxy if GGG requires a confidential client). Tokens stay in the browser.
 - **Import:** a character list (league, class, level) → import tree, gear and gems. The conversion uses PoB2's own character-import code through the engine, for parity.
 - **Re-import in place:** keeps your config and notes, and shows "what changed since last import".
@@ -235,6 +261,11 @@ If you'd rather replace PoB for your own planning sooner, swap Phases 2 and 3. N
 ### Phase 2: Improve it (the newer-player headline)
 
 #### M5 · Find builds and compare (5–6 weeks)
+
+> **Status (2026-12-05):** compare with a pasted target is done in v0.1 (stats, gems, passives on the tree, gear
+> mods). Build search waits for permission: poe.ninja's build endpoints are internal (D8). Until then, the options
+> are pasted guide links and a library the guild shares (P3).
+
 - **Build search:**
   - poe.ninja ladder builds, filtered by class, ascendancy, main skill and key uniques, with popularity stats.
   - Guide-site links (Maxroll etc.), recognised on paste and imported through the PoB links they publish, within each site's terms.
@@ -248,6 +279,15 @@ If you'd rather replace PoB for your own planning sooner, swap Phases 2 and 3. N
 **Exit:** import your character, pick a ninja build, and see a clear diff in under a minute.
 
 #### M6 · Upgrade plan and trade → v0.2 (4–5 weeks)
+
+> **Status (2026-12-05):** split.
+> - **Upgrade ranking moves up into P2,** the MVP (D13). It goes beyond the target's items: reachable notables
+>   and compatible supports too, ranked with constraints such as fixing resistances first. P2 also adds tiered
+>   diagnostics and a sandbox.
+> - **Measured cost:** one `whatif` takes 12–23 ms, and about 85 candidates take 1–2 s per build.
+> - **Prices and trade move to P4,** as trade-site links only (D8).
+> - **AI advice (done in v0.1)** already uses the same `whatif` path for its suggestions.
+
 - **Upgrade ranking:**
   - For each gear slot and gem, swap the target's version into *your* build (engine `evaluate`) and rank by DPS/EHP gain.
   - The result reads like "Your biggest upgrades: 1. Gloves (+38% DPS) 2. Add a missing support (+12%) …" and is saved with the build as a checklist.
@@ -387,23 +427,40 @@ If you'd rather replace PoB for your own planning sooner, swap Phases 2 and 3. N
 | Game art and trademarks | Low–Medium | Follow GGG's fan-content guidance; disclaimer; keep "Path of …" out of the product name |
 | Solo scope and burnout | High | Every phase ends with something usable; personal use first; crafting sim, desktop app and Rust are all optional |
 | PoE 2 mechanics churn | Medium | Engine reuse absorbs most of it; data-driven UI |
+| *Added 2026-12-05:* new players can't get a PoB code (no PoB desktop, no account import) | High | A "get your code" guide; accept pobb.in links if allowed; a target-first start; ask the guild at release |
+| Free AI models give unusable answers | Medium | Rank first, then explain (D2); a test set of builds per recommended model; paid models optional |
+| Memory peaks during ranking (724 MB Lua heap in a Node test) | Medium | Profile in the browser; lower PoB's GC pause in the web runtime; prune candidates |
+| GGG changes the experimental `.build` format | Low–Medium | Version-check exports; keep the export behind one module |
+| PoE 2 1.0 changes rules our problem checks rely on (resistance cap, penalties) | Medium | Re-check the problem rules against PoB2's 1.0 data on update day |
 
 ---
 
 ## 9. Open questions
 
-- **Product name.** Avoid "Path of Building" and "Path of Exile" so it isn't confused with PoB and doesn't imply endorsement.
-- **Monetization.** Assumed free. Revisit at the M12 release decision.
-- **Mobile.** A read-only phone view, or none?
+- **Product name.** Avoid "Path of Building" and "Path of Exile" so it isn't confused with PoB and doesn't imply endorsement. *Still open; POETool for now.*
+- ~~Monetization.~~ *Settled: free.* GGG's developer docs don't allow their IP to generate commercial revenue.
+- **Mobile.** *To investigate in P3:* a read-only phone view of the plan, for checking while playing on PC.
 - **Guide sites.** Import pasted links only, or approach Maxroll and similar sites about a partnership or permission for search?
-- **Open source.** Opening the repo could attract PoB-community contributors, but adds maintenance. Decide at M12.
+- ~~Open source.~~ *Settled:* the repo is public under MIT (since the guild release).
+- **poe.ninja permission** for build data (the draft is in `docs/outreach/`, unsent).
+- **ritzcar.dev homepage:** what it should hold (D14).
 
 ---
 
-## 10. Immediate next steps (M0, week 1)
+## 10. Immediate next steps
 
-1. ✅ Create the monorepo skeleton and CI. (CI is written but hasn't run until the repo is on GitHub.)
-2. ✅ Vendor a pinned PoB2 release; get `HeadlessWrapper.lua` running natively under LuaJIT and print a build's DPS.
-3. ✅ Compile Lua + `bit` to WebAssembly and run the same build in a browser worker; compare the numbers. (Lua 5.2, not 5.1.)
-4. ⏳ Submit the GGG OAuth application and contact poe.ninja (both have lead time). Drafts are in `docs/outreach/`.
-5. ✅ Start the golden corpus with 10 diverse PoE 2 build codes (27 synthetic builds, one per ascendancy plus extras).
+*Updated 2026-12-05.* M0's week-1 list is done, apart from the outreach: GGG's OAuth applications are closed, and poe.ninja is still to contact.
+
+**P0, guild release (by 10 December):**
+
+1. Merge the open pull requests: AI advice, Cloudflare deploy, these docs.
+2. The owner saves the Cloudflare API token as the `CLOUDFLARE_API_TOKEN` repository secret ([docs/deploy.md](docs/deploy.md)).
+3. Check https://poe2.ritzcar.dev with a real character, and AI advice with a real free OpenRouter key.
+4. Add the Discord link, then post the release in the guild ([docs/guild-release.md](docs/guild-release.md)).
+
+**P1, launch week:**
+
+1. Update to PoB2's 1.0 release as soon as it ships, and re-check the problem rules.
+2. Triage guild feedback; wrong numbers first.
+3. Add a scheduled workflow that opens a PR when PoB2 publishes a release.
+4. Write the "get your PoB code" guide for players without PoB desktop.
