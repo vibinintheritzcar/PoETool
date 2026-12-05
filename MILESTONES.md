@@ -154,7 +154,7 @@ overtaken by the guild release and the direction review. These are the phases no
 | **P2 · v0.2 "Next best step" (MVP)** | Jan 2027 | Answer "what next?" without AI | Upgrade engine (ranked, measured steps; first version done early, D23); diagnostics tiered as confirmed, likely and potential; sandbox; AI over ranked steps; prompt-injection hardening; accessibility audit | M6 (ranking), new |
 | **P3 · v0.3 Progression** | Feb | Plan across time | IndexedDB library; alternatives and several targets; levelling stages; `.build` export; read-only phone view; build library if permitted | M3 (saving), new |
 | **P4 · v0.4 Market** | Mar | Budget-aware upgrades | poe.ninja prices (proxy Worker if needed); trade-site links from stat weights; budget constraint | M6 (trade) |
-| **P5 · v0.5 Editors** | Spring | Replace PoB for planning | Tree, gems, items, config | M7–M10 |
+| ~~**P5 · v0.5 Editors**~~ | — | **Dropped (D32).** We advise; PoB and the game edit | Changes go back as a PoB code (D26) and a `.build` file (D28) | ~~M7–M10~~ |
 | **Later** | — | — | Optional AI tool-calling mode; live research; loot filter tips; M11–M12 polish; desktop; crafting; Rust (only if benchmarks demand it); account import (when GGG reopens applications) | M4, M11–M15 |
 
 These are planning ranges, not promises. Major PoE 2 patches will cost a few days each.
@@ -163,7 +163,8 @@ These are planning ranges, not promises. Major PoE 2 patches will cost a few day
 
 - It is the feature set you picked for newer players, and it's what PoB doesn't do.
 - It needs no editors: every "what if" is an engine swap-in.
-- Full PoB-code round-tripping means you can keep editing in PoB2 and view or compare here until the editors land.
+- Full PoB-code round-tripping means you keep editing in PoB2 and view or compare here. Since D32 there are no
+  editors to wait for: the editors in Phase 3 below are kept as history only.
 
 - The AI advice depends on it: with ranked, measured options, free models give good answers (D2).
 

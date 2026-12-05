@@ -1,4 +1,4 @@
-import { Check, FlaskConical, FolderOpen, Gem, Info, MessageSquare, Network, Shirt, Sparkles } from "lucide-react";
+import { Check, FolderOpen, Gem, Info, MessageSquare, Network, Shirt, Sparkles } from "lucide-react";
 import { href, type RoutePath } from "../app/router.ts";
 import { useJourney } from "../state/journey.tsx";
 
@@ -129,10 +129,6 @@ export function Rail({ current }: { current: RoutePath }) {
           <span className="navshort" aria-hidden="true">
             Feedback
           </span>
-        </a>
-        <a className="navlink lablink" href={href("lab")} aria-current={current === "lab" ? "page" : undefined}>
-          <FlaskConical strokeWidth={1.75} aria-hidden="true" />
-          Engine lab
         </a>
       </div>
     </nav>

@@ -1252,6 +1252,9 @@ a.example-tag:hover { border-color: var(--ink-2); }
 /* ---------- Try steps together ---------- */
 
 .together { display: flex; flex-direction: column; gap: var(--s3); margin-bottom: var(--s5); }
+.pob-tools { margin-top: var(--s6); border-top: 1px solid var(--line); padding-top: var(--s4); }
+.pob-tools > summary { cursor: pointer; width: fit-content; color: var(--ink-2); font-size: var(--fs-s); font-weight: 600; margin-bottom: var(--s3); }
+.pob-tools > summary:hover { color: var(--ink); }
 .together .section-title { display: flex; align-items: center; gap: var(--s2); margin: 0; }
 .together-steps { display: flex; flex-direction: column; gap: 2px; border: 0; padding: 0; margin: 0; }
 .together-step { display: flex; align-items: flex-start; gap: var(--s2); padding: 6px 0; cursor: pointer; font-size: var(--fs-s); }
