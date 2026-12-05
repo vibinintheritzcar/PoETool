@@ -6,6 +6,29 @@ and when to revisit it. To change one, add a new entry that supersedes it; don't
 The 25 decisions from the original planning session are in [MILESTONES.md §2](../MILESTONES.md#2-decisions).
 Where an entry below conflicts with one of them, the entry below wins, and the conflict is noted.
 
+## 2026-12-05 (evening): owner's answers on AI and analytics
+
+### D20 · OpenRouter only; keys kept until the tab closes
+
+- **Decision:** remove OpenCode Go. OpenRouter is the only AI provider, and `connect-src` allows only
+  this site and `https://openrouter.ai`. A player's key is kept in the tab's `sessionStorage`: a
+  reload keeps it, closing the tab clears it. Model preferences stay on the device; keys never do.
+- **Why:** OpenCode's API refuses browser requests (D17), and the owner chose removal over waiting
+  or a relay, which would put players' keys through our server (D16). Tab memory alone made
+  players reconnect after every reload, and each "Connect with OpenRouter" made another capped key.
+- **Supersedes:** D17 (OpenCode Go, and tab-memory keys).
+- **Revisit when:** players ask for another provider; it must accept browser requests with the
+  player's own key.
+
+### D21 · Cloudflare's analytics script stays blocked
+
+- **Decision:** leave Cloudflare Web Analytics as it is. Cloudflare injects its beacon, the
+  Content-Security-Policy blocks it, and nothing is sent; each page logs one console error.
+- **Why:** the owner's call (5 Dec): harmless, and allowing it would add telemetry, which the
+  project promises not to have.
+- **Revisit when:** the console error confuses a feedback report; turn Web Analytics off for
+  `poe2.ritzcar.dev` in the Cloudflare dashboard (an owner setting).
+
 ## 2026-12-05 (evening): tree art and hover details
 
 ### D19 · Hover details are PoB's own tooltips

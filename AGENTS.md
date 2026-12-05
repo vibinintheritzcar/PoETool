@@ -6,7 +6,7 @@ Claude Code reads this file through [CLAUDE.md](CLAUDE.md).
 ## Read first
 
 1. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md): the one-page brief, the principles and the rules that don't bend.
-2. [docs/decisions.md](docs/decisions.md): decisions D1–D19 and why. Don't reopen them without the owner.
+2. [docs/decisions.md](docs/decisions.md): decisions D1–D21 and why. Don't reopen them without the owner.
    To change one, add a new entry that supersedes it.
 3. [MILESTONES.md §10](MILESTONES.md#10-immediate-next-steps): what to do next.
 4. [docs/guild-release.md](docs/guild-release.md): the current release checklist, and how to update PoB2.

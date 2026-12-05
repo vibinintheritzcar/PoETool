@@ -3,17 +3,7 @@
 import { Check, Circle, LoaderCircle, Sparkles, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { askForAdvice, type AdviceStage } from "../ai/advice.ts";
-import {
-  AI_PROVIDERS,
-  PROVIDER_NAMES,
-  AiError,
-  FREE_ROUTER,
-  costPerQuestion,
-  listModels,
-  useAi,
-  type AiProvider,
-  type ModelInfo,
-} from "../ai/openrouter.ts";
+import { AiError, FREE_ROUTER, costPerQuestion, listModels, useAi, type ModelInfo } from "../ai/openrouter.ts";
 import { href } from "../app/router.ts";
 import { useJourney } from "../state/journey.tsx";
 
@@ -26,24 +16,23 @@ function stageText(stage: AdviceStage, model: string) {
   return "Measuring each suggestion in Path of Building";
 }
 
-function useModelInfo(provider: AiProvider, id: string, key: string | null): ModelInfo | null {
-  const [info, setInfo] = useState<{ provider: AiProvider; model: ModelInfo } | null>(null);
+function useModelInfo(id: string, key: string | null): ModelInfo | null {
+  const [info, setInfo] = useState<ModelInfo | null>(null);
   useEffect(() => {
-    if (!key || (provider === "openrouter" && id === FREE_ROUTER.id)) return;
+    if (!key || id === FREE_ROUTER.id) return;
     let live = true;
-    listModels(provider, key).then(
+    listModels().then(
       (list) => {
-        const model = list.find((m) => m.id === id);
-        if (live) setInfo(model ? { provider, model } : null);
+        if (live) setInfo(list.find((m) => m.id === id) ?? null);
       },
       () => undefined,
     );
     return () => {
       live = false;
     };
-  }, [provider, id, key]);
-  if (provider === "openrouter" && id === FREE_ROUTER.id) return FREE_ROUTER;
-  return info?.provider === provider && info.model.id === id ? info.model : null;
+  }, [id, key]);
+  if (id === FREE_ROUTER.id) return FREE_ROUTER;
+  return info?.id === id ? info : null;
 }
 
 export function AskPanel() {
@@ -58,7 +47,7 @@ export function AskPanel() {
   // With an answer on screen the form folds away, so the steps it added sit close below.
   const [asking, setAsking] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  const model = useModelInfo(ai.provider, ai.model, ai.key);
+  const model = useModelInfo(ai.model, ai.key);
   const modelName = model?.name.replace(/^[^:]+:\s*/, "") ?? ai.model;
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -87,7 +76,7 @@ export function AskPanel() {
         </h2>
         <p className="ask-text">
           Ask what to do next, like “{DEFAULT_QUESTION}” AI suggests changes and Path of Building measures each one before it joins your
-          plan. Use your own {PROVIDER_NAMES} key.
+          plan. Use your own OpenRouter key.
         </p>
         <a className="btn btn-primary" href={href("ai")}>
           Set up AI advice
@@ -116,7 +105,6 @@ export function AskPanel() {
     setStage("context");
     try {
       const result = await askForAdvice({
-        provider: ai.provider,
         key: ai.key!,
         model: ai.model,
         structured: model?.structured ?? true,
@@ -205,11 +193,9 @@ export function AskPanel() {
             )}
             <span className="ask-cost">
               {modelName}
-              {ai.provider === "opencode-go" ? `, ${AI_PROVIDERS[ai.provider]}` : model ? `, ${costPerQuestion(model)}` : ""}.{" "}
-              <a href={href("ai")}>Change</a>
+              {model ? `, ${costPerQuestion(model)}` : ""}. <a href={href("ai")}>Change</a>
             </span>
           </div>
-          {model?.training && <p className="ask-cost">This model can use the build summary and your question for training.</p>}
         </form>
       )}
 
