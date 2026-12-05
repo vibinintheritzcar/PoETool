@@ -114,3 +114,15 @@ jobs:
             const mine = comments.find((c) => c.body?.includes(marker));
             if (mine) await github.rest.issues.updateComment({ ...context.repo, comment_id: mine.id, body });
             else await github.rest.issues.createComment({ ...context.repo, issue_number, body });
+
+      # The browser sweep (M4): every golden build opened in the built app, ranked, and shown on
+      # every page, failing on console errors, NaN or Infinity on screen, or an empty plan.
+      # After the preview, so a failure here still leaves a link to look at.
+      - name: Install Chromium for the sweep
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Browser sweep
+        run: |
+          pnpm --filter @poetool/web exec vite preview --host 127.0.0.1 --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+          SWEEP_URL=http://127.0.0.1:4173 pnpm sweep
