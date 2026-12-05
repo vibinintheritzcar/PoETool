@@ -5,7 +5,7 @@ aiming for, and see what's different and what to change first, in plain language
 The numbers come from [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)'s
 own calculation engine, running unchanged in your browser.
 
-**Use it:** https://vibinintheritzcar.github.io/PoETool/
+**Use it:** https://poe2.ritzcar.dev
 
 Nothing to install and no account. Everything runs on your computer, in the browser tab;
 builds you paste are kept in that browser only (unless you ask for AI advice, below).
@@ -36,7 +36,7 @@ AI advice runs on [OpenRouter](https://openrouter.ai) with your own account. Set
 your browser and goes only to openrouter.ai. What's sent: your character's level, class,
 numbers, skills, gear mods and passives (and your target's), plus your question.
 
-Want to look around first? Open the example: https://vibinintheritzcar.github.io/PoETool/#/plan?example=1
+Want to look around first? Open the example: https://poe2.ritzcar.dev/#/plan?example=1
 
 ### What's real and what isn't yet
 
@@ -70,8 +70,8 @@ pnpm engine:bundle   # pack the engine and corpus into apps/web/public
 pnpm dev             # http://localhost:5180
 ```
 
-Pushing to `main` builds, checks parity and publishes the site
-([.github/workflows/deploy.yml](.github/workflows/deploy.yml)). Updating to a new PoB2
+Pull requests get a preview link; merging to `main` checks parity and deploys
+https://poe2.ritzcar.dev on Cloudflare ([docs/deploy.md](docs/deploy.md)). Updating to a new PoB2
 release is one line; see [docs/guild-release.md](docs/guild-release.md#updating-to-a-new-pob2-release).
 
 ```

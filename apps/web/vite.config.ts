@@ -6,7 +6,7 @@ const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), 
 const pobVersion = readFileSync(new URL("../../pob2.version", import.meta.url), "utf8").trim();
 
 export default defineConfig({
-  // GitHub Pages serves the site under /<repo>/; the deploy workflow sets POETOOL_BASE.
+  // Served from the site root (poe2.ritzcar.dev); POETOOL_BASE overrides it for a subpath host.
   base: process.env.POETOOL_BASE ?? "/",
   plugins: [react()],
   worker: { format: "es" },

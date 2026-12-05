@@ -3,7 +3,7 @@
 Goal: guildmates can use POETool from a link before Path of Exile 2 1.0 launches
 (**Friday 11 December 2026**), and tell us what's missing, wrong or needs adjusting.
 
-- Site: https://vibinintheritzcar.github.io/PoETool/
+- Site: https://poe2.ritzcar.dev (deploys: [deploy.md](deploy.md))
 - Repo: https://github.com/vibinintheritzcar/PoETool (public)
 - Release target: Wednesday 9 or Thursday 10 December.
 
@@ -18,7 +18,7 @@ Goal: guildmates can use POETool from a link before Path of Exile 2 1.0 launches
 | Example character with a numbered, previewable plan | Done (labelled "Example data") |
 | Send feedback page: three GitHub forms, optional Discord link | Done (Discord link to add) |
 | AI advice: ask a question on the plan; suggestions are measured by PoB2 and become steps. OpenRouter, free or paid models, player's own key | Done (needs a real-key test) |
-| Hosted on GitHub Pages, rebuilt on every push to `main` with an engine parity check | Workflow runs; Pages must be switched on |
+| Hosted at poe2.ritzcar.dev (Cloudflare), deployed on every merge to `main` after the engine parity check; previews on pull requests | Needs the Cloudflare token (below) |
 
 Not in this release: ranking every change by impact (upgrade engine), account import (GGG approval),
 build browsing and indexing other builds (needs poe.ninja's permission), trade searches.
@@ -26,7 +26,8 @@ build browsing and indexing other builds (needs poe.ninja's permission), trade s
 ## Before release (checklist)
 
 - [x] Push to `main`.
-- [ ] Repository **Settings > Pages > Source: GitHub Actions** (one-time), then re-run "Deploy site".
+- [ ] Cloudflare API token saved as the repository secret `CLOUDFLARE_API_TOKEN` ([deploy.md](deploy.md#one-time-setup)).
+- [ ] Merge the open pull requests; the merge to `main` deploys poe2.ritzcar.dev.
 - [ ] AI advice with a real key: connect a free OpenRouter account, ask on the plan, check the steps
       and that "Connect with OpenRouter" returns to the site.
 - [ ] First "Deploy site" run is green; open the site and paste a real character.
