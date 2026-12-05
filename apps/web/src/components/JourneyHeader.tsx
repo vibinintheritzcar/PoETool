@@ -13,19 +13,6 @@ function Arrow() {
   );
 }
 
-export function PlainExactToggle() {
-  const { exact, setExact } = useJourney();
-  return (
-    <div className="names-toggle">
-      <span className="segmented-label" id="names-label">Stat names</span>
-      <div className="segmented" role="radiogroup" aria-labelledby="names-label">
-        <button role="radio" aria-checked={!exact} onClick={() => setExact(false)}>Plain</button>
-        <button role="radio" aria-checked={exact} onClick={() => setExact(true)}>Path of Building</button>
-      </div>
-    </div>
-  );
-}
-
 export function JourneyHeader() {
   const j = useJourney();
   const [copied, setCopied] = useState(false);
@@ -73,11 +60,10 @@ export function JourneyHeader() {
       )}
       <NewerContentTag />
       <span className="spacer" />
-      <PlainExactToggle />
       {code && (
         <button className="btn btn-small" onClick={copy}>
           <Copy aria-hidden="true" />
-          {copied ? "Copied" : "Copy PoB code"}
+          {copied ? "Copied" : "Copy your PoB code"}
         </button>
       )}
     </header>

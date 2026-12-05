@@ -20,14 +20,14 @@ export function StartPage({ showGuide = false }: { showGuide?: boolean }) {
           <ImportBox
             role="character"
             label="Open your character"
-            hint="Paste a Path of Building code. The guide below shows where to copy it."
+            hint="A Path of Building code is a long line of text that holds your whole character. Not sure where to get it? See below."
             submitLabel="Open character"
             onDone={() => navigate("character")}
           />
 
           <div className="alt-options">
             <details className="code-guide" open={showGuide || undefined}>
-              <summary>Get your Path of Building code</summary>
+              <summary>Where do I find my code? (no install needed)</summary>
               <h2>Quickest, no install</h2>
               <ol>
                 <li>
@@ -41,9 +41,7 @@ export function StartPage({ showGuide = false }: { showGuide?: boolean }) {
                 <li>
                   Click <strong>Copy PoB code</strong>.
                 </li>
-                <li>
-                  Back in POETool, click outside any text field and press <kbd>Ctrl+V</kbd> or <kbd>⌘V</kbd> on any page.
-                </li>
+                <li>Back here, paste it into the box above and press Open character.</li>
               </ol>
               <p>To update your build, refresh your character on poe.ninja, copy its code again, then paste it in POETool.</p>
               <h2>Using Path of Building desktop</h2>

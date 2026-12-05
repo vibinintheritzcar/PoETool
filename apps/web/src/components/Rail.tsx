@@ -57,12 +57,13 @@ export function Rail({ current }: { current: RoutePath }) {
     },
   ];
 
-  const explore: { path: RoutePath; label: string; icon: typeof Network }[] = [
-    { path: "profiles", label: "Build profiles", icon: FolderOpen },
-    { path: "tree", label: "Passive tree", icon: Network },
-    { path: "gear", label: "Gear", icon: Shirt },
-    { path: "skills", label: "Skills", icon: Gem },
-    { path: "ai", label: "AI advice", icon: Sparkles },
+  // `short` labels the icon on narrow screens, where the full label doesn't fit.
+  const explore: { path: RoutePath; label: string; short: string; icon: typeof Network }[] = [
+    { path: "profiles", label: "Build profiles", short: "Builds", icon: FolderOpen },
+    { path: "tree", label: "Passive tree", short: "Tree", icon: Network },
+    { path: "gear", label: "Gear", short: "Gear", icon: Shirt },
+    { path: "skills", label: "Skills", short: "Skills", icon: Gem },
+    { path: "ai", label: "AI advice", short: "AI", icon: Sparkles },
   ];
 
   return (
@@ -95,11 +96,14 @@ export function Rail({ current }: { current: RoutePath }) {
 
       <p className="rail-group" id="explore-label">Explore</p>
       <ul className="navlist" aria-labelledby="explore-label">
-        {explore.map(({ path, label, icon: Icon }) => (
+        {explore.map(({ path, label, short, icon: Icon }) => (
           <li key={path}>
             <a className="navlink" href={href(path)} aria-current={current === path ? "page" : undefined} title={label}>
               <Icon strokeWidth={1.75} aria-hidden="true" />
               <span className="navlabel">{label}</span>
+              <span className="navshort" aria-hidden="true">
+                {short}
+              </span>
             </a>
           </li>
         ))}
@@ -122,6 +126,9 @@ export function Rail({ current }: { current: RoutePath }) {
         >
           <MessageSquare strokeWidth={1.75} aria-hidden="true" />
           <span className="navlabel">Send feedback</span>
+          <span className="navshort" aria-hidden="true">
+            Feedback
+          </span>
         </a>
         <a className="navlink lablink" href={href("lab")} aria-current={current === "lab" ? "page" : undefined}>
           <FlaskConical strokeWidth={1.75} aria-hidden="true" />

@@ -11,13 +11,12 @@ interface CompareProps {
   /** You after the previewed step; the difference draws in the highlighter. */
   preview?: Stats | null;
   keys: StatKey[];
-  exact: boolean;
   /** One fixed full-bar value per stat across every stage, so a preview never rescales the target's outline. */
   scale?: Stats;
 }
 
 /** Target as the outline, you as the fill, both on one fixed scale per stat. */
-export function CompareBars({ you, target, preview, keys, exact, scale }: CompareProps) {
+export function CompareBars({ you, target, preview, keys, scale }: CompareProps) {
   return (
     <div className="compare">
       {keys.map((key) => {
@@ -31,15 +30,15 @@ export function CompareBars({ you, target, preview, keys, exact, scale }: Compar
         return (
           <div className="crow" key={key}>
             <span className="crow-label">
-              {!exact && STATS[key].short ? (
+              {STATS[key].short ? (
                 <>
-                  <span className="cl-long">{label(key, exact)}</span>
+                  <span className="cl-long">{label(key)}</span>
                   <span className="cl-short" aria-hidden="true">
                     {STATS[key].short}
                   </span>
                 </>
               ) : (
-                label(key, exact)
+                label(key)
               )}
             </span>
             <span className="crow-value">
@@ -55,7 +54,7 @@ export function CompareBars({ you, target, preview, keys, exact, scale }: Compar
             <div
               className="track"
               role="img"
-              aria-label={`${label(key, exact)}: ${formatStat(key, a)}${t !== undefined ? ` of the target's ${formatStat(key, t)}` : ""}${gain ? `, ${formatStat(key, p)} with this step` : ""}`}
+              aria-label={`${label(key)}: ${formatStat(key, a)}${t !== undefined ? ` of the target's ${formatStat(key, t)}` : ""}${gain ? `, ${formatStat(key, p)} with this step` : ""}`}
             >
               {t !== undefined && <span className="track-target" style={{ width: pct(t) }} />}
               {a !== undefined && <span className="track-you" style={{ width: pct(shown) }} />}
@@ -92,8 +91,8 @@ export function CompareLegend({ hasTarget, hasPreview }: { hasTarget: boolean; h
 }
 
 export function ResistanceBudget({
-  you, preview, gaps, previewGaps, exact,
-}: { you: Stats; preview?: Stats | null; gaps?: ResistanceGaps; previewGaps?: ResistanceGaps; exact: boolean }) {
+  you, preview, gaps, previewGaps,
+}: { you: Stats; preview?: Stats | null; gaps?: ResistanceGaps; previewGaps?: ResistanceGaps }) {
   return (
     <div className="resbudget">
       <div className="res-head">
@@ -131,7 +130,7 @@ export function ResistanceBudget({
             <div key={key} className={`rescell ${low ? "is-low" : ""} ${changed ? "is-gain" : ""}`}>
               <span className="rescell-name" style={{ "--el": `var(--${el})` } as React.CSSProperties}>
                 <Icon aria-hidden="true" strokeWidth={2} />
-                <span>{exact ? STATS[key].pob.replace(" Resistance", "") : ELEMENT_SHORT[el]}</span>
+                <span>{ELEMENT_SHORT[el]}</span>
                 {low && <TriangleAlert className="rescell-warn" aria-label="Urgent" strokeWidth={2.25} />}
               </span>
               <span className="rescell-value">

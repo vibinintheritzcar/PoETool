@@ -1,4 +1,4 @@
-import { Gem, Network, Shirt, TrendingUp } from "lucide-react";
+import { ArrowRight, Gem, Network, Shirt, TrendingUp } from "lucide-react";
 import { POE_NINJA_URL } from "../app/links.ts";
 import { href, navigate } from "../app/router.ts";
 import { ResistanceBudget } from "../components/Compare.tsx";
@@ -13,7 +13,7 @@ import { useJourney } from "../state/journey.tsx";
 import { EmptyCharacter } from "./EmptyCharacter.tsx";
 
 /** You on the left, the target on the right, the stat names on the centre line. */
-function Mirror({ you, target, keys, exact }: { you: Stats; target: Stats; keys: StatKey[]; exact: boolean }) {
+function Mirror({ you, target, keys }: { you: Stats; target: Stats; keys: StatKey[] }) {
   return (
     <div className="mirror" role="table" aria-label="You compared with the target build">
       <div className="mirror-head" role="row">
@@ -34,7 +34,7 @@ function Mirror({ you, target, keys, exact }: { you: Stats; target: Stats; keys:
               <b>{formatStat(k, a)}</b>
             </span>
             <span className="mirror-name" role="rowheader">
-              {label(k, exact)}
+              {label(k)}
             </span>
             <span className="mirror-side right" role="cell">
               {t !== undefined && <i className="bar" style={{ width: `${(Math.max(t, 0) / max) * 70}%` }} aria-hidden="true" />}
@@ -80,11 +80,21 @@ function TargetPicker() {
               <Gem aria-hidden="true" strokeWidth={1.75} />
               <span>
                 <strong>Use the example target</strong>
-                <span>Infernalist Fireball, a level 90 guide build.</span>
+                <span>Warbringer Armour Breaker, a level 90 build calculated like a pasted one.</span>
               </span>
               <button className="btn" onClick={() => j.loadExample("target")}>
                 Use example
               </button>
+            </div>
+            <div className="alt">
+              <ArrowRight aria-hidden="true" strokeWidth={1.75} />
+              <span>
+                <strong>No target yet?</strong>
+                <span>Your plan still ranks the best upgrades for your character. Add a target later.</span>
+              </span>
+              <a className="btn" href={href("plan")}>
+                Skip to my plan
+              </a>
             </div>
           </div>
         </div>
@@ -121,9 +131,9 @@ export function TargetPage() {
             Side by side
           </h2>
           <p className="section-lede">Your bars are filled; the target's are outlined.</p>
-          <Mirror you={j.current} target={t.stats} keys={[...MAIN_STATS, "mana"]} exact={j.exact} />
+          <Mirror you={j.current} target={t.stats} keys={[...MAIN_STATS, "mana"]} />
           <div style={{ marginTop: "var(--s5)" }}>
-            <ResistanceBudget you={j.current} gaps={j.character.resistanceGaps} exact={j.exact} />
+            <ResistanceBudget you={j.current} gaps={j.character.resistanceGaps} />
           </div>
         </section>
 

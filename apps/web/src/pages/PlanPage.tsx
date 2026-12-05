@@ -71,7 +71,6 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
         }}
         onRemove={step.source === "ai" ? () => j.removeStep(step.id) : undefined}
         before={beforeFor(i)}
-        exact={j.exact}
       />
     );
   };
@@ -88,9 +87,9 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
             {j.previewed ? "; the highlight is what this step adds" : ""}.
           </p>
           <div className="plate compare-plate">
-            <CompareBars you={j.current} target={target?.stats} preview={j.previewed} keys={MAIN_STATS} exact={j.exact} scale={scale} />
+            <CompareBars you={j.current} target={target?.stats} preview={j.previewed} keys={MAIN_STATS} scale={scale} />
             <div className="wide-only">
-              <ResistanceBudget you={j.current} preview={j.previewed} gaps={character.resistanceGaps} previewGaps={j.previewGaps} exact={j.exact} />
+              <ResistanceBudget you={j.current} preview={j.previewed} gaps={character.resistanceGaps} previewGaps={j.previewGaps} />
             </div>
             <CompareLegend hasTarget={!!target} hasPreview={!!j.previewed} />
           </div>
@@ -223,7 +222,7 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
           )}
 
           <div className="narrow-only">
-            <ResistanceBudget you={j.current} preview={j.previewed} gaps={character.resistanceGaps} previewGaps={j.previewGaps} exact={j.exact} />
+            <ResistanceBudget you={j.current} preview={j.previewed} gaps={character.resistanceGaps} previewGaps={j.previewGaps} />
           </div>
         </section>
       </div>
