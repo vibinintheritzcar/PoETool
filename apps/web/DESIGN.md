@@ -291,6 +291,9 @@ A real character's plan is headed "Your next steps", with one line saying how ma
 ### AI advice
 The "Ask for advice" plate follows the ranked steps on a real character's plan: a leading Sparkles icon on the title (the kind-icon pattern, no eyebrow), the question in a standard field, common questions as small toggle buttons (pressed: plate-2, ink-2 border), a primary "Ask", and the model with its price at the right in dim text. While asking, a dashed stage list (the loading-row pattern) shows each stage with a check, the spinner or a dim circle. After an answer the form folds away: the answer at body size, a line saying how many changes PoB measured, an expandable "left out" list with PoB's reason, and "Ask another question" / "Clear this advice". AI steps reuse the step plate unchanged plus a 1px "AI" tag after the title, a dim gauge-led line saying what PoB measured, and a quiet "Remove from plan". No new colour: magenta stays on "do this next". The AI advice page (rail: Explore > AI advice) is three plates on one 760px column: Model (Free / Paid segmented switch, notes, model select with price per question), the OpenRouter key (connect with a capped key, or paste one; kept in the tab until it closes), and a "What gets sent" list.
 
+### Touch
+On coarse pointers (phones, tablets) every button, summary and standalone link is at least 44px tall; small buttons grow to 44px and segmented switches to 40px. Mouse layouts keep their compact sizes.
+
 ### Motion
 One draw-in: the preview gain segment and fill animate width with exponential ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`, 420–520ms). Hover colour changes 120ms, chevron rotation 160ms, the loading spinner. Nothing else animates on its own; reduced motion zeroes all durations.
 
