@@ -61,6 +61,17 @@ When PoB2 publishes its 1.0 release, update right away (below), usually the same
 4. Commit `pob2.version` (and any regenerated corpus) and push. The deploy workflow rebuilds
    the engine, re-runs parity and publishes. The start page shows the new PoB version.
 
+## Verify the no-install import at 1.0
+
+With a real Path of Exile account, follow the start page's poe.ninja instructions and confirm
+the account page, refresh controls, and **Copy PoB code** button. Paste the code on a POETool
+page, refresh the character on poe.ninja, then copy and paste it again to check the update.
+POETool links to poe.ninja and reads the pasted code locally. It makes no requests to poe.ninja.
+
+In **Build profiles**, save a character and its target, open another build, then reopen the saved
+profile. After pasting a refreshed code, choose **Update from current** and verify the profile
+still opens the refreshed build after reloading.
+
 ## Feedback triage
 
 Reports arrive as GitHub issues from three forms (wrong number, missing, adjust) or in Discord.

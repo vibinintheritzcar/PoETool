@@ -9,6 +9,7 @@ import { diffBuilds, type RealDiff } from "../data/diff.ts";
 import { buildFromEngine, problemsFor, verdictFor } from "../data/fromEngine.ts";
 import { addStats } from "../data/stats.ts";
 import type { BuildDiff, BuildView, Problem, Stats, UpgradeStep } from "../data/types.ts";
+import type { BuildProfile } from "./profiles.ts";
 
 export type Role = "character" | "target";
 export type EngineStatus = "off" | "booting" | "ready" | "error";
@@ -82,6 +83,7 @@ interface JourneyValue {
   getEngine(): Promise<EngineClient>;
   loadExample(role: Role): void;
   importCode(role: Role, code: string): Promise<void>;
+  openProfile(profile: BuildProfile): Promise<void>;
   clear(role: Role): void;
   toggleDone(id: string): void;
   setPreview(id: string | null): void;
@@ -109,6 +111,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   const [advice, setAdviceState] = useState<AdviceResult | null>(readAdvice);
   const clientRef = useRef<EngineClient | null>(null);
   const bootRef = useRef<Promise<EngineClient> | null>(null);
+  const openingProfile = useRef(false);
 
   useEffect(() => {
     const data: Persisted = { character: saved.character, target: saved.target, done, exact };
@@ -164,6 +167,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
 
   const importCode = useCallback(
     async (role: Role, raw: string) => {
+      if (openingProfile.current) throw new ImportError("Wait for your profile to finish opening.");
       const code = raw.trim();
       if (!code) throw new ImportError("Paste a Path of Building code first.");
       if (/^https?:\/\//i.test(code)) {
@@ -186,6 +190,26 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     },
     [getEngine],
   );
+
+  const openProfile = useCallback(async ({ characterCode, targetCode }: BuildProfile) => {
+    if (openingProfile.current || loading.character || loading.target) throw new ImportError("Another build is still opening.");
+    openingProfile.current = true;
+    setLoading({ character: true, target: true });
+    try {
+      const client = await getEngine();
+      const target = targetCode ? buildFromEngine(await client.call("loadCode", targetCode), targetCode, "target") : null;
+      const character = buildFromEngine(await client.call("loadCode", characterCode), characterCode, "character");
+      setBuilds({ character, target });
+      setSaved({ character: { kind: "code", code: characterCode }, target: targetCode ? { kind: "code", code: targetCode } : null });
+      setDone([]);
+      setPreview(null);
+    } catch (err) {
+      throw new ImportError(friendlyError(err));
+    } finally {
+      openingProfile.current = false;
+      setLoading({});
+    }
+  }, [getEngine, loading.character, loading.target]);
 
   // Builds saved as codes are re-read through the engine on the next visit.
   useEffect(() => {
@@ -251,6 +275,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       getEngine,
       loadExample,
       importCode,
+      openProfile,
       clear,
       toggleDone,
       setPreview,
@@ -258,7 +283,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       setAdvice,
       removeStep,
     };
-  }, [builds, loading, engine, done, preview, exact, bootInfo, advice, getEngine, loadExample, importCode, clear, toggleDone, setAdvice, removeStep]);
+  }, [builds, loading, engine, done, preview, exact, bootInfo, advice, getEngine, loadExample, importCode, openProfile, clear, toggleDone, setAdvice, removeStep]);
 
   return <JourneyContext.Provider value={value}>{children}</JourneyContext.Provider>;
 }

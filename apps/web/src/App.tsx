@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useRoute, navigate, type RoutePath } from "./app/router.ts";
 import { JourneyHeader } from "./components/JourneyHeader.tsx";
+import { PasteCharacter } from "./components/PasteCharacter.tsx";
 import { Rail } from "./components/Rail.tsx";
 import { AiPage } from "./pages/AiPage.tsx";
 import { CharacterPage } from "./pages/CharacterPage.tsx";
@@ -9,6 +10,7 @@ import { FeedbackPage } from "./pages/FeedbackPage.tsx";
 import { GearPage } from "./pages/GearPage.tsx";
 import { LabPage } from "./pages/LabPage.tsx";
 import { PlanPage } from "./pages/PlanPage.tsx";
+import { ProfilesPage } from "./pages/ProfilesPage.tsx";
 import { SkillsPage } from "./pages/SkillsPage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { TargetPage } from "./pages/TargetPage.tsx";
@@ -18,6 +20,7 @@ import { JourneyProvider, useJourney } from "./state/journey.tsx";
 const TITLES: Record<RoutePath, string> = {
   start: "Open your character",
   character: "Your character",
+  profiles: "Build profiles",
   target: "Target build",
   plan: "Upgrade plan",
   tree: "Passive tree",
@@ -57,10 +60,14 @@ function Shell() {
     <div className="shell">
       <Rail current={current} />
       <div className="main">
-        {current === "start" || current === "lab" || current === "feedback" || current === "ai" ? <div /> : <JourneyHeader />}
+        <div>
+          {current !== "start" && current !== "lab" && current !== "feedback" && current !== "ai" && <JourneyHeader />}
+          <PasteCharacter />
+        </div>
         <main id="content" className="content">
-          {current === "start" && <StartPage />}
+          {current === "start" && <StartPage showGuide={query.has("guide")} />}
           {current === "character" && <CharacterPage />}
+          {current === "profiles" && <ProfilesPage />}
           {current === "target" && <TargetPage />}
           {current === "plan" && <PlanPage focusStep={query.get("step")} />}
           {current === "tree" && <TreePage focus={focus} />}
