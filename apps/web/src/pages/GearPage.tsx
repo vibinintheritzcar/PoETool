@@ -21,7 +21,7 @@ export function GearPage() {
       <div className="pagehead">
         <h1>Gear</h1>
         <p className="lede">
-          What you're wearing{c.source === "engine" ? ". Point at an item for Path of Building's full details." : "."}{" "}
+          What you're wearing{c.source === "engine" ? ". Point at or tap an item for Path of Building's full details." : "."}{" "}
           {j.realDiff
             ? "Items that differ from your target are marked."
             : flagged.size

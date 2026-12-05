@@ -18,7 +18,7 @@ export function SkillsPage() {
         <h1>Skills</h1>
         <p className="lede">
           Your skills and the support gems linked to each. Supports change how a skill works.
-          {c.source === "engine" && " Point at a gem for Path of Building's full details."}
+          {c.source === "engine" && " Point at or tap a gem for Path of Building's full details."}
         </p>
       </div>
       {c.skills ? (
