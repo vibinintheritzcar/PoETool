@@ -96,7 +96,7 @@ export function TargetPage() {
   if (!j.character) return <EmptyCharacter />;
   if (!j.target) return <TargetPicker />;
   const t = j.target;
-  const shownDiff = j.diff ?? (j.realDiff ? summarizeDiff(j.realDiff) : null);
+  const shownDiff = j.realDiff ? summarizeDiff(j.realDiff) : null;
 
   return (
     <div className="page">
@@ -156,7 +156,7 @@ export function TargetPage() {
             </section>
           ) : (
             <p className="inline-note" style={{ marginTop: 0 }}>
-              Paste the target's Path of Building code to compare gear, gems and passives part by part. The example target only has numbers.
+              Path of Building couldn't read this target's gear, gems or passives, so they can't be compared part by part.
             </p>
           )}
           <div className="next-step">

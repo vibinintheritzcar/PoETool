@@ -41,8 +41,7 @@ function StatRow({ k, build, stats, exact }: { k: StatKey; build: BuildView; sta
               ))}
             </dl>
           )}
-          {!breakdown && build.source === "example" && <p className="explain-exact">No breakdown in the example for this one.</p>}
-          {!breakdown && build.source === "engine" && (
+          {!breakdown && (
             <p className="explain-exact">Full breakdowns from Path of Building arrive in a later version.</p>
           )}
           <p className="explain-exact">
@@ -62,7 +61,7 @@ export function CharacterPage() {
   return (
     <div className="page">
       <div className="pagehead">
-        <h1>How {c.source === "example" ? c.name : "your character"} is doing</h1>
+        <h1>How {c.example ? "the example character" : "your character"} is doing</h1>
         <a className="btn btn-small" href={href("profiles")}>Paste or switch build</a>
       </div>
       <p className="verdict">{j.verdict}</p>
@@ -87,7 +86,7 @@ export function CharacterPage() {
                       </span>
                       <span className="fix-detail">{p.detail}</span>
                     </span>
-                    {p.fixStep && (j.planAvailable || j.steps.some((s) => s.id === p.fixStep)) && (
+                    {p.fixStep && j.steps.some((s) => s.id === p.fixStep) && (
                       <a className="btn btn-small" href={href("plan", { step: p.fixStep })}>
                         See the fix
                       </a>

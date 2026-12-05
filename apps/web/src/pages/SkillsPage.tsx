@@ -81,7 +81,7 @@ export function SkillsPage() {
       ) : (
         <div className="empty">
           <h2>No skills to show</h2>
-          <p>Path of Building couldn't list this build's skill gems. The example character shows how this page works.</p>
+          <p>Path of Building couldn't list this build's skill gems.</p>
         </div>
       )}
       <NextToPlan />

@@ -33,32 +33,14 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
 
   if (!j.character) return <EmptyCharacter />;
   const character = j.character;
-  const real = character.source === "engine";
-
-  // The example plan needs a target; a real character can ask for advice without one.
-  if (!j.target && !real) {
-    return (
-      <div className="page">
-        <div className="empty">
-          <h2>Pick a target build first</h2>
-          <p>The plan is the set of upgrades between your character and the build you're aiming for.</p>
-          <a className="btn btn-primary" href={href("target")}>
-            Choose a target
-          </a>
-        </div>
-      </div>
-    );
-  }
 
   const target = j.target;
   const ranked = j.steps.filter((s) => s.source === "engine");
   const aiSteps = j.steps.filter((s) => s.source === "ai");
   const rank = j.ranking;
 
-  // Each real candidate is measured alone. Only the example has a scripted combined result.
-  const scenarios = j.planAvailable
-    ? [addStats(character.stats, ...j.steps.map((s) => s.effects))]
-    : j.steps.map((s) => s.measurement?.after ?? addStats(character.stats, s.effects));
+  // Each candidate is measured alone.
+  const scenarios = j.steps.map((s) => s.measurement?.after ?? addStats(character.stats, s.effects));
   const scale = Object.fromEntries(
     MAIN_STATS.map((k) => [k, Math.max(target?.stats[k] ?? 0, character.stats[k] ?? 0, ...scenarios.map((scenario) => scenario[k] ?? 0))]),
   );
@@ -66,12 +48,8 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
   const doneCount = j.done.filter((id) => j.steps.some((s) => s.id === id)).length;
   const allDone = j.steps.length > 0 && doneCount === j.steps.length;
 
-  // Real changes use their original measurement. The example follows its scripted plan order.
-  const doneSet = new Set(j.done);
-  const beforeFor = (index: number) =>
-    j.planAvailable
-      ? addStats(character.stats, ...j.steps.slice(0, index).filter((s) => doneSet.has(s.id)).map((s) => s.effects))
-      : (j.steps[index]?.measurement?.before ?? character.stats);
+  // Each change shows its own measurement.
+  const beforeFor = (index: number) => j.steps[index]?.measurement?.before ?? character.stats;
 
   const renderStep = (step: UpgradeStep, i: number) => {
     const isDone = j.done.includes(step.id);
@@ -121,14 +99,9 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
           <div className="planhead">
             <div>
               <h2 className="section-title" id="plan-title" style={{ fontSize: "var(--fs-xl)" }}>
-                {real ? "Your next steps" : "Upgrade plan"}
+                Your next steps
               </h2>
-              {j.planAvailable && (
-                <p className="section-lede" style={{ margin: 0 }}>
-                  Ordered by impact: staying alive first, then damage. Start with the highlighted step.
-                </p>
-              )}
-              {real && (
+              {(
                 <p className="section-lede" style={{ margin: 0 }}>
                   {rank.status === "busy"
                     ? "Path of Building is measuring changes on your character, one at a time. It takes a few seconds."
@@ -164,7 +137,7 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
               </div>
             </section>
           )}
-          {real && (
+          {(
             <div className="goal-toggle">
               <span className="segmented-label" id="goal-label">
                 Rank for
@@ -185,17 +158,15 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
               <p>
                 <strong>Every step is done</strong>
                 <span>
-                  {real
-                    ? "Paste your updated character so the numbers catch up, and Path of Building ranks the next steps from there."
-                    : "Re-import your character to get a fresh plan from where you are now."}
+                  Paste your updated character so the numbers catch up, and Path of Building ranks the next steps from there.
                 </span>
               </p>
             </div>
           )}
 
-          {(j.planAvailable ? j.steps : ranked).map(renderStep)}
+          {ranked.map(renderStep)}
 
-          {real && rank.status === "busy" && (
+          {rank.status === "busy" && (
             <ol className="ask-stages rank-stages" role="status" aria-live="polite">
               {RANK_STAGES.map((s) => {
                 const at = rank.stage ? RANK_STAGES.indexOf(rank.stage) : -1;
@@ -214,7 +185,7 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
               })}
             </ol>
           )}
-          {real && rank.status === "done" && ranked.length === 0 && (
+          {rank.status === "done" && ranked.length === 0 && (
             <p className="foot-note">
               <Info aria-hidden="true" />
               {rank.failed.length === 4
@@ -222,46 +193,23 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
                 : "No single change Path of Building tried gained at least 1% for this goal. Try another goal, or ask the AI below."}
             </p>
           )}
-          {real && rank.status === "done" && rank.failed.length > 0 && rank.failed.length < 4 && (
+          {rank.status === "done" && rank.failed.length > 0 && rank.failed.length < 4 && (
             <p className="foot-note">
               <Info aria-hidden="true" />
               Path of Building couldn't measure {rank.failed.map((f) => STAGE_LABEL[f]).join(" or ")} for this build, so they're not ranked.
             </p>
           )}
 
-          {real && <AskPanel />}
+          {<AskPanel />}
           {aiSteps.map((step) => renderStep(step, j.steps.indexOf(step)))}
 
-          {j.planAvailable && (
-            <>
-              <AskPanel />
-              <p className="foot-note">
-                <Info aria-hidden="true" />
-                Example plan. Real rankings come from Path of Building's engine once the upgrade engine lands.
-              </p>
-            </>
-          )}
-
-          {!j.planAvailable && target && j.realDiff && (
+          {target && j.realDiff && (
             <section className="plan-diff" aria-labelledby="diff-title">
               <h2 className="section-title" id="diff-title">
                 Everything your target has
               </h2>
               <DiffPlan diff={j.realDiff} you={character} target={target} />
             </section>
-          )}
-
-          {!j.planAvailable && target && !j.realDiff && (
-            <div className="empty" style={{ paddingTop: "var(--s4)" }}>
-              <h2>Paste your target's code to compare part by part</h2>
-              <p>
-                The example target has numbers but no gear, gems or passives to compare with your character. Paste the
-                Path of Building code of the guide you're following, and this page lists everything it has that you don't.
-              </p>
-              <a className="btn btn-primary" href={href("target")}>
-                Change target
-              </a>
-            </div>
           )}
 
           {!target && (

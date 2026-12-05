@@ -4,11 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { AdviceResult } from "../ai/advice.ts";
 import { EngineClient } from "../engine/client.ts";
 import type { BootInfo } from "../engine/protocol.ts";
-import { EXAMPLE_CHARACTER, EXAMPLE_DIFF, EXAMPLE_PROBLEMS, EXAMPLE_STEPS, EXAMPLE_TARGET, EXAMPLE_VERDICT } from "../data/example.ts";
 import { diffBuilds, type RealDiff } from "../data/diff.ts";
 import { buildFromEngine, problemsFor, verdictFor } from "../data/fromEngine.ts";
 import { chooseSteps, measureCandidates, rankingKey, type Goal, type RankStage, type Ranking } from "../data/ranking.ts";
-import { addStats } from "../data/stats.ts";
 import type { BuildDiff, BuildView, Problem, ResistanceGaps, Stats, UpgradeStep } from "../data/types.ts";
 import type { BuildProfile } from "./profiles.ts";
 
@@ -38,6 +36,12 @@ function readAdvice(): AdviceResult | null {
   }
 }
 
+/** A link with ?example=1 (in the hash route) opens the example pair when nothing is open yet. */
+function withExampleLink(p: Persisted): Persisted {
+  const wants = /[?&]example=1(&|$)/.test(location.hash);
+  return wants && !p.character ? { ...p, character: { kind: "example" }, target: { kind: "example" } } : p;
+}
+
 function readPersisted(): Persisted {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -60,6 +64,12 @@ export interface RankingState {
 
 export class ImportError extends Error {}
 
+async function fetchExample(role: Role): Promise<string> {
+  const response = await fetch(`${import.meta.env.BASE_URL}examples/${role}.txt`);
+  if (!response.ok) throw new ImportError("The example build couldn't be downloaded. Check your connection and try again.");
+  return (await response.text()).trim();
+}
+
 function friendlyError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
   if (msg.split("\n", 1)[0] === "POETOOL_UNSUPPORTED_TREE") {
@@ -79,15 +89,13 @@ interface JourneyValue {
   storageError: boolean;
   engine: EngineStatus;
   steps: UpgradeStep[];
-  planAvailable: boolean;
   done: string[];
   nextStepId: string | null;
   preview: string | null;
   exact: boolean;
   problems: Problem[];
   verdict: string;
-  diff: BuildDiff | null;
-  /** Part-by-part differences between two real builds (or a real build and the example). */
+  /** Part-by-part differences between the character and the target. */
   realDiff: RealDiff | null;
   /** The last AI advice for this character; its steps follow the ranked steps in the plan. */
   advice: AdviceResult | null;
@@ -95,7 +103,7 @@ interface JourneyValue {
   ranking: RankingState;
   goal: Goal;
   setGoal(goal: Goal): void;
-  /** Stats for the imported build, or the current stage of the example. */
+  /** The character's stats. */
   current: Stats;
   /** The previewed step's isolated result. */
   previewed: Stats | null;
@@ -120,15 +128,15 @@ interface JourneyValue {
 const JourneyContext = createContext<JourneyValue | null>(null);
 
 export function JourneyProvider({ children }: { children: ReactNode }) {
-  const initial = useRef(readPersisted()).current;
+  const initial = useRef(withExampleLink(readPersisted())).current;
   const [saved, setSaved] = useState<Record<Role, Saved>>({ character: initial.character, target: initial.target });
   const [builds, setBuilds] = useState<Record<Role, BuildView | null>>({
-    character: initial.character?.kind === "example" ? EXAMPLE_CHARACTER : null,
-    target: initial.target?.kind === "example" ? EXAMPLE_TARGET : null,
+    character: null,
+    target: null,
   });
   const [loading, setLoading] = useState<Partial<Record<Role, boolean>>>({
-    character: initial.character?.kind === "code",
-    target: initial.target?.kind === "code",
+    character: !!initial.character,
+    target: !!initial.target,
   });
   const [restoreErrors, setRestoreErrors] = useState<Partial<Record<Role, string>>>({});
   const [storageError, setStorageError] = useState(false);
@@ -222,8 +230,8 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   // and "See the fix" are ready by the time the player looks. Runs once per character and target.
   useEffect(() => {
     const character = builds.character;
-    if (!character?.code || character.source !== "engine" || loading.character || loading.target) return;
-    const target = builds.target?.source === "engine" ? builds.target : null;
+    if (!character?.code || loading.character || loading.target) return;
+    const target = builds.target;
     const key = rankingKey(character, target);
     if (rankingFor.current === key) return;
     rankingFor.current = key;
@@ -250,18 +258,21 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadCode = useCallback(
-    async (role: Role, code: string, restoring = false) => {
+    async (role: Role, source: string | { example: true }, restoring = false) => {
       const request = Symbol();
       requests.current[role] = request;
       setLoading((l) => ({ ...l, [role]: true }));
       try {
+        const example = typeof source !== "string";
+        // The example is a real build, bundled as a PoB code and calculated like any paste.
+        const code = example ? await fetchExample(role) : source;
         const client = await getEngine();
         const result = await client.call("loadCode", code);
         if (requests.current[role] !== request) throw new ImportError("A newer build replaced this request.");
-        setBuilds((b) => ({ ...b, [role]: buildFromEngine(result, code, role) }));
+        setBuilds((b) => ({ ...b, [role]: buildFromEngine(result, code, role, example) }));
         setRestoreErrors((errors) => ({ ...errors, [role]: undefined }));
         if (!restoring) {
-          setSaved((s) => ({ ...s, [role]: { kind: "code", code } }));
+          setSaved((s) => ({ ...s, [role]: example ? { kind: "example" } : { kind: "code", code } }));
           if (role === "character") {
             setDone([]);
             setPreview(null);
@@ -313,24 +324,22 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     for (const role of ROLES) {
       const s = initial[role];
-      if (s?.kind === "code") void loadCode(role, s.code, true);
+      if (s) void loadCode(role, s.kind === "code" ? s.code : { example: true }, true);
     }
   }, [initial, loadCode]);
 
   const retrySavedBuilds = useCallback(() => {
     for (const role of ROLES) {
       const build = saved[role];
-      if (restoreErrors[role] && build?.kind === "code" && !requests.current[role]) void loadCode(role, build.code, true);
+      if (restoreErrors[role] && build && !requests.current[role]) void loadCode(role, build.kind === "code" ? build.code : { example: true }, true);
     }
   }, [loadCode, restoreErrors, saved]);
 
   const loadExample = useCallback((role: Role) => {
-    finishLoad(role);
-    setRestoreErrors((errors) => ({ ...errors, [role]: undefined }));
-    setBuilds((b) => ({ ...b, [role]: role === "character" ? EXAMPLE_CHARACTER : EXAMPLE_TARGET }));
-    setSaved((s) => ({ ...s, [role]: { kind: "example" } }));
-    if (role === "character") setDone([]);
-  }, [finishLoad]);
+    loadCode(role, { example: true }).catch((err: unknown) => {
+      setRestoreErrors((errors) => ({ ...errors, [role]: err instanceof Error ? err.message : String(err) }));
+    });
+  }, [loadCode]);
 
   const clear = useCallback((role: Role) => {
     finishLoad(role);
@@ -348,21 +357,18 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   const value = useMemo<JourneyValue>(() => {
     const character = builds.character;
     const target = builds.target;
-    const isExample = character?.source === "example";
-    // The example plan belongs to the example pair; a real target gets real differences instead.
-    const planAvailable = isExample && target?.source !== "engine";
-    const realDiff = character && target && !planAvailable ? diffBuilds(character, target) : null;
+    const isExample = !!character?.example;
+    const realDiff = character && target ? diffBuilds(character, target) : null;
     // Advice belongs to the character it was asked for; another character's advice stays hidden.
     const ownAdvice = character && advice?.characterId === character.id ? advice : null;
-    const ownRanking = character && !isExample && ranking?.key === rankingKey(character, target?.source === "engine" ? target : null) ? ranking : null;
+    const ownRanking = character && ranking?.key === rankingKey(character, target) ? ranking : null;
     const ranked = ownRanking ? chooseSteps(ownRanking, goal) : [];
-    const steps = planAvailable ? EXAMPLE_STEPS : [...ranked, ...(ownAdvice?.steps ?? [])];
-    const doneSteps = steps.filter((s) => done.includes(s.id));
-    const current = character ? (planAvailable ? addStats(character.stats, ...doneSteps.map((s) => s.effects)) : character.stats) : {};
+    const steps = [...ranked, ...(ownAdvice?.steps ?? [])];
+    const current = character ? character.stats : {};
     const previewStep = steps.find((s) => s.id === preview && !done.includes(s.id));
-    const previewed = previewStep ? (previewStep.measurement?.after ?? addStats(current, previewStep.effects)) : null;
-    const problems = !character ? [] : isExample ? EXAMPLE_PROBLEMS : problemsFor(character);
-    const verdict = !character ? "" : isExample ? EXAMPLE_VERDICT : verdictFor(character, problems);
+    const previewed = previewStep ? (previewStep.measurement?.after ?? null) : null;
+    const problems = !character ? [] : problemsFor(character);
+    const verdict = !character ? "" : verdictFor(character, problems);
     return {
       character,
       target,
@@ -371,18 +377,16 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       storageError,
       engine,
       steps,
-      planAvailable,
       done,
       nextStepId: steps.find((s) => !done.includes(s.id))?.id ?? null,
       preview: previewStep ? previewStep.id : null,
       exact,
       problems,
       verdict,
-      diff: isExample && target?.source === "example" ? EXAMPLE_DIFF : null,
       realDiff,
       advice: ownAdvice,
       ranking: {
-        status: !character || isExample ? "off" : ownRanking ? "done" : "busy",
+        status: !character ? "off" : ownRanking ? "done" : "busy",
         stage: rankStage ?? undefined,
         measured: ownRanking?.measured ?? 0,
         steps: ranked.length,
@@ -392,7 +396,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       setGoal,
       current,
       previewed,
-      previewGaps: previewStep && !isExample ? (previewStep.measurement?.resistanceGaps ?? {}) : undefined,
+      previewGaps: previewStep ? (previewStep.measurement?.resistanceGaps ?? {}) : undefined,
       isExample,
       bootInfo,
       getEngine,

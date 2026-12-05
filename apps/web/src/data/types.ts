@@ -46,7 +46,9 @@ export interface SkillGroup {
 
 export interface BuildView {
   id: string;
-  source: "example" | "engine";
+  source: "engine";
+  /** The bundled example build: a real build calculated like any paste, labelled as an example. */
+  example?: boolean;
   /** What the player calls it: character name, or the guide's name. */
   name: string;
   level: number;

@@ -257,7 +257,7 @@ Per stat: label, value ("now → preview of target"), a 14px track. Target is a 
 Four cells (element icon, value, cap bar, note). Changed by a preview: magenta border and wash, pink value. Urgent (30%+ under cap): 2px coral border, coral wash, warning triangle labelled "Urgent", coral note "N% to go, fix first".
 
 ### Navigation (rail and journey)
-Rail on deep rail tone. Journey steps 1–3 with circular marks (done filled ink, next 2px magenta ring, later dashed) then Explore links with icons; current item plate-2 with ink text, hover plate. Feedback link sits in the rail foot (icon-only at ≤960px). Header: "your character → target" build chips with an arrow, plus an "Example data" pill (example tag) whenever example builds are loaded.
+Rail on deep rail tone. Journey steps 1–3 with circular marks (done filled ink, next 2px magenta ring, later dashed) then Explore links with icons; current item plate-2 with ink text, hover plate. Feedback link sits in the rail foot (icon-only at ≤960px). Header: "your character → target" build chips with an arrow, plus an "Example builds" pill (example tag) whenever the example builds are loaded.
 
 ### Differences from your target
 For real target builds: unnumbered groups (gems, then passives, then gear), each a row with title, plain text, a swap list (`+` green add, `−` dim remove), name pills for notables (keystones in 2px borders, ink, 650), and the "Look for" parts box.

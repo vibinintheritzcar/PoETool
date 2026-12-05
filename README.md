@@ -64,7 +64,7 @@ Want to look around first? Open the example: https://poe2.ritzcar.dev/#/plan?exa
 | Path of Building's hover details for passives, gear and gems, with what each adds or costs you | |
 | A note when your build has items, gems or passives newer than POETool's Path of Building, which its numbers leave out | |
 
-The example character and its numbered plan are made up to show how the full plan will work.
+The example is two real builds (a Titan and a Warbringer target), calculated by PoB2's engine like any pasted build.
 
 ## Feedback
 

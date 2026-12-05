@@ -106,11 +106,11 @@ export function Rail({ current }: { current: RoutePath }) {
       </ul>
 
       <div className="rail-foot">
-        {(j.character?.source === "example" || j.target?.source === "example") && (
+        {(j.character?.example || j.target?.example) && (
           <p className="example-note">
             <Info aria-hidden="true" />
             <span>
-              <strong>Example data.</strong> The example builds and upgrade numbers are made up to show how POETool works.
+              <strong>Example builds.</strong> Sample builds with real Path of Building numbers. Paste your own to see yours.
             </span>
           </p>
         )}
