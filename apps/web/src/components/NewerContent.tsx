@@ -10,7 +10,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * Says what a build has that this PoB version doesn't know yet (newer game content, such as 1.0's
  * before PoB updates). PoB leaves those out without an error, so the numbers don't include them.
  */
-export function NewerContentNote({ build, whose }: { build: BuildView; whose: "Your character" | "This build" }) {
+export function NewerContentNote({ build, whose }: { build: BuildView; whose: "Your character" | "Your target" | "This build" }) {
   const newer = build.newer;
   if (!newer) return null;
   return (

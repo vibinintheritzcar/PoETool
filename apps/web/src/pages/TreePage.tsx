@@ -1,7 +1,7 @@
-import { Search } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { href } from "../app/router.ts";
 import { useJourney } from "../state/journey.tsx";
+import { PassiveSearch } from "../tree/PassiveSearch.tsx";
 import { TreeView, type TreeData } from "../tree/TreeView.tsx";
 
 /** Shortest path of new passives from the allocated set to a target passive. */
@@ -33,7 +33,7 @@ function pathTo(data: TreeData, allocated: number[], target: number): number[] {
 export function TreePage({ focus }: { focus: number | null }) {
   const j = useJourney();
   const [search, setSearch] = useState("");
-  const [count, setCount] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
   const [data, setData] = useState<TreeData | null>(null);
   const onData = useCallback((d: TreeData) => setData(d), []);
 
@@ -55,6 +55,7 @@ export function TreePage({ focus }: { focus: number | null }) {
   const comparing = !stepPath.length && targetMissing.length > 0;
   const planned = comparing ? targetMissing : stepPath;
   const stepIndex = passiveStep ? j.steps.indexOf(passiveStep) + 1 : 0;
+  const buildFocus = matchesCatalog ? (focus ?? (stepPath.length ? stepPath[stepPath.length - 1] : null)) : null;
 
   return (
     <div className="treepage">
@@ -62,20 +63,24 @@ export function TreePage({ focus }: { focus: number | null }) {
         <TreeView
           allocated={allocated}
           planned={planned}
-          focus={matchesCatalog ? (focus ?? (stepPath.length ? stepPath[stepPath.length - 1] : null)) : null}
+          focus={selected ?? buildFocus}
           plannedLabel={comparing ? "In your target build, not yours" : undefined}
           search={search}
-          onSearchCount={setCount}
+          selectedSearchId={selected}
           onData={onData}
           pobTooltips={matchesCatalog && j.character?.source === "engine"}
         />
         <div className="tree-tools">
-          <label className="tree-search">
-            <Search aria-hidden="true" />
-            <span className="sr-only">Search passives</span>
-            <input placeholder="Search passives, like cold resistance" value={search} onChange={(e) => setSearch(e.target.value)} />
-            {search.trim().length >= 2 && <small>{count} found</small>}
-          </label>
+          <PassiveSearch
+            search={search}
+            onSearch={(value) => {
+              setSearch(value);
+              setSelected(null);
+            }}
+            allocated={allocated}
+            selected={selected}
+            onSelect={setSelected}
+          />
           <p className="tree-legend">
             <span>
               <i className="dot dot-alloc" aria-hidden="true" /> Allocated
