@@ -2,11 +2,13 @@ import { Check, Copy, Layers, LoaderCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ApplyResult } from "../engine/protocol.ts";
 import { effectsOf, percentChange } from "../data/measured.ts";
+import { compound } from "../data/ranking.ts";
 import type { UpgradeStep } from "../data/types.ts";
 import { useJourney } from "../state/journey.tsx";
 
 const pct = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(Math.round(n))}%`;
 const RES = ["fire", "cold", "lightning", "chaos"] as const;
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
  * Several plan steps applied together in Path of Building: one combined measurement (never the sum
@@ -98,6 +100,22 @@ export function TogetherPanel({ steps }: { steps: UpgradeStep[] }) {
         Each step above was measured alone. Choose several, and Path of Building measures them together, then gives you the changed build to
         open in Path of Building.
       </p>
+      {j.pairs.map((p) => {
+        const extra = (k: "dps" | "ehp") => p.together[k] - compound(p.alone[0][k], p.alone[1][k]);
+        const [key, label] = extra("dps") >= extra("ehp") ? (["dps", "damage"] as const) : (["ehp", "toughness"] as const);
+        return (
+          <div key={p.ids.join("|")} className="together-pair">
+            <p>
+              <strong>Better together:</strong> {p.titles[0]} and {lowerFirst(p.titles[1])} add {pct(p.together[key])} {label} together.
+              Alone they add {pct(p.alone[0][key])} and {pct(p.alone[1][key])}, which would make about{" "}
+              {pct(compound(p.alone[0][key], p.alone[1][key]))}.
+            </p>
+            <button className="btn btn-small" onClick={() => setChosen(new Set(p.ids))}>
+              Choose these two
+            </button>
+          </div>
+        );
+      })}
       <fieldset className="together-steps">
         <legend className="sr-only">Steps to try together</legend>
         {appliable.map((s) => (

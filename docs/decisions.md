@@ -8,6 +8,18 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: ranked next steps
 
+### D31 · Steps that pay off together are measured, not guessed
+
+- **Decision:** after the ranking, the top 4 non-fix steps of the balanced plan are applied two
+  at a time with `apply` (6 calls, about 7 s in the background). A pair is kept when its damage
+  or toughness beats what the two singles would compound to ((1+a)(1+b)−1) by at least 5
+  points: plain compounding isn't a synergy. At most two pairs show, in "Try them together", as
+  "Better together", with the compounded figure for comparison and "Choose these two".
+- **Seen on the golden builds:** 6 of 27 have a pair, such as a support with a notable that adds
+  more hits (+75% and +79% alone, +232% together against +213% compounded).
+- **Why not more:** pairs of the top 4 cover the likely interactions at a fraction of the cost
+  of 25+ calls; the panel already lets a player try any combination. Tests: `tests/ranking.test.mjs`.
+
 ### D30 · AI advice explains the ranked steps; new suggestions are opt-in
 
 - **Decision:** "Ask for advice" now sends the model Path of Building's ranked steps (numbered,

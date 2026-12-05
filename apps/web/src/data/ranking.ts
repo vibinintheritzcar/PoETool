@@ -4,7 +4,7 @@
 // Candidates: every support gem that fits the main skill, nearby notables and keystones (and the
 // target's own passives), the target's items slot by slot, and a resistance added to an equipped
 // piece for each resistance below the cap. Each is measured alone on the unchanged character.
-import type { RankOption, RankRequest, RankResult } from "../engine/protocol.ts";
+import type { ApplyChange, ApplyResult, RankOption, RankRequest, RankResult } from "../engine/protocol.ts";
 import { SLOT_NAMES, pobSlot, resistanceGapsFromEngine } from "./fromEngine.ts";
 import { PART_ICON, effectsOf, headlineFor, percentChange } from "./measured.ts";
 import type { BuildView, Part, Stats, UpgradeStep } from "./types.ts";
@@ -403,4 +403,66 @@ function goalHeadline(c: Candidate, goal: Goal): string {
   if (second <= -1) return `${head}, −${Math.round(-second)}% ${secondName}`;
   if (second >= 1) return `${head}, +${Math.round(second)}% ${secondName}`;
   return head;
+}
+
+/** Two plan steps that do clearly more together than apart (M5, D31). */
+export interface Pair {
+  ids: [string, string];
+  titles: [string, string];
+  /** Percent change of each alone, and of both applied together in PoB. */
+  alone: [{ dps: number; ehp: number }, { dps: number; ehp: number }];
+  together: { dps: number; ehp: number };
+}
+
+export interface PairEngine {
+  call(method: "apply", code: string, changes: ApplyChange[]): Promise<ApplyResult>;
+}
+
+/** How many top steps are paired (4 gives 6 pairs), and the extra gain a pair must show. */
+const PAIR_TOP = 4;
+const PAIR_MARGIN = 5;
+
+/** What two independent percentage gains compound to, with no interaction: 20% and 20% make 44%. */
+export const compound = (a: number, b: number) => ((1 + a / 100) * (1 + b / 100) - 1) * 100;
+
+/**
+ * Measures the top few plan steps two at a time with `apply`, and keeps a pair when it beats what
+ * the two would compound to on their own by PAIR_MARGIN points of damage or toughness. Ordinary
+ * compounding isn't a synergy; an interaction (a keystone and the support it enables) is.
+ */
+export async function measurePairs(engine: PairEngine, code: string, ranking: Ranking): Promise<Pair[]> {
+  const top = chooseSteps(ranking, "balanced")
+    .filter((s) => s.change)
+    .map((s) => ranking.candidates.find((c) => c.step.id === s.id)!)
+    .filter((c) => c && c.kind !== "fixes")
+    .slice(0, PAIR_TOP);
+  const pairs: Pair[] = [];
+  for (let i = 0; i < top.length; i++) {
+    for (let k = i + 1; k < top.length; k++) {
+      const [a, b] = [top[i]!, top[k]!];
+      try {
+        const r = await engine.call("apply", code, [a.step.change!, b.step.change!]);
+        if (r.skipped.length) continue;
+        const m = effectsOf(r);
+        const dps = (m.before.dps ?? 0) >= MIN_DPS ? percentChange(m.before, m.effects, "dps") : 0;
+        const ehp = percentChange(m.before, m.effects, "toughness");
+        const extra = Math.max(dps - compound(a.dps, b.dps), ehp - compound(a.ehp, b.ehp));
+        if (extra >= PAIR_MARGIN) {
+          pairs.push({
+            ids: [a.step.id, b.step.id],
+            titles: [a.step.title, b.step.title],
+            alone: [
+              { dps: a.dps, ehp: a.ehp },
+              { dps: b.dps, ehp: b.ehp },
+            ],
+            together: { dps, ehp },
+          });
+        }
+      } catch (err) {
+        console.warn("POETool: couldn't measure a pair of steps", err);
+      }
+    }
+  }
+  const gain = (p: Pair) => Math.max(p.together.dps - compound(p.alone[0].dps, p.alone[1].dps), p.together.ehp - compound(p.alone[0].ehp, p.alone[1].ehp));
+  return pairs.sort((x, y) => gain(y) - gain(x)).slice(0, 2);
 }
