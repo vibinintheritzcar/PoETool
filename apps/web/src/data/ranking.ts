@@ -179,7 +179,7 @@ function passiveCandidates(r: RankResult): Candidate[] {
         ...base,
         id: `rank-passive-${o.id}`,
         kind: "passive",
-        title: o.keystone ? `Take the ${name} keystone` : `Take ${name}`,
+        title: `${o.keystone ? `Take the ${name} keystone` : `Take ${name}`} (${points})`,
         why: `${gainSentence(dps, ehp)} for ${points}.${o.target ? " Your target build takes it too." : ""}${o.keystone ? " Keystones change how your character works: read it before you take it." : ""}`,
         passiveTarget: o.id,
         parts,

@@ -225,6 +225,9 @@ local SUMMARY_KEYS = { "CombinedDPS", "TotalDPS", "FullDPS", "Life", "EnergyShie
 local function headlineStats(out)
 	local stats = { }
 	for _, key in ipairs(SUMMARY_KEYS) do stats[key] = out[key] end
+	-- A minion skill's damage is the minion's: PoB keeps it in its own output table.
+	local minion = type(out.Minion) == "table" and out.Minion or nil
+	if minion then stats.MinionDPS = minion.CombinedDPS or minion.TotalDPS end
 	return stats
 end
 
@@ -696,6 +699,8 @@ end
 
 local function rankFixes(request)
 	local options = { }
+	-- Each fix goes on a different piece, so they can all be done.
+	local used = { }
 	for _, fix in ipairs(request.fixes or { }) do
 		local element = trim(fix.element)
 		local amount = math.floor(tonumber(fix.amount) or 0)
@@ -703,7 +708,7 @@ local function rankFixes(request)
 			local best, bestSlot, fewest
 			for _, slotName in ipairs(FIX_SLOTS) do
 				local item = equipped(slotName)
-				if item and item.rarity ~= "UNIQUE" then
+				if item and item.rarity ~= "UNIQUE" and item.rarity ~= "RELIC" and not used[slotName] then
 					local has, count = false, 0
 					for _, modLine in ipairs(item.explicitModLines or { }) do
 						count = count + 1
@@ -713,6 +718,7 @@ local function rankFixes(request)
 				end
 			end
 			if best then
+				used[bestSlot] = true
 				local line = "+" .. amount .. "% to " .. element .. " Resistance"
 				local ok, item = pcall(new, "Item", (best:BuildRaw():gsub("%s+$", "")) .. "\n" .. line)
 				if ok and item and item.base then

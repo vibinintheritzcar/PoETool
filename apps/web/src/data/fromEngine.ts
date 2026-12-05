@@ -48,8 +48,11 @@ const finite = (v: number | undefined) => (v !== undefined && Number.isFinite(v)
 
 /** PoB's headline outputs as the UI's stats. */
 export function statsFromEngine(s: Record<string, number | undefined>): Stats {
+  const player = finite(s.CombinedDPS) ?? finite(s.TotalDPS);
+  // A minion build's own damage is 0: its damage is the minion's (PoB's Minion output).
+  const minion = finite(s.MinionDPS);
   return {
-    dps: finite(s.CombinedDPS) ?? finite(s.TotalDPS),
+    dps: (player ?? 0) > 0 ? player : (minion ?? player),
     life: finite(s.Life),
     es: finite(s.EnergyShield),
     mana: finite(s.Mana),

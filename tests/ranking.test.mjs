@@ -109,3 +109,10 @@ test("a kind that fails is reported and the others still rank", async () => {
   assert.deepEqual(ranking.failed, ["gems"]);
   assert.ok(chooseSteps(ranking, "balanced").length > 0);
 });
+
+test("a minion build's damage is its minion's, and a player's own damage wins when it has some", async () => {
+  const { statsFromEngine } = await import("../apps/web/src/data/fromEngine.ts");
+  assert.equal(statsFromEngine({ CombinedDPS: 0, TotalDPS: 0, MinionDPS: 1899 }).dps, 1899);
+  assert.equal(statsFromEngine({ CombinedDPS: 300, MinionDPS: 50 }).dps, 300);
+  assert.equal(statsFromEngine({ CombinedDPS: 0 }).dps, 0);
+});
