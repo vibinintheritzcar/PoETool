@@ -1,5 +1,14 @@
 # Implementation log and handoff
 
+## 2026-12-05 · Follow-up on Claude's merged work
+
+- Reviewed `main` at `cd5f1c6` and recorded comparison, partial-build and accessibility
+  findings in the [follow-up audit](followup.md). See the [handoff](handoff.md) for priorities.
+- Rebuilt tree assets with Python 3.14 and Pillow 13 in a temporary environment. Five Node
+  tests, 27/27 native parity, import and tooltip checks, type checking and production build passed.
+- Chromium exercised the main routes at 320, 390 and 1,280 px, with touch or keyboard item
+  tooltips and the art-backed tree. Updated the smoke assertion for Claude's newer-tree wording.
+
 ## 2026-12-05 · Audit started
 
 - Branch `codex/project-audit` started at `2fd3f63` (the combined build-profiles and OpenCode

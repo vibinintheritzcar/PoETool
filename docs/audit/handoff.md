@@ -1,5 +1,18 @@
 # Remaining issues and resume point
 
+## Current checkpoint
+
+Start with the [follow-up audit](followup.md) of `main` at `cd5f1c6`. It records Claude's
+merged tooltip, touch, patch-compatibility and OpenRouter work. The first implementation
+task is showing changed gear rolls accurately and carrying data-coverage caveats into the
+plan. Next, give keyboard users selectable passive search results. Live OpenRouter and
+signed-in poe.ninja checks still need the owner's browser.
+
+Use the latest `main` for follow-up work. The branch and checkpoints below document the
+earlier audit.
+
+## Earlier audit
+
 The two-pass audit is complete for this development session. Read the
 [implementation log](log.md), [final report](report.md), and
 [roadmap](roadmap.md) before continuing. The audit was done on `codex/project-audit`, on top
@@ -33,7 +46,7 @@ Baseline findings A01–A10 are defined in the [audit](findings.md#tracked-findi
 - A01–A03 had verified P0 failures and now have locally verified fixes. A04, A05 and the
   version-check and release-watch portions of A07 also passed local checks. A08 and A09
   are partial milestones, and A10 has an external handoff only.
-- Begin follow-up development from the audited branch. Git checkpoints include
+- Earlier Git checkpoints include
   `2fd3f63` (combined preview baseline), `8d0864e` (Pass 1), `6b5837f` (P0 repair),
   and `2a5e5e6` (patch checks and passive ranking). Retain existing local or user changes
   when reverting. Review the open stacked PRs before changing their bases.
