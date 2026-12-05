@@ -51,7 +51,7 @@ build browsing and indexing other builds (needs poe.ninja's permission), trade s
 
 ## Release post (draft)
 
-For the guild Discord (1,682 characters; Discord's limit is 2,000). Built from the README's
+For the guild Discord (about 1,700 characters; Discord's limit is 2,000). Built from the README's
 "What's real" table, with the 1.0 caveat. Mention the Discord feedback channel once
 `DISCORD_URL` is set, and update the "What's real" lines if the README's table changes.
 
