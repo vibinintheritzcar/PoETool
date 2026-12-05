@@ -31,6 +31,8 @@ export interface GearItem {
   base: string;
   rarity: Rarity;
   mods: string[];
+  /** PoB's own text for the item, so the ranking can try a target's item on your character. */
+  raw?: string;
 }
 
 export interface SkillGroup {
@@ -93,9 +95,12 @@ export interface UpgradeStep {
   touches?: string;
   /** For passive steps: the notable to reach. */
   passiveTarget?: number;
-  /** Suggested by AI advice and measured by Path of Building, rather than part of the example plan. */
-  source?: "ai";
-  /** What Path of Building's measurement covers, in plain words (AI steps). */
+  /**
+   * Where a real step came from: Path of Building's own ranking ("engine"), or AI advice that PoB
+   * measured ("ai"). The example plan has none.
+   */
+  source?: "ai" | "engine";
+  /** What Path of Building's measurement covers, in plain words (real steps). */
   checkNote?: string;
 }
 

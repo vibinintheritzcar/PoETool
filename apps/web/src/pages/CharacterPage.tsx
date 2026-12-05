@@ -87,7 +87,7 @@ export function CharacterPage() {
                       </span>
                       <span className="fix-detail">{p.detail}</span>
                     </span>
-                    {p.fixStep && j.planAvailable && (
+                    {p.fixStep && (j.planAvailable || j.steps.some((s) => s.id === p.fixStep)) && (
                       <a className="btn btn-small" href={href("plan", { step: p.fixStep })}>
                         See the fix
                       </a>

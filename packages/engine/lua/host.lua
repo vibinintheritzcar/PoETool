@@ -225,6 +225,9 @@ local SUMMARY_KEYS = { "CombinedDPS", "TotalDPS", "FullDPS", "Life", "EnergyShie
 local function headlineStats(out)
 	local stats = { }
 	for _, key in ipairs(SUMMARY_KEYS) do stats[key] = out[key] end
+	-- A minion skill's damage is the minion's: PoB keeps it in its own output table.
+	local minion = type(out.Minion) == "table" and out.Minion or nil
+	if minion then stats.MinionDPS = minion.CombinedDPS or minion.TotalDPS end
 	return stats
 end
 
@@ -293,6 +296,8 @@ function poetool.details()
 				base = item.baseName or item.name or "?",
 				rarity = item.rarity or "NORMAL",
 				mods = mods,
+				-- PoB's own text for the item, so another build's ranking can try this exact item.
+				raw = item:BuildRaw(),
 			}
 		end
 	end
@@ -393,6 +398,32 @@ local function findNode(ref)
 	return fallback
 end
 
+-- Support gems that work with the main skill, by name, with their gem ids. PoE 2 allows one copy of
+-- each support gem across all skills, so supports in use anywhere are left out.
+local function compatibleSupports()
+	local list, seen = { }, { }
+	for _, g in ipairs(build.skillsTab.socketGroupList or { }) do
+		for _, gem in ipairs(g.gemList or { }) do
+			if gem.gemData and gem.gemData.name then seen[gem.gemData.name] = true end
+		end
+	end
+	local mainSkill = build.calcsTab.mainEnv and build.calcsTab.mainEnv.player.mainSkill
+	if mainSkill and mainSkill.activeEffect then
+		for gemId, gem in pairs(build.data.gems) do
+			local effect = gem.grantedEffect
+			if effect and effect.support and not effect.hidden and gem.name and not seen[gem.name] then
+				local ok, fits = pcall(calcLib.canGrantedEffectSupportActiveSkill, effect, mainSkill)
+				if ok and fits then
+					seen[gem.name] = true
+					list[#list + 1] = { id = gemId, name = gem.name }
+				end
+			end
+		end
+	end
+	sort(list, function(a, b) return a.name < b.name end)
+	return list
+end
+
 function poetool.advice_context()
 	local notables, keystones, taken = { }, { }, { }
 	for id, node in pairs(build.spec.nodes) do
@@ -414,28 +445,9 @@ function poetool.advice_context()
 	while #notables > 45 do table.remove(notables) end
 	while #keystones > 8 do table.remove(keystones) end
 
-	-- PoE 2 allows one copy of each support gem across all skills, so supports in use anywhere are left out.
-	local supports, seen = { }, { }
+	local supports = { }
+	for _, s in ipairs(compatibleSupports()) do supports[#supports + 1] = s.name end
 	local group = mainSocketGroup()
-	for _, g in ipairs(build.skillsTab.socketGroupList or { }) do
-		for _, gem in ipairs(g.gemList or { }) do
-			if gem.gemData and gem.gemData.name then seen[gem.gemData.name] = true end
-		end
-	end
-	local mainSkill = build.calcsTab.mainEnv and build.calcsTab.mainEnv.player.mainSkill
-	if mainSkill and mainSkill.activeEffect then
-		for _, gem in pairs(build.data.gems) do
-			local effect = gem.grantedEffect
-			if effect and effect.support and not effect.hidden and gem.name and not seen[gem.name] then
-				local ok, fits = pcall(calcLib.canGrantedEffectSupportActiveSkill, effect, mainSkill)
-				if ok and fits then
-					seen[gem.name] = true
-					supports[#supports + 1] = gem.name
-				end
-			end
-		end
-	end
-	sort(supports)
 
 	local used = build.spec:CountAllocNodes()
 	return toJson({
@@ -451,6 +463,33 @@ end
 local function calculate(override)
 	local calcFunc = build.calcsTab:GetMiscCalculator()
 	return headlineStats(calcFunc(override or { }, true))
+end
+
+-- Calculates the build with one support added to a skill's group and/or one gem taken out, then
+-- puts the group back exactly as it was, even if the calculation failed. Returns the numbers, or
+-- nil and the error.
+local function withGems(group, addId, removeIndex)
+	local removed = removeIndex and table.remove(group.gemList, removeIndex)
+	local added
+	if addId then
+		added = { nameSpec = "", level = 1, quality = 0, enabled = true, enableGlobal1 = true, enableGlobal2 = true,
+			count = 1, new = true, corrupted = false, corruptLevel = 0, gemId = addId }
+		group.gemList[#group.gemList + 1] = added
+	end
+	local ok, after = pcall(function()
+		build.skillsTab:ProcessSocketGroup(group)
+		if added then added.level = build.skillsTab:ProcessGemLevel(added.gemData) end
+		return calculate()
+	end)
+	if added then
+		for i = #group.gemList, 1, -1 do
+			if group.gemList[i] == added then table.remove(group.gemList, i) break end
+		end
+	end
+	if removed then table.insert(group.gemList, removeIndex, removed) end
+	build.skillsTab:ProcessSocketGroup(group)
+	if not ok then return nil, after end
+	return after
 end
 
 local function whatifGem(change)
@@ -481,27 +520,9 @@ local function whatifGem(change)
 	end
 
 	local before = calculate()
-	if removeIndex then removed = table.remove(group.gemList, removeIndex) end
-	local added
-	if addGem then
-		added = { nameSpec = "", level = 1, quality = 0, enabled = true, enableGlobal1 = true, enableGlobal2 = true,
-			count = 1, new = true, corrupted = false, corruptLevel = 0, gemId = addId }
-		group.gemList[#group.gemList + 1] = added
-	end
-	local ok, after = pcall(function()
-		build.skillsTab:ProcessSocketGroup(group)
-		if added then added.level = build.skillsTab:ProcessGemLevel(added.gemData) end
-		return calculate()
-	end)
-	-- Put the group back exactly as it was, even if the calculation failed.
-	if added then
-		for i = #group.gemList, 1, -1 do
-			if group.gemList[i] == added then table.remove(group.gemList, i) break end
-		end
-	end
-	if removed then table.insert(group.gemList, removeIndex, removed) end
-	build.skillsTab:ProcessSocketGroup(group)
-	if not ok then error(after) end
+	removed = removeIndex and group.gemList[removeIndex]
+	local after, err = withGems(group, addGem and addId, removeIndex)
+	if not after then error(err) end
 	return { before = before, after = after, skill = activeGemName(group), added = addGem and addGem.name, removed = removed and removed.gemData and removed.gemData.name }
 end
 
@@ -568,6 +589,162 @@ function poetool.whatif(json)
 	elseif change.kind == "passive" then result = whatifPassive(change)
 	elseif change.kind == "gear" then result = whatifGear(change)
 	else error("Unknown change kind: " .. tostring(change.kind)) end
+	return toJson(result)
+end
+
+-- Upgrade engine (D2, D13) ---------------------------------------------------------------------
+-- rank measures every candidate change of one kind, each alone on a copy of the calculation as
+-- whatif does, and returns PoB's numbers before and after each; the app ranks them for the
+-- player's goal. Nothing changes the build.
+--   gems:     supports that work with the main skill and aren't used anywhere, added to a free
+--             socket, or in place of the support whose loss costs least damage when all 5 are used;
+--   passives: notables and keystones within maxCost points, plus the target's (target ids), each
+--             with its whole path;
+--   gear:     the target's items ({ slot, raw }), each in place of yours;
+--   fixes:    a resistance roll ({ element, amount }) added to the equipped non-unique piece with
+--             the fewest mods that doesn't have that resistance yet.
+
+local FIX_SLOTS = { "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Belt" }
+
+local function equipped(slotName)
+	local slot = build.itemsTab.slots[slotName]
+	return slot and slot.selItemId and slot.selItemId ~= 0 and build.itemsTab.items[slot.selItemId] or nil
+end
+
+local function rankGems()
+	local group = mainSocketGroup()
+	if not group then return { options = { } } end
+	local supports = { }
+	for i, gem in ipairs(group.gemList or { }) do
+		if isSupport(gem.gemData) then supports[#supports + 1] = i end
+	end
+	local replace, replaceName
+	if #supports >= 5 then
+		local base = calculate().CombinedDPS or 0
+		local least
+		for _, i in ipairs(supports) do
+			local after = withGems(group, nil, i)
+			local loss = after and base - (after.CombinedDPS or 0)
+			if loss and (not least or loss < least) then least, replace = loss, i end
+		end
+		replaceName = replace and group.gemList[replace].gemData.name
+		if not replace then return { options = { } } end
+	end
+	-- A skill takes one support of each family (Fire Penetration I or II), so families already in
+	-- the group are left out. Lineage supports are rare boss drops, not a next step.
+	local families = { }
+	for i, gem in ipairs(group.gemList or { }) do
+		if i ~= replace and gem.gemData then families[gem.gemData.gemFamily or gem.gemData.name] = true end
+	end
+	local options = { }
+	for _, s in ipairs(compatibleSupports()) do
+		local gem = build.data.gems[s.id]
+		local family = gem.gemFamily or gem.name
+		if not (gem.tags and gem.tags.lineage) and not families[family] then
+			local after = withGems(group, s.id, replace)
+			if after then options[#options + 1] = { name = s.name, family = family, after = after } end
+		end
+	end
+	return { skill = activeGemName(group), replaces = replaceName, supports = #supports, options = options }
+end
+
+local function rankPassives(request)
+	local maxCost = tonumber(request.maxCost) or 8
+	local wanted = { }
+	for _, id in ipairs(request.target or { }) do wanted[tonumber(id) or -1] = true end
+	local asc = build.spec.curAscendClassName
+	local options = { }
+	for id, node in pairs(build.spec.nodes) do
+		local kind = node.type
+		-- The main tree; the build's own ascendancy only for the target's passives (its points are separate).
+		local place = not node.ascendancyName or (node.ascendancyName == asc and wanted[id])
+		if place and not node.alloc and (kind == "Notable" or kind == "Keystone") and node.path and #node.path > 0
+			and (#node.path <= maxCost or (wanted[id] and #node.path <= 20)) then
+			local add, path = { }, { }
+			for _, n in ipairs(node.path) do
+				add[n] = true
+				path[#path + 1] = n.id
+			end
+			local ok, after = pcall(calculate, { addNodes = add })
+			if ok then
+				options[#options + 1] = { id = id, name = node.dn, keystone = kind == "Keystone" or nil, ascendancy = node.ascendancyName and true or nil,
+					target = wanted[id] or nil, cost = #node.path, path = path, stats = node.sd or { }, after = after }
+			end
+		end
+	end
+	sort(options, function(a, b) return a.id < b.id end)
+	return { options = options }
+end
+
+local function rankGear(request)
+	local options = { }
+	for _, g in ipairs(request.gear or { }) do
+		local slotName = trim(g.slot)
+		if build.itemsTab.slots[slotName] and trim(g.raw) ~= "" then
+			local ok, item = pcall(new, "Item", g.raw)
+			-- PoB's own slot rules: an off-hand must suit the weapon in the main hand. (A two-handed
+			-- main hand already drops the off-hand in PoB's calculation.)
+			if ok and item and item.base and build.itemsTab:IsItemValidForSlot(item, slotName) then
+				local current = equipped(slotName)
+				local measured, after = pcall(calculate, { repSlotName = slotName, repItem = item })
+				if measured then
+					options[#options + 1] = { slot = slotName, name = item.title or item.name, base = item.baseName, rarity = item.rarity,
+						replaces = current and (current.title or current.name) or nil, after = after }
+				end
+			end
+		end
+	end
+	return { options = options }
+end
+
+local function rankFixes(request)
+	local options = { }
+	-- Each fix goes on a different piece, so they can all be done.
+	local used = { }
+	for _, fix in ipairs(request.fixes or { }) do
+		local element = trim(fix.element)
+		local amount = math.floor(tonumber(fix.amount) or 0)
+		if amount > 0 and element ~= "" then
+			local best, bestSlot, fewest
+			for _, slotName in ipairs(FIX_SLOTS) do
+				local item = equipped(slotName)
+				if item and item.rarity ~= "UNIQUE" and item.rarity ~= "RELIC" and not used[slotName] then
+					local has, count = false, 0
+					for _, modLine in ipairs(item.explicitModLines or { }) do
+						count = count + 1
+						if modLine.line:find(element, 1, true) and modLine.line:find("Resist", 1, true) then has = true end
+					end
+					if not has and (not fewest or count < fewest) then best, bestSlot, fewest = item, slotName, count end
+				end
+			end
+			if best then
+				used[bestSlot] = true
+				local line = "+" .. amount .. "% to " .. element .. " Resistance"
+				local ok, item = pcall(new, "Item", (best:BuildRaw():gsub("%s+$", "")) .. "\n" .. line)
+				if ok and item and item.base then
+					local measured, after = pcall(calculate, { repSlotName = bestSlot, repItem = item })
+					if measured then
+						options[#options + 1] = { element = element, amount = amount, line = line, slot = bestSlot,
+							name = best.title or best.name, base = best.baseName, after = after }
+					end
+				end
+			end
+		end
+	end
+	return { options = options }
+end
+
+-- { kind = "gems" | "passives" | "gear" | "fixes", ... } as JSON.
+function poetool.rank(json)
+	local request = dkjson.decode(json or "")
+	if type(request) ~= "table" then error("rank expects a JSON object") end
+	local result
+	if request.kind == "gems" then result = rankGems()
+	elseif request.kind == "passives" then result = rankPassives(request)
+	elseif request.kind == "gear" then result = rankGear(request)
+	elseif request.kind == "fixes" then result = rankFixes(request)
+	else error("Unknown rank kind: " .. tostring(request.kind)) end
+	result.before = calculate()
 	return toJson(result)
 end
 

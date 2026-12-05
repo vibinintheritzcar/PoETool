@@ -1,15 +1,18 @@
-import { Info, PartyPopper } from "lucide-react";
+import { Check, Circle, Info, LoaderCircle, PartyPopper } from "lucide-react";
 import { useEffect, useState } from "react";
 import { href } from "../app/router.ts";
 import { AskPanel } from "../components/AskPanel.tsx";
 import { CompareBars, CompareLegend, ResistanceBudget } from "../components/Compare.tsx";
 import { DiffPlan } from "../components/DiffPlan.tsx";
 import { NewerContentNote } from "../components/NewerContent.tsx";
-import { PassiveSuggestions } from "../components/PassiveSuggestions.tsx";
 import { StepPlate } from "../components/StepPlate.tsx";
+import { GOALS, STAGE_LABEL, type RankStage } from "../data/ranking.ts";
 import { MAIN_STATS, addStats } from "../data/stats.ts";
+import type { UpgradeStep } from "../data/types.ts";
 import { useJourney } from "../state/journey.tsx";
 import { EmptyCharacter } from "./EmptyCharacter.tsx";
+
+const RANK_STAGES: RankStage[] = ["fixes", "gems", "passives", "gear"];
 
 export function PlanPage({ focusStep }: { focusStep: string | null }) {
   const j = useJourney();
@@ -46,7 +49,9 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
   }
 
   const target = j.target;
-  const aiPlan = j.steps.length > 0 && j.steps[0]?.source === "ai";
+  const ranked = j.steps.filter((s) => s.source === "engine");
+  const aiSteps = j.steps.filter((s) => s.source === "ai");
+  const rank = j.ranking;
 
   // Each real candidate is measured alone. Only the example has a scripted combined result.
   const scenarios = j.planAvailable
@@ -65,6 +70,30 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
     j.planAvailable
       ? addStats(character.stats, ...j.steps.slice(0, index).filter((s) => doneSet.has(s.id)).map((s) => s.effects))
       : (j.steps[index]?.measurement?.before ?? character.stats);
+
+  const renderStep = (step: UpgradeStep, i: number) => {
+    const isDone = j.done.includes(step.id);
+    const state = isDone ? "done" : step.id === j.nextStepId ? "next" : "later";
+    return (
+      <StepPlate
+        key={step.id}
+        step={step}
+        index={i + 1}
+        state={state}
+        open={open === step.id}
+        onToggle={() => setOpen(open === step.id ? null : step.id)}
+        previewing={j.preview === step.id}
+        onPreview={(on) => j.setPreview(on ? step.id : null)}
+        onDone={() => {
+          j.toggleDone(step.id);
+          if (!isDone) setOpen(undefined);
+        }}
+        onRemove={step.source === "ai" ? () => j.removeStep(step.id) : undefined}
+        before={beforeFor(i)}
+        exact={j.exact}
+      />
+    );
+  };
 
   return (
     <div className="page">
@@ -90,16 +119,18 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
           <div className="planhead">
             <div>
               <h2 className="section-title" id="plan-title" style={{ fontSize: "var(--fs-xl)" }}>
-                Upgrade plan
+                {real ? "Your next steps" : "Upgrade plan"}
               </h2>
               {j.planAvailable && (
                 <p className="section-lede" style={{ margin: 0 }}>
                   Ordered by impact: staying alive first, then damage. Start with the highlighted step.
                 </p>
               )}
-              {aiPlan && (
+              {real && (
                 <p className="section-lede" style={{ margin: 0 }}>
-                  Each suggestion is measured on your imported build. Mark steps as done to track progress, then paste an updated build to refresh your stats.
+                  {rank.status === "busy"
+                    ? "Path of Building is measuring changes on your character, one at a time. It takes a few seconds."
+                    : `Path of Building measured ${rank.measured} changes on your character, one at a time. Best first; mark steps done as you go.`}
                 </p>
               )}
             </div>
@@ -112,8 +143,20 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
 
           <NewerContentNote build={character} whose="Your character" />
           {target && <NewerContentNote build={target} whose="Your target" />}
-          {real && character.code && <PassiveSuggestions key={character.id} code={character.code} />}
-          {real && <AskPanel />}
+          {real && (
+            <div className="goal-toggle">
+              <span className="segmented-label" id="goal-label">
+                Rank for
+              </span>
+              <div className="segmented" role="radiogroup" aria-labelledby="goal-label">
+                {GOALS.map((g) => (
+                  <button key={g.id} role="radio" aria-checked={j.goal === g.id} onClick={() => j.setGoal(g.id)}>
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {allDone && (
             <div className="next-step" role="status" style={{ marginTop: 0 }}>
@@ -121,38 +164,52 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
               <p>
                 <strong>Every step is done</strong>
                 <span>
-                  {aiPlan
-                    ? "Re-import your character so the numbers catch up, then ask again for the next steps."
+                  {real
+                    ? "Paste your updated character so the numbers catch up, and Path of Building ranks the next steps from there."
                     : "Re-import your character to get a fresh plan from where you are now."}
                 </span>
               </p>
             </div>
           )}
 
-          {j.steps.map((step, i) => {
-            const isDone = j.done.includes(step.id);
-            const state = isDone ? "done" : step.id === j.nextStepId ? "next" : "later";
-            return (
-              <StepPlate
-                key={step.id}
-                step={step}
-                index={i + 1}
-                state={state}
-                open={open === step.id}
-                onToggle={() => setOpen(open === step.id ? null : step.id)}
-                previewing={j.preview === step.id}
-                onPreview={(on) => j.setPreview(on ? step.id : null)}
-                onDone={() => {
-                  const wasDone = isDone;
-                  j.toggleDone(step.id);
-                  if (!wasDone) setOpen(undefined);
-                }}
-                onRemove={step.source === "ai" ? () => j.removeStep(step.id) : undefined}
-                before={beforeFor(i)}
-                exact={j.exact}
-              />
-            );
-          })}
+          {(j.planAvailable ? j.steps : ranked).map(renderStep)}
+
+          {real && rank.status === "busy" && (
+            <ol className="ask-stages rank-stages" role="status" aria-live="polite">
+              {RANK_STAGES.map((s) => {
+                const at = rank.stage ? RANK_STAGES.indexOf(rank.stage) : -1;
+                const i = RANK_STAGES.indexOf(s);
+                const state = i < at ? "done" : i === at ? "now" : "later";
+                const Icon = state === "done" ? Check : state === "now" ? LoaderCircle : Circle;
+                return (
+                  <li key={s} className={`is-${state}`}>
+                    <Icon aria-hidden="true" strokeWidth={2} />
+                    <span>
+                      Measuring {STAGE_LABEL[s]}
+                      {state === "done" && <span className="sr-only">, done</span>}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {real && rank.status === "done" && ranked.length === 0 && (
+            <p className="foot-note">
+              <Info aria-hidden="true" />
+              {rank.failed.length === 4
+                ? "Path of Building couldn't measure changes for this build. The comparison below still works."
+                : "No single change Path of Building tried gained at least 1% for this goal. Try another goal, or ask the AI below."}
+            </p>
+          )}
+          {real && rank.status === "done" && rank.failed.length > 0 && rank.failed.length < 4 && (
+            <p className="foot-note">
+              <Info aria-hidden="true" />
+              Path of Building couldn't measure {rank.failed.map((f) => STAGE_LABEL[f]).join(" or ")} for this build, so they're not ranked.
+            </p>
+          )}
+
+          {real && <AskPanel />}
+          {aiSteps.map((step) => renderStep(step, j.steps.indexOf(step)))}
 
           {j.planAvailable && (
             <>
@@ -164,7 +221,14 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
             </>
           )}
 
-          {!j.planAvailable && target && j.realDiff && <DiffPlan diff={j.realDiff} you={character} target={target} />}
+          {!j.planAvailable && target && j.realDiff && (
+            <section className="plan-diff" aria-labelledby="diff-title">
+              <h2 className="section-title" id="diff-title">
+                Everything your target has
+              </h2>
+              <DiffPlan diff={j.realDiff} you={character} target={target} />
+            </section>
+          )}
 
           {!j.planAvailable && target && !j.realDiff && (
             <div className="empty" style={{ paddingTop: "var(--s4)" }}>

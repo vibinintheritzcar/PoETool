@@ -27,6 +27,7 @@ function gearFrom(details: NonNullable<LoadResult["details"]>): GearItem[] {
     base: g.base,
     rarity: rarityOf(g.rarity),
     mods: g.mods,
+    raw: g.raw,
   }));
 }
 
@@ -47,8 +48,11 @@ const finite = (v: number | undefined) => (v !== undefined && Number.isFinite(v)
 
 /** PoB's headline outputs as the UI's stats. */
 export function statsFromEngine(s: Record<string, number | undefined>): Stats {
+  const player = finite(s.CombinedDPS) ?? finite(s.TotalDPS);
+  // A minion build's own damage is 0: its damage is the minion's (PoB's Minion output).
+  const minion = finite(s.MinionDPS);
   return {
-    dps: finite(s.CombinedDPS) ?? finite(s.TotalDPS),
+    dps: (player ?? 0) > 0 ? player : (minion ?? player),
     life: finite(s.Life),
     es: finite(s.EnergyShield),
     mana: finite(s.Mana),
@@ -119,6 +123,8 @@ export function problemsFor(build: BuildView): Problem[] {
         gap >= 30
           ? `${names[key]} hits deal far more damage than they should. Fix this before anything else.`
           : `${names[key]} damage hurts more than it should. Worth fixing soon.`,
+      // The ranked plan's measured fix for this element, when it found one.
+      fixStep: build.source === "engine" ? `rank-fix-${key}` : undefined,
     });
   }
   const chaos = build.stats.chaos;

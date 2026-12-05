@@ -6,6 +6,36 @@ and when to revisit it. To change one, add a new entry that supersedes it; don't
 The 25 decisions from the original planning session are in [MILESTONES.md §2](../MILESTONES.md#2-decisions).
 Where an entry below conflicts with one of them, the entry below wins, and the conflict is noted.
 
+## 2026-12-06: ranked next steps
+
+### D23 · The plan is ranked by PoB, without an AI key
+
+- **Decision:** a real character's plan leads with "Your next steps": changes PoB measured on the
+  character one at a time, best first. host.lua's `rank` measures one kind per call:
+  - **fixes:** for each fire, cold or lightning resistance below the cap, the rare with fewest mods
+    gets +30% (or the gap, if smaller) added, each fix on a different piece;
+  - **gems:** every support that fits the main skill. A full skill swaps out the support that adds
+    least. Lineage supports and families already on the skill are left out;
+  - **passives:** unallocated notables and keystones within 8 points, plus the target's own
+    passives within 20;
+  - **gear:** the target's exact items, slot by slot, where PoB's slot rules allow them.
+
+  The page picks from these: fixes first, then the best for the player's goal (both, more damage,
+  harder to kill). It shows at most three of a kind and eight in all, keeps the best support of a
+  family, and drops anything under 1% on the goal's own number. Passives beyond three points count
+  per point. A minion build's damage is its minion's (PoB's `Minion` output). Damage isn't ranked
+  when PoB can't name the main skill or the build does under 10 DPS, where percentages mean nothing. Ranking starts when a character (and its target) loads; it takes a few seconds and
+  isn't saved. Step ids are stable, so "done" survives a reload. AI steps follow the ranked ones.
+  The comparison with the target ("Everything your target has") stays below. Codex's "Find your
+  next passive" box, which measured three passives, is replaced.
+- **Why:** this is D13's MVP core and D2 ("rank first, then explain"). A player gets measured steps
+  in seconds without an AI key, and the start page's promise ("what to change first") holds for
+  real characters, not just the example.
+- **Not measured:** combinations. Each step is measured alone on the unchanged character; the
+  sandbox (D4) will measure them together.
+- **Revisit when:** players want more candidates (jewels, gem levels and quality, crafted mods), or
+  a budget (P4).
+
 ## 2026-12-05 (night): launch-day readiness
 
 ### D22 · Say when a build is newer than our PoB

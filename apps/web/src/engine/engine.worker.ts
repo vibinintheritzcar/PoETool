@@ -8,6 +8,7 @@ import type {
   LoadResult,
   ParityRow,
   PobTooltip,
+  RankResult,
   Request,
   Response,
   WhatIfResult,
@@ -116,6 +117,11 @@ const methods: EngineMethods = {
       const msg = err instanceof Error ? err.message : String(err);
       throw new Error(msg.replace(/\nstack traceback:[\s\S]*$/, "").replace(/^[^\n]*?\.lua:\d+: /, ""));
     }
+  },
+
+  async rank(code, request) {
+    ensureLoaded(code);
+    return JSON.parse(requireEngine().call("rank", JSON.stringify(request))) as RankResult;
   },
 
   async tooltip(code, request) {

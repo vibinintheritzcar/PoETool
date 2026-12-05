@@ -21,7 +21,8 @@ export interface BootInfo {
 
 /** Equipped gear and skill gems, as PoB2 holds them. */
 export interface BuildDetails {
-  gear: { slot: string; name: string; base: string; rarity: string; mods: string[] }[];
+  /** `raw` is PoB's own text for the item, so another build's ranking can try it. */
+  gear: { slot: string; name: string; base: string; rarity: string; mods: string[]; raw?: string }[];
   /** `group` is the skill's socket group in PoB, for its gems' tooltips. */
   skills: { group?: number; skill: string; supports: string[]; main: boolean; enabled: boolean }[];
 }
@@ -81,6 +82,53 @@ export interface WhatIfResult {
   unknown?: string[];
 }
 
+/**
+ * One kind of candidate change for the ranked next steps, all measured by PoB on the build:
+ * every support that fits the main skill, nearby notables and keystones (and the target's own
+ * passives), the target's items slot by slot, and a resistance added to an equipped piece.
+ */
+export type RankRequest =
+  | { kind: "gems" }
+  | { kind: "passives"; maxCost?: number; target?: number[] }
+  | { kind: "gear"; gear: { slot: string; raw: string }[] }
+  | { kind: "fixes"; fixes: { element: string; amount: number }[] };
+
+/** One measured candidate; which fields are set depends on the request's kind. */
+export interface RankOption {
+  after: Record<string, number | undefined>;
+  name?: string;
+  // gems: the support's family (Fire Penetration I and II share one)
+  family?: string;
+  // passives
+  id?: number;
+  keystone?: boolean;
+  ascendancy?: boolean;
+  /** The target build has this passive. */
+  target?: boolean;
+  cost?: number;
+  path?: number[];
+  stats?: string[];
+  // gear and fixes: PoB's slot name, and what is there now
+  slot?: string;
+  base?: string;
+  rarity?: string;
+  replaces?: string;
+  // fixes
+  element?: string;
+  amount?: number;
+  line?: string;
+}
+
+export interface RankResult {
+  before: Record<string, number | undefined>;
+  options: RankOption[];
+  // gems
+  skill?: string;
+  /** The support each option replaces, when the main skill's supports are full. */
+  replaces?: string;
+  supports?: number;
+}
+
 /** Which hover tooltip to build: a passive, the item in a PoB slot, or a gem in a socket group. */
 export type TooltipRequest = { kind: "node"; id: number } | { kind: "item"; slot: string } | { kind: "gem"; group: number; name: string };
 
@@ -121,6 +169,8 @@ export interface EngineMethods {
   adviceContext(code: string): Promise<AdviceContext>;
   /** Loads the build from its code if needed, then measures one change. */
   whatIf(code: string, change: WhatIfChange): Promise<WhatIfResult>;
+  /** Loads the build from its code if needed, then measures one kind of candidate change. */
+  rank(code: string, request: RankRequest): Promise<RankResult>;
   /** Loads the build from its code if needed, then builds PoB's hover tooltip for one thing. */
   tooltip(code: string, request: TooltipRequest): Promise<PobTooltip>;
 }

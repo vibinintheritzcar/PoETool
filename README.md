@@ -56,9 +56,10 @@ Want to look around first? Open the example: https://poe2.ritzcar.dev/#/plan?exa
 
 | Real, from your build | Not yet |
 |---|---|
-| Every stat, from PoB2's engine | Ranking every possible change by how much it helps (the upgrade engine) |
+| Every stat, from PoB2's engine | Measuring several changes together (the sandbox) |
 | Resistance gaps and other problems | Account import (waiting on GGG's approval) |
-| Gem, passive and gear differences from your target | Browsing popular builds, trade searches |
+| Your next steps, ranked: supports, passives, your target's items and resistance fixes, each measured by PoB2's engine | Browsing popular builds, trade searches |
+| Gem, passive and gear differences from your target | |
 | AI-suggested steps, each measured by PoB2's engine | |
 | Path of Building's hover details for passives, gear and gems, with what each adds or costs you | |
 | A note when your build has items, gems or passives newer than POETool's Path of Building, which its numbers leave out | |

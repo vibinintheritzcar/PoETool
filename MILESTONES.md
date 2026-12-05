@@ -150,7 +150,7 @@ overtaken by the guild release and the direction review. These are the phases no
 |-------|--------------|------|----------|------------|
 | **P0 · Guild release (v0.1)** | By 10 Dec 2026 | Guildmates can use it before PoE 2 1.0 | Viewer, compare, real differences, AI advice, hosting at poe2.ritzcar.dev | Parts of M3, M5 |
 | **P1 · Launch week** | 11–20 Dec | Survive 1.0 | PoB2 1.0 update; feedback fixes; automatic PoB2 version-bump PRs; project docs | M1 (pipeline part) |
-| **P2 · v0.2 "Next best step" (MVP)** | Jan 2027 | Answer "what next?" without AI | Upgrade engine (ranked, measured steps); diagnostics tiered as confirmed, likely and potential; sandbox; AI over ranked steps; prompt-injection hardening; accessibility audit | M6 (ranking), new |
+| **P2 · v0.2 "Next best step" (MVP)** | Jan 2027 | Answer "what next?" without AI | Upgrade engine (ranked, measured steps; first version done early, D23); diagnostics tiered as confirmed, likely and potential; sandbox; AI over ranked steps; prompt-injection hardening; accessibility audit | M6 (ranking), new |
 | **P3 · v0.3 Progression** | Feb | Plan across time | IndexedDB library; alternatives and several targets; levelling stages; `.build` export; read-only phone view; build library if permitted | M3 (saving), new |
 | **P4 · v0.4 Market** | Mar | Budget-aware upgrades | poe.ninja prices (proxy Worker if needed); trade-site links from stat weights; budget constraint | M6 (trade) |
 | **P5 · v0.5 Editors** | Spring | Replace PoB for planning | Tree, gems, items, config | M7–M10 |

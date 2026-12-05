@@ -415,6 +415,10 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .planhead { display: flex; align-items: flex-end; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s1); }
 .planhead-progress { margin-left: auto; color: var(--dim); font-size: var(--fs-s); }
 .planhead-progress strong { color: var(--ink); }
+.goal-toggle { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: var(--s2) 0 var(--s3); }
+.goal-toggle .segmented button { min-height: 36px; }
+.rank-stages { margin-bottom: var(--s3); }
+.plan-diff { margin-top: var(--s7); }
 
 .step {
   border: var(--stroke) dashed var(--line-strong);
@@ -1226,3 +1230,12 @@ a.example-tag:hover { border-color: var(--ink-2); }
 .ai-notes { list-style: disc; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: var(--ink-2); font-size: var(--fs-s); max-width: 68ch; }
 .ai-notes li::marker { color: var(--line-strong); }
 .ai-notes a { text-underline-offset: 3px; }
+
+/* Touch: every control a finger can hit is at least 44px tall. Mouse layouts are unchanged. */
+@media (pointer: coarse) {
+  .btn, .btn-small { min-height: 44px; }
+  .btn-small { padding-block: 10px; }
+  .segmented button { min-height: 40px; }
+  summary { padding-block: 11px; }
+  .tree-plan a, .openbox-actions > a { display: inline-block; padding-block: 11px; }
+}
