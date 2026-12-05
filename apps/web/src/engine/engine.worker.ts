@@ -38,11 +38,18 @@ function loadResult(start: number): LoadResult {
     // Gear and gems are extras: a build whose items PoB can't list still loads with its stats.
     console.warn("POETool: couldn't read gear and gems", err);
   }
+  let newer: LoadResult["newer"];
+  try {
+    newer = JSON.parse(e.call("missing"));
+  } catch (err) {
+    console.warn("POETool: couldn't check for content newer than PoB", err);
+  }
   return {
     ms: performance.now() - start,
     summary: JSON.parse(e.call("summary")),
     nodes: JSON.parse(e.call("allocated_nodes")),
     details,
+    newer,
   };
 }
 

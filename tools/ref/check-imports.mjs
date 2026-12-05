@@ -76,3 +76,35 @@ for (const text of [...plain(tooltip({ kind: "node", id: notable }).lines), ...i
 assert.throws(() => tooltip({ kind: "item", slot: "No Such Slot" }), /Nothing is equipped/);
 assert.deepEqual(JSON.parse(engine.call("summary")), original);
 console.log("PoB's tooltips build for a passive, an item and a gem without changing the build.");
+
+// Content newer than this PoB version: PoB drops an item with an unknown base, keeps an unknown gem
+// without data and skips an unknown passive, without an error. missing() lists them, and lists
+// nothing for a build PoB knows completely.
+assert.deepEqual(JSON.parse(engine.call("missing")), { gems: [], items: [], passives: 0 });
+const lines = xml.replace(/(<Spec\b[^>]*\bnodes=")/, "$1999991,").split("\n");
+// A gem: an id and name PoB has never seen.
+const gemName = skill.supports[0] ?? skill.skill;
+const gemLine = lines.findIndex((l) => l.includes("<Gem ") && l.includes(`nameSpec="${gemName}"`));
+assert(gemLine >= 0, `The fixture needs the gem ${gemName}.`);
+lines[gemLine] = lines[gemLine]
+  .replace(/gemId="[^"]*"/, 'gemId="Metadata/Items/Gems/SkillGemFromTheFuture"')
+  .replace(/variantId="[^"]*"/, 'variantId="FromTheFuture"')
+  .replace(/skillId="[^"]*"/, 'skillId="FromTheFuturePlayer"')
+  .replace(`nameSpec="${gemName}"`, 'nameSpec="From the Future"');
+// An equipped rare on a base PoB has never seen (item text: Rarity, name, base).
+const rare = details.gear.find((g) => g.rarity === "RARE" && !g.slot.startsWith("Weapon"));
+assert(rare, "The fixture needs an equipped rare.");
+const slotLine = lines.find((l) => l.includes("<Slot ") && l.includes(`name="${rare.slot}"`));
+const itemId = slotLine?.match(/itemId="(\d+)"/)?.[1];
+const itemLine = lines.findIndex((l) => l.trim() === `<Item id="${itemId}">`);
+assert(itemLine >= 0 && /Rarity: RARE/.test(lines[itemLine + 1]), `The fixture's ${rare.slot} should be a rare.`);
+lines[itemLine + 3] = "Band of Tomorrow";
+const newer = lines.join("\n");
+engine.call("load_code", code(newer));
+const missing = JSON.parse(engine.call("missing"));
+assert.deepEqual(missing.items, [{ slot: rare.slot, name: "Band of Tomorrow" }]);
+assert.deepEqual(missing.gems, ["From the Future"]);
+assert.equal(missing.passives, 1);
+engine.call("load_code", code(xml));
+assert.deepEqual(JSON.parse(engine.call("missing")), { gems: [], items: [], passives: 0 });
+console.log("Items, gems and passives newer than this PoB version are reported, and a known build reports none.");

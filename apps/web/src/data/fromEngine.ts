@@ -1,5 +1,5 @@
 // Turns the engine's build summary into the view model, and derives problems from it.
-import type { LoadResult } from "../engine/protocol.ts";
+import type { LoadResult, NewerContent } from "../engine/protocol.ts";
 import { resistanceGap } from "./stats.ts";
 import type { BuildView, GearItem, Problem, Rarity, ResistanceGaps, SkillGroup, Stats } from "./types.ts";
 
@@ -69,6 +69,10 @@ export function resistanceGapsFromEngine(s: Record<string, number | undefined>):
   };
 }
 
+export function hasNewer(newer: NewerContent | undefined): newer is NewerContent {
+  return !!newer && (newer.items.length > 0 || newer.gems.length > 0 || newer.passives > 0);
+}
+
 export function buildFromEngine(result: LoadResult, code: string, role: "character" | "target"): BuildView {
   const { summary } = result;
   const s = summary.stats;
@@ -94,6 +98,7 @@ export function buildFromEngine(result: LoadResult, code: string, role: "charact
     gear: result.details ? gearFrom(result.details) : undefined,
     skills: result.details ? skillsFrom(result.details) : undefined,
     code,
+    newer: hasNewer(result.newer) ? result.newer : undefined,
   };
 }
 

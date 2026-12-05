@@ -3,6 +3,7 @@ import { POE_NINJA_URL } from "../app/links.ts";
 import { href, navigate } from "../app/router.ts";
 import { ResistanceBudget } from "../components/Compare.tsx";
 import { ImportBox } from "../components/ImportBox.tsx";
+import { NewerContentNote } from "../components/NewerContent.tsx";
 import { summarizeDiff } from "../data/diff.ts";
 import { MAIN_STATS, formatStat, label } from "../data/stats.ts";
 import type { StatKey, Stats } from "../data/types.ts";
@@ -109,6 +110,7 @@ export function TargetPage() {
           {t.mainSkill ? ` using ${t.mainSkill}` : ""}.
         </p>
       </div>
+      <NewerContentNote build={t} whose="This build" />
 
       <div className="targetpage">
         <section className="plate" aria-labelledby="mirror-title">

@@ -2,6 +2,7 @@ import { Copy, Info } from "lucide-react";
 import { useState } from "react";
 import { href } from "../app/router.ts";
 import { buildLine, useJourney } from "../state/journey.tsx";
+import { NewerContentTag } from "./NewerContent.tsx";
 
 function Arrow() {
   return (
@@ -70,6 +71,7 @@ export function JourneyHeader() {
           Example data
         </span>
       )}
+      <NewerContentTag />
       <span className="spacer" />
       <PlainExactToggle />
       {code && (

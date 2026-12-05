@@ -152,8 +152,13 @@ function poetool.new_build()
 	return "ok"
 end
 
+-- The loaded build's XML, kept for poetool.missing().
+local loadedXml
+
 function poetool.load_xml(xml)
+	loadedXml = nil
 	loadBuildFromXML(xml, "POETool")
+	loadedXml = xml
 	return "ok"
 end
 
@@ -651,6 +656,104 @@ function poetool.tooltip(json)
 	elseif request.kind == "item" then result = itemTooltip(request.slot)
 	elseif request.kind == "gem" then result = gemTooltipFor(request.group, request.name)
 	else error("Unknown tooltip kind: " .. tostring(request.kind)) end
+	return toJson(result)
+end
+
+-- Content newer than this PoB version ----------------------------------------------------------
+-- PoB leaves out what it doesn't know without a word: an item whose base it doesn't know is
+-- dropped and its slot emptied, a gem keeps its name but has no data, an unknown passive is
+-- skipped. The build still opens, so the numbers silently leave them out. missing() compares the
+-- loaded XML with what PoB kept and lists what counts toward the numbers: equipped items in the
+-- active item set (weapon swap excepted) and jewels on the active tree, gems, and passives.
+
+local function xmlChildren(node, elem)
+	local list = { }
+	for _, child in ipairs(node or { }) do
+		if type(child) == "table" and child.elem == elem then list[#list + 1] = child end
+	end
+	return list
+end
+
+-- The name a player knows an item by, from PoB's item text: a unique's name, a rare's base
+-- (its name is random), otherwise the first line.
+local function itemLabel(text)
+	local lines = { }
+	for line in tostring(text or ""):gmatch("[^\r\n]+") do
+		line = trim(line)
+		if line ~= "" then lines[#lines + 1] = line end
+	end
+	local i, rarity = 1, nil
+	while lines[i] and (lines[i]:match("^Item Class:") or lines[i]:match("^Rarity:")) do
+		rarity = lines[i]:match("^Rarity:%s*(%a+)") or rarity
+		i = i + 1
+	end
+	rarity = rarity and rarity:upper()
+	if rarity == "RARE" then return lines[i + 1] or lines[i] or "?" end
+	return lines[i] or "?"
+end
+
+function poetool.missing()
+	local result = { items = { }, gems = { }, passives = 0 }
+	local document = loadedXml and common.xml.ParseXML(loadedXml)
+	local root = document and document[1]
+	if type(root) ~= "table" then return toJson(result) end
+	local items = build.itemsTab.items
+
+	local itemText = { }
+	local itemsNode = xmlChildren(root, "Items")[1]
+	for _, node in ipairs(xmlChildren(itemsNode, "Item")) do
+		for _, child in ipairs(node) do
+			if type(child) == "string" then itemText[tonumber(node.attrib.id)] = child break end
+		end
+	end
+	local function check(slotName, itemId)
+		itemId = tonumber(itemId)
+		if itemId and itemId ~= 0 and not items[itemId] and not slotName:find("Swap") then
+			result.items[#result.items + 1] = { slot = slotName, name = itemLabel(itemText[itemId]) }
+		end
+	end
+	if itemsNode then
+		local active = itemsNode.attrib.activeItemSet
+		local sets = xmlChildren(itemsNode, "ItemSet")
+		for _, set in ipairs(sets) do
+			if set.attrib.id == active or (not active and set == sets[1]) then
+				for _, slot in ipairs(xmlChildren(set, "Slot")) do check(slot.attrib.name or "", slot.attrib.itemId) end
+			end
+		end
+		-- Builds saved before item sets list their slots directly.
+		if #sets == 0 then
+			for _, slot in ipairs(xmlChildren(itemsNode, "Slot")) do check(slot.attrib.name or "", slot.attrib.itemId) end
+		end
+	end
+
+	local treeNode = xmlChildren(root, "Tree")[1]
+	local specs = xmlChildren(treeNode, "Spec")
+	local spec = treeNode and specs[tonumber(treeNode.attrib.activeSpec) or 1] or specs[1]
+	if spec then
+		for id in tostring(spec.attrib.nodes or ""):gmatch("%d+") do
+			if not build.spec.nodes[tonumber(id)] then result.passives = result.passives + 1 end
+		end
+		for _, sockets in ipairs(xmlChildren(spec, "Sockets")) do
+			for _, socket in ipairs(xmlChildren(sockets, "Socket")) do check("Jewel socket", socket.attrib.itemId) end
+		end
+	end
+
+	-- Only gems PoB doesn't recognise. An ambiguous name (in hand-written builds without gem ids)
+	-- isn't newer content, so it's not listed.
+	local seen = { }
+	for _, group in ipairs(build.skillsTab.socketGroupList or { }) do
+		-- Item- and passive-granted groups (group.source) come from PoB's own data.
+		if not group.source then
+			for _, gem in ipairs(group.gemList or { }) do
+				local name = trim(gem.nameSpec)
+				local unknown = not gem.gemData and tostring(gem.errMsg or ""):find("^Unrecognised")
+				if unknown and name ~= "" and not seen[name] then
+					seen[name] = true
+					result.gems[#result.gems + 1] = name
+				end
+			end
+		end
+	end
 	return toJson(result)
 end
 

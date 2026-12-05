@@ -460,8 +460,8 @@ These are planning ranges, not promises. Major PoE 2 patches will cost a few day
 2. ~~The owner saves the Cloudflare API token as the `CLOUDFLARE_API_TOKEN` repository secret.~~ Done 5 Dec.
    https://poe2.ritzcar.dev is live, and PR previews work.
 3. Check the live site with a real character, and AI advice with a real free OpenRouter key (the owner's account).
-4. "Get your PoB code" guide on the start page, replacing the disabled account sign-in, plus easy updates
-   from the live character (re-import in PoB, paste anywhere). In progress (branch `get-your-code`).
+4. ~~"Get your PoB code" guide on the start page, replacing the disabled account sign-in, plus easy updates
+   from the live character (re-import in PoB, paste anywhere).~~ Done (#4: poe.ninja's Copy PoB code, build profiles).
 5. ~~Passive tree node icons from PoB2's own tree art~~ (done: `pnpm catalog:art`). ~~PoB-style hover
    details for passives, items and gems~~ (done: host.lua `tooltip`, D19).
 6. Add the Discord link, then post the release in the guild ([docs/guild-release.md](docs/guild-release.md)).
@@ -470,8 +470,9 @@ These are planning ranges, not promises. Major PoE 2 patches will cost a few day
 
 1. Update to PoB2's 1.0 release as soon as it ships, and re-check the problem rules.
 2. Triage guild feedback; wrong numbers first.
-3. Add a scheduled workflow that opens a PR when PoB2 publishes a release. Worth doing before
-   11 December. A PR opened by a workflow's own token doesn't start other workflows, so it should
-   run the parity check itself. It also needs the repository setting "Allow GitHub Actions to
-   create and approve pull requests", which is off; ask the owner before turning it on.
-4. Clear message when a build won't open because it uses 1.0 content that PoB2 doesn't know yet.
+3. ~~A scheduled check for new PoB2 releases.~~ Done: **Check for a PoB2 release** runs daily and reports
+   a newer tag in its summary ([docs/guild-release.md](docs/guild-release.md#updating-to-a-new-pob2-release)).
+   Opening the update PR itself would need the repository setting "Allow GitHub Actions to create
+   and approve pull requests", which is off; ask the owner before turning it on.
+4. ~~Clear message when a build uses 1.0 content that PoB2 doesn't know yet.~~ Done (D22): a newer
+   tree is refused with its reason; newer items, gems and passives get a note naming them.

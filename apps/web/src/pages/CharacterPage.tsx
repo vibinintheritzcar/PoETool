@@ -2,6 +2,7 @@ import { AlertTriangle, ChevronDown, CircleAlert } from "lucide-react";
 import { useState } from "react";
 import { href } from "../app/router.ts";
 import { ResistanceBudget, SpiritBudget } from "../components/Compare.tsx";
+import { NewerContentNote } from "../components/NewerContent.tsx";
 import { STATS, formatStat, label, resistanceGap } from "../data/stats.ts";
 import type { BuildView, StatKey, Stats } from "../data/types.ts";
 import { buildLine, useJourney } from "../state/journey.tsx";
@@ -65,6 +66,7 @@ export function CharacterPage() {
         <a className="btn btn-small" href={href("profiles")}>Paste or switch build</a>
       </div>
       <p className="verdict">{j.verdict}</p>
+      <NewerContentNote build={c} whose="Your character" />
 
       <div className="charpage">
         <div>
