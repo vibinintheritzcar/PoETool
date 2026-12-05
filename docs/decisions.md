@@ -148,3 +148,12 @@ reasoning, gap analysis and sources.
   - The site's Content-Security-Policy allows connections only to the site itself and
     openrouter.ai. New outside services must be added there on purpose.
   - Keys never go into exports, feedback reports, logs or shared builds.
+
+### D17 · OpenCode Go as a second AI provider
+
+- **Decision:** Offer OpenCode Go alongside OpenRouter at the owner's request. Each provider has its
+  own key and selected model. Keep keys in tab memory and send them only to their own provider over HTTPS.
+- **Model choices:** Free chat models come from OpenRouter. Go calls use the player's own plan,
+  including any Extra Usage they enable. Show models with lower-cost choices first.
+- **Supersedes:** D16's OpenRouter-only origin rule and remembered keys, and D8's single AI provider.
+  Keep both approved origins in `connect-src`. Persist only the user's provider and model preferences.

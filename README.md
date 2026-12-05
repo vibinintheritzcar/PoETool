@@ -24,17 +24,21 @@ builds you paste are kept in that browser only (unless you ask for AI advice, be
 
 ### AI advice
 
-AI advice runs on [OpenRouter](https://openrouter.ai) with your own account. Set it up under
-**AI advice** in the app:
+Choose [OpenRouter](https://openrouter.ai) or [OpenCode Go](https://opencode.ai/console/go) under
+**AI advice** and use your own account.
 
 - **Free models:** a free OpenRouter account is enough, no credit needed. OpenRouter allows
   20 free questions a minute and 50 a day (1,000 a day once you've bought $10 of credit).
   Answers are simpler, and some free models need permission in your OpenRouter privacy settings.
-- **Paid models:** better answers for a few cents a question, from credit you add on OpenRouter.
+- **Low-cost models:** look just below the free models. DeepSeek and Muse Spark 1.3 Contributor
+  appear near the top when your provider offers them.
+- **OpenCode Go:** paste a Console API key with access to request models. Calls use your Go plan.
+  OpenRouter is the free option in POETool.
 
-"Connect with OpenRouter" makes a key just for POETool with a spending cap. The key stays in
-your browser and goes only to openrouter.ai. What's sent: your character's level, class,
-numbers, skills, gear mods and passives (and your target's), plus your question.
+"Connect with OpenRouter" makes a key just for POETool with a spending cap. Keys stay in
+tab memory until you reload or close the page, and go only to their own provider over HTTPS.
+When you ask, the selected provider receives your
+question and a summary of your character and target. Contributor models can use that data for training.
 
 Want to look around first? Open the example: https://poe2.ritzcar.dev/#/plan?example=1
 

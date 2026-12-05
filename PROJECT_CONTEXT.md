@@ -34,7 +34,7 @@ desktop PoB exactly.
   the build.
 - **App:** React 19, Vite and TypeScript, with a hash router, and PixiJS for the passive tree. One
   journey: character → target → plan. There are also tree, gear, skills, AI advice and feedback pages.
-- **AI advice:** the player brings an OpenRouter key; free models are the default. One request
+- **AI advice:** the player brings an OpenRouter or OpenCode Go key. OpenRouter's free models are the default. One request
   per question. The model chooses only from options PoB lists, and each suggestion is measured
   with `whatif` before it becomes a plan step.
 - **Hosting:** Cloudflare Workers static assets. A pull request gets a parity check, a build and
@@ -64,8 +64,8 @@ desktop PoB exactly.
   - poe.ninja's economy API;
   - links to the trade site.
 - **No** trade automation, scraping or writing to game folders.
-- **Keys stay in the player's browser** and go only to openrouter.ai. A new outside service
-  must be added to the Content-Security-Policy in `apps/web/public/_headers`.
+- **Keys stay in the player's browser** and go only to their own provider, OpenRouter or OpenCode Go.
+  The Content-Security-Policy in `apps/web/public/_headers` lists both origins.
 - **Never use "Path of Exile" or "Path of Building" as our name or branding.**
 
 ## Where to look

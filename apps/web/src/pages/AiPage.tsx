@@ -2,37 +2,41 @@
 import { KeyRound, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
+  AI_PROVIDERS,
   FREE_KEY_LIMIT,
   FREE_ROUTER,
   RECOMMENDED_FREE,
-  RECOMMENDED_PAID,
   costPerQuestion,
   finishConnect,
   forgetKey,
   keyInfo,
   listModels,
+  questionCost,
   saveKey,
-  setFree,
   setModel,
-  setRemember,
+  setProvider,
   startConnect,
   useAi,
   type KeyInfo,
   type ModelInfo,
+  type AiProvider,
 } from "../ai/openrouter.ts";
-import { href, navigate } from "../app/router.ts";
+import { href } from "../app/router.ts";
 import { useJourney } from "../state/journey.tsx";
 
 const LIMITS = [2, 5, 10, 20];
 const usd = (v: number) => `$${v.toFixed(2)}`;
-/** Free models already say "(free)" in their names; paid ones get their price per question. */
-const optionLabel = (m: ModelInfo) => (m.free ? m.name : `${m.name}, ${costPerQuestion(m)}`);
+const preferredBudgetModel = (model: ModelInfo) => {
+  const label = `${model.id} ${model.name}`.toLowerCase();
+  return label.includes("deepseek") || ["muse", "spark", "1.3", "contributor"].every((part) => label.includes(part));
+};
 
 export function AiPage({ code, state }: { code: string | null; state: string | null }) {
   const j = useJourney();
   const ai = useAi();
+  const isGo = ai.provider === "opencode-go";
+  const providerName = AI_PROVIDERS[ai.provider];
   const [limit, setLimit] = useState(5);
-  const [remember, setRememberChoice] = useState(true);
   const [pasted, setPasted] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +54,7 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
       .finally(() => {
         if (!live) return;
         setBusy(false);
-        navigate("ai");
+        window.location.replace(href("ai"));
       });
     return () => {
       live = false;
@@ -58,7 +62,7 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
   }, [code, state]);
 
   useEffect(() => {
-    if (!ai.key) {
+    if (!ai.key || isGo) {
       setInfo(null);
       return;
     }
@@ -75,27 +79,48 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
     return () => {
       live = false;
     };
-  }, [ai.key]);
+  }, [ai.key, isGo]);
 
   useEffect(() => {
-    listModels().then(setModels, () => setModelsError(true));
-  }, []);
+    let live = true;
+    setModels(null);
+    setModelsError(false);
+    listModels(ai.provider, isGo ? ai.key : null).then(
+      (models) => live && setModels(models),
+      () => live && setModelsError(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [ai.provider, ai.key, isGo]);
 
-  const picks = ai.free ? RECOMMENDED_FREE : RECOMMENDED_PAID;
-  const { recommended, others, current } = useMemo(() => {
+  const { free, budget, paid, current } = useMemo(() => {
     const all = models ?? [];
-    // Free mode lists only free models (plus OpenRouter's free router); paid mode only paid ones.
-    const pool = ai.free ? [FREE_ROUTER, ...all.filter((m) => m.free)] : all.filter((m) => !m.free);
-    const rec = picks.map((r) => ({ ...r, model: pool.find((m) => m.id === r.id) })).filter((r) => r.model);
-    const recIds = new Set(rec.map((r) => r.id));
-    return { recommended: rec, others: pool.filter((m) => !recIds.has(m.id)), current: pool.find((m) => m.id === ai.model) };
-  }, [models, ai.model, ai.free, picks]);
+    const freeModels = all.filter((m) => m.free && m.id !== FREE_ROUTER.id);
+    const recommended = RECOMMENDED_FREE.slice(1).flatMap(({ id }) => freeModels.filter((model) => model.id === id));
+    const free = isGo ? [] : [FREE_ROUTER, ...recommended, ...freeModels.filter((model) => !recommended.includes(model))];
+    const byCost = all.filter((m) => !m.free).sort((a, b) => questionCost(a) - questionCost(b));
+    const featured = byCost.filter(preferredBudgetModel);
+    const other = byCost.filter((m) => !preferredBudgetModel(m));
+    const budget = [...featured, ...other.filter((m) => questionCost(m) < 0.01)];
+    const paid = other.filter((m) => questionCost(m) >= 0.01);
+    return { free, budget, paid, current: [...free, ...byCost].find((m) => m.id === ai.model) };
+  }, [models, ai.model, isGo]);
+
+  function chooseProvider(provider: AiProvider) {
+    if (provider === ai.provider) return;
+    setError(null);
+    setPasted("");
+    setModels(null);
+    setModelsError(false);
+    setProvider(provider);
+  }
 
   const connect = async () => {
     setError(null);
     setBusy(true);
     try {
-      await startConnect(ai.free ? FREE_KEY_LIMIT : limit, remember);
+      await startConnect(ai.free ? FREE_KEY_LIMIT : limit);
     } catch (err) {
       setBusy(false);
       setError(err instanceof Error ? err.message : String(err));
@@ -105,16 +130,24 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
   const save = (e: FormEvent) => {
     e.preventDefault();
     const key = pasted.trim();
-    if (!/^sk-or-/.test(key)) {
+    if (!isGo && !/^sk-or-/.test(key)) {
       setError("That doesn't look like an OpenRouter key. They start with sk-or-.");
       return;
     }
-    setError(null);
-    saveKey(key, remember);
-    setPasted("");
+    if (isGo && (!key || /\s/.test(key) || key.startsWith("sk-or-"))) {
+      setError("Paste an API key from the OpenCode Console.");
+      return;
+    }
+    try {
+      saveKey(key);
+      setError(null);
+      setPasted("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
   };
 
-  const why = picks.find((r) => r.id === ai.model)?.why;
+  const why = RECOMMENDED_FREE.find((r) => r.id === ai.model)?.why;
   const canAsk = j.character?.source === "engine";
 
   return (
@@ -122,8 +155,8 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
       <div className="pagehead">
         <h1>AI advice</h1>
         <p className="lede">
-          Ask what to do next and get steps for your upgrade plan. AI suggests the changes, and Path of Building measures each one before it's
-          added. It runs on OpenRouter with your own account: free models cost nothing, and paid ones give better answers for a few cents.
+          Ask what to do next and get steps for your upgrade plan. AI suggests the changes, and Path of Building measures each one before
+          it's added. Use your own OpenRouter or OpenCode Go key.
         </p>
       </div>
 
@@ -143,95 +176,85 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
 
       <section className="plate ai-section" aria-labelledby="ai-model-title">
         <h2 className="section-title" id="ai-model-title">
-          Model
+          Provider and model
         </h2>
-        <div className="segmented ai-mode" role="radiogroup" aria-label="Free or paid models">
-          <button role="radio" aria-checked={ai.free} onClick={() => setFree(true)}>
-            Free models
-          </button>
-          <button role="radio" aria-checked={!ai.free} onClick={() => setFree(false)}>
-            Paid models
-          </button>
+        <div className="segmented ai-mode" aria-label="AI provider" role="group">
+          {(Object.keys(AI_PROVIDERS) as AiProvider[]).map((provider) => (
+            <button key={provider} aria-pressed={ai.provider === provider} disabled={busy} onClick={() => chooseProvider(provider)}>
+              {AI_PROVIDERS[provider]}
+            </button>
+          ))}
         </div>
-        {ai.free ? (
-          <ul className="ai-notes">
-            <li>No credit needed: a free OpenRouter account is enough.</li>
-            <li>OpenRouter allows 20 free questions a minute and 50 a day, or 1,000 a day once you've bought $10 of credit.</li>
-            <li>
-              Free models give simpler answers, and some only work if you allow them in your{" "}
-              <a href="https://openrouter.ai/settings/privacy" target="_blank" rel="noreferrer">
-                OpenRouter privacy settings
-              </a>
-              .
-            </li>
-          </ul>
+        {isGo ? (
+          <p className="ai-credit">Go models use your subscription allowance. Use OpenRouter for free models in POETool.</p>
         ) : (
-          <p className="ai-credit">Better answers, paid from your OpenRouter credit at OpenRouter's prices. You choose the spending limit.</p>
+          <p className="ai-credit">Free models work without credit. Paid models use your OpenRouter balance.</p>
         )}
-        {modelsError ? (
-          <p className="ai-credit">Couldn't load OpenRouter's model list. Using {ai.model}.</p>
-        ) : (
-          <>
-            <label className="sr-only" htmlFor="ai-model">
-              Model
-            </label>
-            <select id="ai-model" className="field field-select ai-model" value={ai.model} onChange={(e) => setModel(e.target.value)} disabled={!models}>
-              {!models && <option value={ai.model}>Loading models…</option>}
-              {models && !current && <option value={ai.model}>{ai.model} (not available now)</option>}
-              {recommended.length > 0 && (
-                <optgroup label="Recommended">
-                  {recommended.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {optionLabel(r.model!)}
+        {modelsError && <p className="ai-credit">Couldn't load {providerName}'s model list.</p>}
+        <label className="sr-only" htmlFor="ai-model">
+          Model
+        </label>
+        <select
+          id="ai-model"
+          className="field field-select ai-model"
+          value={ai.model}
+          disabled={!models && !modelsError}
+          onChange={(event) => {
+            const model = [...free, ...budget, ...paid].find((model) => model.id === event.target.value);
+            if (model) setModel(model);
+          }}
+        >
+          {!current && (
+            <option value={ai.model} disabled>
+              {!models && !modelsError ? "Loading models…" : ai.model ? `${ai.model} (unavailable)` : "Choose a Go model"}
+            </option>
+          )}
+          {(
+            [
+              ["Free models", free],
+              ["Low-cost models", budget],
+              ["Other paid models", paid],
+            ] as const
+          ).map(
+            ([label, group]) =>
+              group.length > 0 && (
+                <optgroup key={label} label={label}>
+                  {group.map((model) => (
+                    <option key={model.id} value={model.id}>
+                      {model.name}
+                      {!model.free && !isGo ? `, ${costPerQuestion(model)}` : ""}
                     </option>
                   ))}
                 </optgroup>
-              )}
-              {others.length > 0 && (
-                <optgroup label={ai.free ? "All free models" : "All paid models"}>
-                  {others.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {optionLabel(m)}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-            {current && <p className="ai-credit">{why ?? `${current.name}: ${costPerQuestion(current)}.`}</p>}
-          </>
-        )}
+              ),
+          )}
+        </select>
+        {current && !isGo && <p className="ai-credit">{why ?? `${current.name}, ${costPerQuestion(current)}.`}</p>}
+        {current?.training && <p className="ai-credit">This model can use the build summary and your question for training.</p>}
       </section>
 
       <section className="plate ai-section" aria-labelledby="ai-key-title">
         <h2 className="section-title" id="ai-key-title">
-          {ai.key ? "Connected to OpenRouter" : "Your OpenRouter key"}
+          Your {providerName} key
         </h2>
 
         {ai.key ? (
           <div className="ai-connected">
             <p className="ai-keyline">
               <KeyRound aria-hidden="true" strokeWidth={1.75} />
-              <span>
-                Key ending in <strong>{ai.key.slice(-4)}</strong>,{" "}
-                {ai.remember ? "remembered on this device." : "kept until you close or reload this page."}
-              </span>
+              <span>Key added for this tab. Reloading or closing it clears the key.</span>
             </p>
-            <p className="ai-credit">
-              {info === null
-                ? "Checking credit…"
-                : info === "error"
-                  ? "Couldn't check this key's credit."
-                  : info.remaining !== null && info.limit !== null
-                  ? `${usd(info.remaining)} left of this key's ${usd(info.limit)} limit.`
-                  : `${usd(info.usage)} used so far. This key has no spending limit; you can set one on OpenRouter.`}
-            </p>
-            <label className="checkrow">
-              <input type="checkbox" checked={ai.remember} onChange={(e) => setRemember(e.target.checked)} />
-              <span>
-                Remember the key on this device
-                <small>Anyone who uses this browser profile could ask with it.</small>
-              </span>
-            </label>
+            {!isGo && (
+              <p className="ai-credit">
+                {info === null
+                  ? "Checking credit…"
+                  : info === "error"
+                    ? "Couldn't check this key's credit."
+                    : info.remaining !== null && info.limit !== null
+                      ? `${usd(info.remaining)} left of this key's ${usd(info.limit)} limit.`
+                      : `${usd(info.usage)} used so far. This key has no spending limit; you can set one on OpenRouter.`}
+              </p>
+            )}
             <div className="ai-actions">
               <button
                 type="button"
@@ -243,63 +266,75 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
               >
                 Forget this key
               </button>
-              <a className="btn btn-quiet" href="https://openrouter.ai/settings/keys" target="_blank" rel="noreferrer">
-                Manage keys on OpenRouter
+              <a
+                className="btn btn-quiet"
+                href={isGo ? "https://opencode.ai/console" : "https://openrouter.ai/settings/keys"}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Manage keys on {providerName}
               </a>
             </div>
           </div>
         ) : (
           <div className="ai-connect">
-            <div className="ai-option">
-              <p>
-                <strong>Sign in with OpenRouter</strong>
-                <span>
-                  {ai.free
-                    ? "Sign in to OpenRouter, or create a free account. It makes a key just for POETool, capped at $1, so nothing can be charged even if you add credit later."
-                    : "Sign in to OpenRouter, or create an account and add credit. It makes a key just for POETool, capped at the limit you pick."}
-                </span>
-              </p>
-              <div className="ai-row">
-                {!ai.free && (
-                  <label className="ai-limit">
-                    <span>Spending limit</span>
-                    <select className="field field-select" value={limit} onChange={(e) => setLimit(Number(e.target.value))}>
-                      {LIMITS.map((l) => (
-                        <option key={l} value={l}>
-                          {usd(l)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                <button type="button" className="btn btn-primary" onClick={connect} disabled={busy}>
-                  Connect with OpenRouter
-                </button>
+            {!isGo && (
+              <div className="ai-option">
+                <p>
+                  <strong>Sign in with OpenRouter</strong>
+                  <span>
+                    {ai.free
+                      ? "Sign in to OpenRouter, or create a free account. It makes a key just for POETool with a $1 spending cap."
+                      : "Sign in to OpenRouter, or create an account and add credit. It makes a key just for POETool, capped at the limit you pick."}
+                  </span>
+                </p>
+                <div className="ai-row">
+                  {!ai.free && (
+                    <label className="ai-limit">
+                      <span>Spending limit</span>
+                      <select className="field field-select" value={limit} onChange={(e) => setLimit(Number(e.target.value))}>
+                        {LIMITS.map((l) => (
+                          <option key={l} value={l}>
+                            {usd(l)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <button type="button" className="btn btn-primary" onClick={connect} disabled={busy}>
+                    Connect with OpenRouter
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             <form className="ai-option" onSubmit={save}>
               <p>
-                <strong>Or paste a key</strong>
+                <strong>{isGo ? "Paste an API key" : "Or paste a key"}</strong>
                 <span>
                   Create one at{" "}
-                  <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noreferrer">
-                    openrouter.ai/settings/keys
+                  <a href={isGo ? "https://opencode.ai/console" : "https://openrouter.ai/settings/keys"} target="_blank" rel="noreferrer">
+                    {isGo ? "OpenCode Console" : "openrouter.ai/settings/keys"}
                   </a>
-                  {ai.free ? "; free models work without credit." : " and give it a credit limit."}
+                  {isGo
+                    ? " with restricted permissions and Models set to Request."
+                    : ai.free
+                      ? ". Free models work without credit."
+                      : " and give it a credit limit."}
                 </span>
               </p>
               <div className="ai-row">
                 <label className="sr-only" htmlFor="ai-key">
-                  OpenRouter key
+                  {providerName} key
                 </label>
                 <input
                   id="ai-key"
                   className="field"
                   type="password"
                   autoComplete="off"
+                  autoCapitalize="none"
                   spellCheck={false}
-                  placeholder="sk-or-v1-…"
+                  placeholder={isGo ? "oc_sk_…" : "sk-or-v1-…"}
                   value={pasted}
                   onChange={(e) => setPasted(e.target.value)}
                 />
@@ -309,13 +344,7 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
               </div>
             </form>
 
-            <label className="checkrow">
-              <input type="checkbox" checked={remember} onChange={(e) => setRememberChoice(e.target.checked)} />
-              <span>
-                Remember the key on this device
-                <small>Otherwise you connect again on your next visit. Anyone who uses this browser profile could ask with a remembered key.</small>
-              </span>
-            </label>
+            <p className="ai-credit">Keys are kept in this tab until you reload or close it.</p>
           </div>
         )}
       </section>
@@ -326,11 +355,11 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
         </h2>
         <ul>
           <li>
-            Your character's level, class, numbers, skills, gear mods and passives, the same for your target build if you picked one, and your
-            question.
+            Your character's level, class, numbers, skills, gear mods and passives, the same for your target build if you picked one, and
+            your question.
           </li>
-          <li>Nothing else from this browser. The key goes only to openrouter.ai.</li>
-          <li>OpenRouter passes the request to the company that runs the model; their privacy terms apply.</li>
+          <li>Your key goes only to {providerName}.</li>
+          <li>{providerName} can pass your request to the company running the model, whose privacy terms apply.</li>
           <li>AI can be wrong. Path of Building checks the numbers, not whether a change suits how you play.</li>
         </ul>
       </section>

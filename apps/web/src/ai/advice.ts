@@ -8,7 +8,7 @@ import type { EngineClient } from "../engine/client.ts";
 import type { WhatIfChange, WhatIfResult } from "../engine/protocol.ts";
 import { loadTreeData } from "../tree/treeData.ts";
 import { ADVICE_SCHEMA, SYSTEM_PROMPT, buildBrief } from "./brief.ts";
-import { AiError, chatJson } from "./openrouter.ts";
+import { AiError, chatJson, type AiProvider } from "./openrouter.ts";
 
 interface Suggestion {
   kind: "gem" | "passive" | "gear";
@@ -158,6 +158,7 @@ function stepFrom(s: Suggestion, r: WhatIfResult, index: number, ctxStats: Map<s
 }
 
 export interface AskInput {
+  provider: AiProvider;
   key: string;
   model: string;
   /** The model follows JSON schemas exactly (otherwise JSON mode). */
@@ -184,6 +185,7 @@ export async function askForAdvice(input: AskInput): Promise<AdviceResult> {
 
   input.onStage?.("model");
   const { json: raw, model: answeredBy } = await chatJson({
+    provider: input.provider,
     key: input.key,
     model: input.model,
     structured: input.structured,

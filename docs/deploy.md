@@ -51,10 +51,9 @@ version. A rollback is instant. The next merge to `main` deploys again.
 ## Security headers
 
 [apps/web/public/_headers](../apps/web/public/_headers) sets a Content-Security-Policy. Scripts
-may connect only to this site and `https://openrouter.ai`, so a player's OpenRouter key can't be
-sent anywhere else. Adding a new outside service (prices, for example) means adding its address
-to `connect-src`, or the browser will block it. PixiJS loads `pixi.js/unsafe-eval` (its eval-free
-mode), because the policy doesn't allow eval.
+may connect to this site and the two configured AI providers, `https://openrouter.ai` and
+`https://opencode.ai`. POETool sends each key only to its own provider. PixiJS loads
+`pixi.js/unsafe-eval` for its eval-free mode.
 
 ## Local preview of the production build
 

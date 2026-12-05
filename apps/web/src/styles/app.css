@@ -274,7 +274,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   white-space: nowrap;
 }
 
-.segmented button[aria-checked="true"] { background: var(--plate-3); color: var(--ink); }
+.segmented button[aria-checked="true"], .segmented button[aria-pressed="true"] { background: var(--plate-3); color: var(--ink); }
 .segmented-label { color: var(--dim); font-size: var(--fs-xs); white-space: nowrap; }
 
 .field {
