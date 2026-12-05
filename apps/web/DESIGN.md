@@ -277,6 +277,9 @@ Fix list (high severity: coral border and wash), expandable stat rows with break
 ### Passive tree (PixiJS)
 Line art on ground: links 0x2c3a47, node rings 0x5a6c7e, notables 0x93a3b2, allocated path ink, planned path magenta (ring nodes filled ground), search hits cold blue. Colours mirror the tokens; keep them in sync by hand.
 
+### AI advice
+The "Ask for advice" plate sits at the top of a real character's plan: a leading Sparkles icon on the title (the kind-icon pattern, no eyebrow), the question in a standard field, common questions as small toggle buttons (pressed: plate-2, ink-2 border), a primary "Ask", and the model with its price at the right in dim text. While asking, a dashed stage list (the loading-row pattern) shows each stage with a check, the spinner or a dim circle. After an answer the form folds away: the answer at body size, a line saying how many changes PoB measured, an expandable "left out" list with PoB's reason, and "Ask another question" / "Clear this advice". AI steps reuse the step plate unchanged plus a 1px "AI" tag after the title, a dim gauge-led line saying what PoB measured, and a quiet "Remove from plan". No new colour: magenta stays on "do this next". The AI advice page (rail: Explore > AI advice) is three plates on one 760px column: Model (Free / Paid segmented switch, notes, model select with price per question), the OpenRouter key (connect with a capped key, or paste one; remember-on-device checkbox), and a "What gets sent" list.
+
 ### Motion
 One draw-in: the preview gain segment and fill animate width with exponential ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`, 420–520ms). Hover colour changes 120ms, chevron rotation 160ms, the loading spinner. Nothing else animates on its own; reduced motion zeroes all durations.
 

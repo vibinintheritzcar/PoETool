@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useRoute, navigate, type RoutePath } from "./app/router.ts";
 import { JourneyHeader } from "./components/JourneyHeader.tsx";
 import { Rail } from "./components/Rail.tsx";
+import { AiPage } from "./pages/AiPage.tsx";
 import { CharacterPage } from "./pages/CharacterPage.tsx";
 import { FeedbackPage } from "./pages/FeedbackPage.tsx";
 import { GearPage } from "./pages/GearPage.tsx";
@@ -22,6 +23,7 @@ const TITLES: Record<RoutePath, string> = {
   tree: "Passive tree",
   gear: "Gear",
   skills: "Skills",
+  ai: "AI advice",
   feedback: "Send feedback",
   lab: "Engine lab",
 };
@@ -55,7 +57,7 @@ function Shell() {
     <div className="shell">
       <Rail current={current} />
       <div className="main">
-        {current === "start" || current === "lab" || current === "feedback" ? <div /> : <JourneyHeader />}
+        {current === "start" || current === "lab" || current === "feedback" || current === "ai" ? <div /> : <JourneyHeader />}
         <main id="content" className="content">
           {current === "start" && <StartPage />}
           {current === "character" && <CharacterPage />}
@@ -64,6 +66,7 @@ function Shell() {
           {current === "tree" && <TreePage focus={focus} />}
           {current === "gear" && <GearPage />}
           {current === "skills" && <SkillsPage />}
+          {current === "ai" && <AiPage code={query.get("code")} state={query.get("state")} />}
           {current === "feedback" && <FeedbackPage from={query.get("from")} />}
           {current === "lab" && <LabPage />}
         </main>

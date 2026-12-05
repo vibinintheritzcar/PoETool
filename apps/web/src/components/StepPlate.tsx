@@ -1,4 +1,4 @@
-import { Check, Circle, CircleDot, Diamond, Eye, Gem, Info, Network, RotateCcw, Search, Shirt, Sparkles } from "lucide-react";
+import { Check, Circle, CircleDot, Diamond, Eye, Gauge, Gem, Info, Network, RotateCcw, Search, Shirt, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import { href } from "../app/router.ts";
 import { STATS, describeChange, formatStat, label } from "../data/stats.ts";
@@ -61,9 +61,11 @@ interface StepPlateProps {
   /** Stats before this step, to describe its changes. */
   before: Stats;
   exact: boolean;
+  /** AI steps can be taken out of the plan. */
+  onRemove?(): void;
 }
 
-export function StepPlate({ step, index, state, open, onToggle, previewing, onPreview, onDone, before, exact }: StepPlateProps) {
+export function StepPlate({ step, index, state, open, onToggle, previewing, onPreview, onDone, before, exact, onRemove }: StepPlateProps) {
   const [note, setNote] = useState(false);
   const Kind = KIND[step.kind];
   const bodyId = `step-${step.id}-body`;
@@ -89,6 +91,11 @@ export function StepPlate({ step, index, state, open, onToggle, previewing, onPr
             {step.title}
             {state === "done" && <span className="sr-only">, done</span>}
             {state === "next" && <span className="sr-only">, do this next</span>}
+            {step.source === "ai" && (
+              <span className="tag ai-tag" title="Suggested by AI, measured by Path of Building">
+                AI
+              </span>
+            )}
           </span>
           {!open && state !== "done" && <span className="step-short">{firstSentence(step.why)}</span>}
         </span>
@@ -99,6 +106,12 @@ export function StepPlate({ step, index, state, open, onToggle, previewing, onPr
         <div className="step-body" id={bodyId}>
           <div>
             <p className="step-why">{step.why}</p>
+            {step.checkNote && (
+              <p className="step-check">
+                <Gauge aria-hidden="true" strokeWidth={1.75} />
+                <span>{step.checkNote}</span>
+              </p>
+            )}
             <div className="chips" aria-label="What changes">
               {changes.map(({ k, b, a, big }) => (
                 <span key={k} className={`chip ${big ? "is-new" : ""}`}>
@@ -144,6 +157,12 @@ export function StepPlate({ step, index, state, open, onToggle, previewing, onPr
               {state === "done" ? <RotateCcw aria-hidden="true" /> : <Check aria-hidden="true" />}
               {state === "done" ? "Mark as not done" : "Mark as done"}
             </button>
+            {onRemove && (
+              <button className="btn btn-quiet" onClick={onRemove}>
+                <X aria-hidden="true" />
+                Remove from plan
+              </button>
+            )}
           </div>
           {note && (
             <p className="inline-note" role="status">

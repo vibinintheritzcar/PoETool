@@ -1,6 +1,7 @@
 // Journey state: your character, the target build, plan progress and display preferences.
 // Saved in the browser only.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { AdviceResult } from "../ai/advice.ts";
 import { EngineClient } from "../engine/client.ts";
 import type { BootInfo } from "../engine/protocol.ts";
 import { EXAMPLE_CHARACTER, EXAMPLE_DIFF, EXAMPLE_PROBLEMS, EXAMPLE_STEPS, EXAMPLE_TARGET, EXAMPLE_VERDICT } from "../data/example.ts";
@@ -21,6 +22,17 @@ interface Persisted {
 }
 
 const STORAGE_KEY = "poetool.journey.v1";
+/** The last AI advice, kept apart from the journey so a bad entry never blocks loading builds. */
+const ADVICE_KEY = "poetool.advice.v1";
+
+function readAdvice(): AdviceResult | null {
+  try {
+    const raw = localStorage.getItem(ADVICE_KEY);
+    return raw ? (JSON.parse(raw) as AdviceResult) : null;
+  } catch {
+    return null;
+  }
+}
 
 function readPersisted(): Persisted {
   try {
@@ -58,6 +70,8 @@ interface JourneyValue {
   diff: BuildDiff | null;
   /** Part-by-part differences between two real builds (or a real build and the example). */
   realDiff: RealDiff | null;
+  /** The last AI advice for this character; its steps are the plan for a real character. */
+  advice: AdviceResult | null;
   /** Your stats with completed steps applied. */
   current: Stats;
   /** Current stats plus the previewed step. */
@@ -72,6 +86,9 @@ interface JourneyValue {
   toggleDone(id: string): void;
   setPreview(id: string | null): void;
   setExact(exact: boolean): void;
+  setAdvice(advice: AdviceResult | null): void;
+  /** Takes one AI step out of the plan. */
+  removeStep(id: string): void;
 }
 
 const JourneyContext = createContext<JourneyValue | null>(null);
@@ -89,6 +106,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [exact, setExact] = useState(initial.exact);
   const [bootInfo, setBootInfo] = useState<BootInfo | null>(null);
+  const [advice, setAdviceState] = useState<AdviceResult | null>(readAdvice);
   const clientRef = useRef<EngineClient | null>(null);
   const bootRef = useRef<Promise<EngineClient> | null>(null);
 
@@ -96,6 +114,22 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     const data: Persisted = { character: saved.character, target: saved.target, done, exact };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }, [saved, done, exact]);
+
+  useEffect(() => {
+    if (advice) localStorage.setItem(ADVICE_KEY, JSON.stringify(advice));
+    else localStorage.removeItem(ADVICE_KEY);
+  }, [advice]);
+
+  const setAdvice = useCallback((next: AdviceResult | null) => {
+    setPreview(null);
+    setAdviceState(next);
+  }, []);
+
+  const removeStep = useCallback((id: string) => {
+    setPreview(null);
+    setAdviceState((a) => (a ? { ...a, steps: a.steps.filter((s) => s.id !== id) } : a));
+    setDone((d) => d.filter((x) => x !== id));
+  }, []);
 
   const getEngine = useCallback(() => {
     if (!bootRef.current) {
@@ -185,7 +219,9 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     // The example plan belongs to the example pair; a real target gets real differences instead.
     const planAvailable = isExample && target?.source !== "engine";
     const realDiff = character && target && !planAvailable ? diffBuilds(character, target) : null;
-    const steps = planAvailable ? EXAMPLE_STEPS : [];
+    // Advice belongs to the character it was asked for; another character's advice stays hidden.
+    const ownAdvice = character && advice?.characterId === character.id ? advice : null;
+    const steps = planAvailable ? EXAMPLE_STEPS : (ownAdvice?.steps ?? []);
     const doneSteps = steps.filter((s) => done.includes(s.id));
     const current = character ? addStats(character.stats, ...doneSteps.map((s) => s.effects)) : {};
     const previewStep = steps.find((s) => s.id === preview && !done.includes(s.id));
@@ -207,6 +243,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       verdict,
       diff: isExample && target?.source === "example" ? EXAMPLE_DIFF : null,
       realDiff,
+      advice: ownAdvice,
       current,
       previewed,
       isExample,
@@ -218,8 +255,10 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       toggleDone,
       setPreview,
       setExact,
+      setAdvice,
+      removeStep,
     };
-  }, [builds, loading, engine, done, preview, exact, bootInfo, getEngine, loadExample, importCode, clear, toggleDone]);
+  }, [builds, loading, engine, done, preview, exact, bootInfo, advice, getEngine, loadExample, importCode, clear, toggleDone, setAdvice, removeStep]);
 
   return <JourneyContext.Provider value={value}>{children}</JourneyContext.Provider>;
 }
