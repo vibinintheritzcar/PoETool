@@ -2,6 +2,7 @@
 // icon in its frame, dimmed until allocated, with links following PoB's orbit arcs. Allocated links
 // are ink; passives your plan suggests get PoB's "can allocate" frame and a highlighter ring.
 // Without the art (tools/pipeline/extract-tree-art.py hasn't run) it falls back to line art.
+import { Minus, Plus, Scan } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Application, Container, Graphics, Sprite, type Texture } from "pixi.js";
 // Pixi builds shader uploads with new Function() unless this is loaded; the site's
@@ -85,6 +86,43 @@ const cellKey = (x: number, y: number) => `${Math.floor(x / CELL)},${Math.floor(
 /** How far a passive reaches: PoB's frame size when known, else the line-art radius. */
 const reachOf = (n: TreeNode) => n.r ?? RADIUS[n.k] * 1.3;
 
+/** Frames the view on some passives, with room around them, no closer than a readable zoom. */
+function frameOn(scene: Pick<Scene, "app" | "world" | "byId">, ids: number[]) {
+  const { app, world, byId } = scene;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const id of ids) {
+    const n = byId.get(id);
+    if (!n) continue;
+    minX = Math.min(minX, n.x);
+    minY = Math.min(minY, n.y);
+    maxX = Math.max(maxX, n.x);
+    maxY = Math.max(maxY, n.y);
+  }
+  if (!Number.isFinite(minX)) return false;
+  const pad = 900;
+  const scale = Math.min(app.screen.width / (maxX - minX + pad * 2), app.screen.height / (maxY - minY + pad * 2), 0.22);
+  world.scale.set(scale);
+  world.position.set(app.screen.width / 2 - ((minX + maxX) / 2) * scale, app.screen.height / 2 - ((minY + maxY) / 2) * scale);
+  return true;
+}
+
+/** Zoom limits: from the whole tree on a phone to one passive filling the view. */
+const MIN_SCALE = 0.008;
+const MAX_SCALE = 3;
+
+/** Scales the tree by `factor`, keeping the point under (cx, cy) on the canvas where it is. */
+function zoomAt(world: Container, cx: number, cy: number, factor: number) {
+  const wx = (cx - world.x) / world.scale.x;
+  const wy = (cy - world.y) / world.scale.y;
+  const scale = Math.min(Math.max(world.scale.x * factor, MIN_SCALE), MAX_SCALE);
+  world.scale.set(scale);
+  world.x = cx - wx * scale;
+  world.y = cy - wy * scale;
+}
+
 /** Draws one link: PoB's arc when the catalogue gives its centre, otherwise a straight line. */
 function addLink(g: Graphics, link: TreeLink, byId: Map<number, TreeNode>) {
   const a = byId.get(link[0]);
@@ -147,6 +185,22 @@ export function TreeView({
   plannedRef.current = new Set(planned ?? []);
   const tipRef = useRef<HTMLDivElement>(null);
   const pob = usePobTooltip(pobTooltips && hover ? { kind: "node", id: hover.node.id } : null);
+
+  // The zoom buttons work about the middle of the view, for one hand on a phone and for the keyboard.
+  const zoomBy = (factor: number) => {
+    if (!scene) return;
+    setHover(null);
+    zoomAt(scene.world, scene.app.screen.width / 2, scene.app.screen.height / 2, factor);
+  };
+  // Back to the character's passives (and the plan's) when there are some; the whole tree otherwise,
+  // which on a phone is too small to read.
+  const ownIds = [...(allocated ?? []), ...(planned ?? [])];
+  const resetLabel = ownIds.length ? "Back to your passives" : "Show the whole tree";
+  const resetView = () => {
+    if (!scene) return;
+    setHover(null);
+    if (!frameOn(scene, ownIds)) scene.fit();
+  };
 
   // Keep the tooltip inside the tree: beside the pointer, flipped left near the right edge.
   useLayoutEffect(() => {
@@ -264,11 +318,19 @@ export function TreeView({
       fit();
 
       const canvas = app.canvas;
-      canvas.setAttribute("aria-label", "Passive tree. Drag to move, scroll to zoom, double-click to fit.");
+      canvas.setAttribute("aria-label", "Passive tree. Drag to move, scroll or pinch to zoom, double-click to fit.");
       canvas.setAttribute("role", "img");
       let drag: { x: number; y: number } | null = null;
       // Where the pointer went down and how far it has moved, to tell a tap from a drag.
       let press: { x: number; y: number; moved: number } | null = null;
+      // Fingers on the canvas. Two of them pinch: the distance between them zooms, their midpoint pans.
+      const pointers = new Map<number, { x: number; y: number }>();
+      let pinch: { dist: number; mid: { x: number; y: number } } | null = null;
+      let lastPointerType = "mouse";
+      const pinchOf = () => {
+        const [a, b] = [...pointers.values()];
+        return a && b ? { dist: Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } } : null;
+      };
       const toWorld = (cx: number, cy: number) => ({ x: (cx - world.x) / world.scale.x, y: (cy - world.y) / world.scale.y });
       const local = (e: PointerEvent | WheelEvent) => {
         const rect = canvas.getBoundingClientRect();
@@ -292,12 +354,37 @@ export function TreeView({
         return best;
       };
       const onDown = (e: PointerEvent) => {
-        drag = local(e);
-        press = { ...drag, moved: 0 };
-        canvas.setPointerCapture(e.pointerId);
+        lastPointerType = e.pointerType;
+        const p = local(e);
+        pointers.set(e.pointerId, p);
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch {
+          // The pointer already ended; its pointerup still arrives.
+        }
+        if (pointers.size >= 2) {
+          // A second finger: pinch instead of pan, and it's no longer a tap.
+          pinch = pinchOf();
+          drag = null;
+          press = null;
+          setHover(null);
+          return;
+        }
+        drag = p;
+        press = { ...p, moved: 0 };
       };
       const onMove = (e: PointerEvent) => {
         const p = local(e);
+        if (pointers.has(e.pointerId)) pointers.set(e.pointerId, p);
+        if (pinch) {
+          const next = pinchOf();
+          if (!next) return;
+          zoomAt(world, pinch.mid.x, pinch.mid.y, next.dist / pinch.dist);
+          world.x += next.mid.x - pinch.mid.x;
+          world.y += next.mid.y - pinch.mid.y;
+          pinch = next;
+          return;
+        }
         if (drag) {
           world.x += p.x - drag.x;
           world.y += p.y - drag.y;
@@ -311,10 +398,18 @@ export function TreeView({
         setHover(n ? { node: n, x: p.x, y: p.y } : null);
       };
       const onUp = (e: PointerEvent) => {
+        const wasPointer = pointers.delete(e.pointerId);
+        if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+        if (pinch) {
+          // One finger left after a pinch: carry on panning from where it is, without a jump.
+          pinch = null;
+          const rest = [...pointers.values()][0];
+          drag = rest ? { ...rest } : null;
+          return;
+        }
         drag = null;
-        canvas.releasePointerCapture(e.pointerId);
         // Touch and pens have no hover: a tap shows a passive's details, and another tap hides them.
-        if (e.pointerType !== "mouse" && press && press.moved <= 6) {
+        if (wasPointer && e.type === "pointerup" && e.pointerType !== "mouse" && press && press.moved <= 6) {
           const p = local(e);
           const w = toWorld(p.x, p.y);
           const n = findNode(w.x, w.y);
@@ -325,20 +420,20 @@ export function TreeView({
       const onWheel = (e: WheelEvent) => {
         e.preventDefault();
         const p = local(e);
-        const before = toWorld(p.x, p.y);
-        const scale = Math.min(Math.max(world.scale.x * Math.exp(-e.deltaY * 0.0015), 0.008), 3);
-        world.scale.set(scale);
-        world.x = p.x - before.x * scale;
-        world.y = p.y - before.y * scale;
+        zoomAt(world, p.x, p.y, Math.exp(-e.deltaY * 0.0015));
       };
       // A finger lifting also "leaves"; keep a tapped passive's details up.
       const onLeave = (e: PointerEvent) => e.pointerType === "mouse" && setHover(null);
+      // Double-click fits with a mouse. On touch, two quick taps are a passive's details opening and
+      // closing, so the fit button does it there.
+      const onDoubleClick = () => lastPointerType === "mouse" && fit();
       canvas.addEventListener("pointerdown", onDown);
       canvas.addEventListener("pointermove", onMove);
       canvas.addEventListener("pointerup", onUp);
+      canvas.addEventListener("pointercancel", onUp);
       canvas.addEventListener("pointerleave", onLeave);
       canvas.addEventListener("wheel", onWheel, { passive: false });
-      canvas.addEventListener("dblclick", fit);
+      canvas.addEventListener("dblclick", onDoubleClick);
       if (showFps) {
         const fpsTimer = window.setInterval(() => setFps(Math.round(app.ticker.FPS)), 500);
         cleanups.push(() => window.clearInterval(fpsTimer));
@@ -427,23 +522,7 @@ export function TreeView({
     const key = `${ids.length}:${ids[0]}:${ids[ids.length - 1]}`;
     if (framedRef.current === key) return;
     framedRef.current = key;
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    for (const id of ids) {
-      const n = byId.get(id);
-      if (!n) continue;
-      minX = Math.min(minX, n.x);
-      minY = Math.min(minY, n.y);
-      maxX = Math.max(maxX, n.x);
-      maxY = Math.max(maxY, n.y);
-    }
-    if (!Number.isFinite(minX)) return;
-    const pad = 900;
-    const scale = Math.min(app.screen.width / (maxX - minX + pad * 2), app.screen.height / (maxY - minY + pad * 2), 0.22);
-    world.scale.set(scale);
-    world.position.set(app.screen.width / 2 - ((minX + maxX) / 2) * scale, app.screen.height / 2 - ((minY + maxY) / 2) * scale);
+    frameOn(scene, ids);
   }, [scene, focus, allocated, planned]);
 
   // Search: rings in a separate colour so they never read as part of the plan.
@@ -475,6 +554,19 @@ export function TreeView({
       {scene && showFps && (
         <div className="tree-hud">
           PoE 2 tree {scene.data.version.replace("_", ".")}, {scene.data.nodes.length.toLocaleString()} passives, {fps} fps
+        </div>
+      )}
+      {scene && (
+        <div className="tree-zoom" role="group" aria-label="Zoom">
+          <button type="button" onClick={() => zoomBy(1.6)} aria-label="Zoom in" title="Zoom in">
+            <Plus aria-hidden="true" />
+          </button>
+          <button type="button" onClick={() => zoomBy(1 / 1.6)} aria-label="Zoom out" title="Zoom out">
+            <Minus aria-hidden="true" />
+          </button>
+          <button type="button" onClick={resetView} aria-label={resetLabel} title={resetLabel}>
+            <Scan aria-hidden="true" />
+          </button>
         </div>
       )}
       {hover && (

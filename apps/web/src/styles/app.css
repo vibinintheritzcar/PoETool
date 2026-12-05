@@ -788,10 +788,29 @@ a.example-tag:hover { border-color: var(--ink-2); }
 .treepage .page { padding: 0; height: 100%; overflow: hidden; }
 
 .tree { position: absolute; inset: 0; background: var(--ground); }
-.tree-canvas { position: absolute; inset: 0; overflow: hidden; cursor: grab; }
+/* touch-action: the tree takes drags and pinches itself, instead of the page scrolling or zooming. */
+.tree-canvas { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
 .tree-canvas:active { cursor: grabbing; }
 .tree-message { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); }
-.tree-hud { position: absolute; right: var(--s4); bottom: var(--s3); color: var(--dim); font-size: var(--fs-xs); pointer-events: none; }
+.tree-hud { position: absolute; right: calc(var(--s4) + 60px); bottom: var(--s3); color: var(--dim); font-size: var(--fs-xs); pointer-events: none; }
+
+.tree-zoom {
+  position: absolute;
+  right: var(--s4);
+  bottom: var(--s4);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: var(--rail);
+  border: var(--stroke) solid var(--line-strong);
+  border-radius: var(--r-box);
+  overflow: hidden;
+}
+.tree-zoom button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; border: none; color: var(--ink-2); cursor: pointer; }
+.tree-zoom button + button { border-top: 1px solid var(--line); }
+.tree-zoom button:hover { color: var(--ink); background: var(--plate); }
+.tree-zoom button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+.tree-zoom svg { width: 18px; height: 18px; }
 
 .tree-tools {
   position: absolute;
@@ -1020,6 +1039,16 @@ a.example-tag:hover { border-color: var(--ink-2); }
   .step-body { padding: 0 var(--s4) var(--s4); }
   /* The tree page never scrolls, so the step card can sit on the bottom edge, clear of the path it describes. */
   .tree-plan { position: fixed; left: var(--s4); right: var(--s4); bottom: var(--s4); max-width: none; margin: 0; }
+  /* The zoom buttons move up to the middle of the right edge, clear of that card and in thumb reach. */
+  .tree-zoom { bottom: auto; top: 50%; transform: translateY(-50%); }
+  /* The tree needs the height: its build header is the two builds side by side, plus any tags.
+     Stat names and copying the code don't apply to the tree. */
+  .main:has(.treepage) .jheader { padding: 8px var(--s4); column-gap: var(--s3); }
+  .main:has(.treepage) .buildchip { flex: 1 1 40%; min-width: 0; }
+  .main:has(.treepage) .buildchip-name { font-size: var(--fs-s); }
+  .main:has(.treepage) .jheader .names-toggle,
+  .main:has(.treepage) .jheader > .btn,
+  .main:has(.treepage) .jheader > .spacer { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
