@@ -40,7 +40,7 @@ build browsing and indexing other builds (needs poe.ninja's permission), trade s
 - [x] Passive tree node icons and frames from PoB2's tree art, with PoB's orbit arcs.
 - [x] PoB-style hover details for passives, items and gems: PoB's own tooltips, stat differences included.
 - [ ] Set `DISCORD_URL` in `apps/web/src/app/links.ts` to the guild's invite or channel link.
-- [ ] Post the link in the guild Discord with the "What's real" table from the README.
+- [ ] Post the link in the guild Discord: the draft is under [Release post](#release-post-draft).
 
 ### Known issues
 
@@ -48,6 +48,37 @@ build browsing and indexing other builds (needs poe.ninja's permission), trade s
   for browsers. The Content-Security-Policy blocks it, so nothing is sent, but it logs a console
   error on every page. Turning Web Analytics off for `poe2.ritzcar.dev` in the Cloudflare dashboard
   removes it; that's the owner's call, since it's an account setting.
+
+## Release post (draft)
+
+For the guild Discord (1,674 characters; Discord's limit is 2,000). Built from the README's
+"What's real" table, with the 1.0 caveat. Mention the Discord feedback channel once
+`DISCORD_URL` is set, and update the "What's real" lines if the README's table changes.
+
+```text
+**POETool: a friendlier build planner for PoE 2** → https://poe2.ritzcar.dev
+
+Paste your character, pick the build you're aiming for, and it tells you what's different and what to change first, in plain words. Every number comes from Path of Building's own engine running in your browser, so it matches PoB exactly.
+
+**How to use it**
+1. **Your character:** on the start page, open "Get your Path of Building code". The quickest way is poe.ninja (log in, pick your character, Copy PoB code), no install needed. Paste it anywhere on the site.
+2. **Your target:** paste the PoB code from your build guide.
+3. **The plan:** the gems, passives and gear your target has that you don't, how far your numbers are from it, and resistance gaps to fix first. Point at any passive, item or gem for PoB's full details.
+
+**What's real right now**
+• Every stat, from PoB's engine
+• Resistance gaps and other problems
+• Gem, passive and gear differences from your target
+• Optional AI advice with your own free OpenRouter account; PoB measures every suggestion before it becomes a step
+
+**Not yet:** ranking every possible change by how much it helps, account import, browsing popular builds, trade searches.
+
+**1.0 heads-up:** until Path of Building releases its 1.0 update, new 1.0 content (the Duelist, new items and passives) can fail to open or show wrong numbers. The site updates the same day PoB does.
+
+Free, no ads, no account. Your builds stay in your browser. A fan project, not affiliated with or endorsed by Grinding Gear Games.
+
+**Tell me what's wrong, missing or confusing:** use **Send feedback** on any page (it takes you to a short GitHub form), or reply here.
+```
 
 ## Launch day: PoE 2 1.0
 
