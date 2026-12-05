@@ -8,6 +8,15 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: ranked next steps
 
+### D32 · No editors: we advise, PoB and the game edit
+
+- **Decision:** P5 (tree, gem, item and config editors; milestones M7–M10) is dropped. Players
+  change their build in Path of Building or in the game. We hand changes back as a PoB code
+  ("Try them together", D26) and an in-game Build Planner file (D28).
+- **Why:** editors would rebuild PoB, worse and at great cost, and Codex's audit reached the same
+  conclusion. Players already have PoB; what they lack is "what next, and why", which is ours.
+- **Status:** proposed by Claude in the December plan (X1); takes effect when the owner merges it.
+
 ### D31 · Steps that pay off together are measured, not guessed
 
 - **Decision:** after the ranking, the top 4 non-fix steps of the balanced plan are applied two

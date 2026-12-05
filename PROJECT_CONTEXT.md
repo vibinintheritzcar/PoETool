@@ -51,7 +51,7 @@ desktop PoB exactly.
 | **P2 · v0.2 "Next best step" (MVP)** | Upgrade engine, tiered diagnostics, sandbox, AI over ranked steps | Mostly done early: ranking (D23), check-up (D24), steps together (D26), pairs (D31), AI explains (D30) |
 | P3 · Progression | Library (IndexedDB), alternatives, levelling stages, `.build` export | Stages (D29) and `.build` export (D28) done; library waits for evidence |
 | P4 · Market | poe.ninja prices, trade-site links, budget constraint | Trade links done (D27); prices wait for evidence |
-| P5 · Editors | Tree, gems, items and config editors | — |
+| ~~P5 · Editors~~ | ~~Tree, gems, items and config editors~~ | Dropped (D32): PoB and the game edit; we advise |
 
 ## Rules that don't bend
 
