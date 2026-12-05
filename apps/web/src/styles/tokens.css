@@ -1,0 +1,81 @@
+/* Assembly Sheet: design tokens. See .impeccable/surfaces for the direction contract. */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("../assets/fonts/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Ground and plates: slate ink, each plate one step lighter. */
+  --ground: #18212b;
+  --rail: #111920;
+  --plate: #202b37;
+  --plate-2: #283644;
+  --plate-3: #31404f;
+
+  /* Line ink: outlines and text. */
+  --ink: #e8edf1;
+  --ink-2: #c4cfd8;
+  --dim: #93a3b2;
+  --line: #3a4a59;
+  --line-strong: #5a6c7e;
+
+  /* The highlighter: only for "new in this step" and "do this next". */
+  --mark: #f25ca2;
+  --mark-soft: rgba(242, 92, 162, 0.15);
+  --mark-ink: #ffc4de;
+
+  /* Gains and losses, numbers only. */
+  --gain: #6fd39a;
+  --loss: #ff8a7a;
+  --loss-soft: rgba(255, 138, 122, 0.12);
+
+  /* Game data: elements and item rarity, only on game things. */
+  --fire: #ff9e5e;
+  --cold: #7cc4ff;
+  --lightning: #f7e26b;
+  --chaos: #c08bff;
+  --rarity-normal: #d6d9dc;
+  --rarity-magic: #9a9aff;
+  --rarity-rare: #f2e86b;
+  --rarity-unique: #e0913f;
+  --gem: #3ec7bf;
+
+  /* Type: Archivo, one family. Expanded black for step numerals. */
+  --font: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fs-xs: 12.5px;
+  --fs-s: 13.5px;
+  --fs-m: 14.5px;
+  --fs-l: 17px;
+  --fs-xl: 21px;
+  --fs-2xl: 28px;
+  --fs-3xl: 40px;
+  --fs-numeral: 56px;
+
+  /* Space: 4px base. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s7: 32px;
+  --s8: 40px;
+  --s9: 56px;
+
+  /* Radius by hierarchy: controls < boxes < plates. */
+  --r-control: 7px;
+  --r-box: 9px;
+  --r-plate: 12px;
+  --r-pill: 999px;
+
+  --stroke: 1.5px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --rail-width: 228px;
+}

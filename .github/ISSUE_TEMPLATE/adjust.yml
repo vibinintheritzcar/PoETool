@@ -1,0 +1,25 @@
+name: Confusing, or needs adjusting
+description: Wording you didn't follow, a step that felt wrong, or anything that could work better.
+title: "Adjust: "
+labels: ["adjust"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What was confusing or felt wrong?
+      placeholder: I didn't know what "toughness" meant on the plan page.
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What would have helped? (optional)
+  - type: input
+    id: page
+    attributes:
+      label: Page
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Filled in by POETool's "Send feedback" page.

@@ -1,0 +1,99 @@
+// View models the UI renders. The engine (or the example scenario) fills them in.
+
+export type StatKey =
+  | "dps"
+  | "life"
+  | "es"
+  | "mana"
+  | "toughness"
+  | "fire"
+  | "cold"
+  | "lightning"
+  | "chaos";
+
+export type Stats = Partial<Record<StatKey, number>>;
+
+export interface BreakdownLine {
+  label: string;
+  value: string;
+  negative?: boolean;
+  total?: boolean;
+}
+
+export type Rarity = "normal" | "magic" | "rare" | "unique";
+
+export interface GearItem {
+  slot: string;
+  name: string;
+  base: string;
+  rarity: Rarity;
+  mods: string[];
+}
+
+export interface SkillGroup {
+  skill: string;
+  supports: string[];
+  main?: boolean;
+  note?: string;
+}
+
+export interface BuildView {
+  id: string;
+  source: "example" | "engine";
+  /** What the player calls it: character name, or the guide's name. */
+  name: string;
+  level: number;
+  className: string;
+  ascendancy?: string;
+  mainSkill?: string;
+  /** Where it came from, in plain words. */
+  origin: string;
+  stats: Stats;
+  spirit?: { used: number; total: number };
+  allocated?: number[];
+  gear?: GearItem[];
+  skills?: SkillGroup[];
+  breakdowns?: Partial<Record<StatKey, BreakdownLine[]>>;
+  /** The PoB code it was loaded from, when there is one. */
+  code?: string;
+}
+
+export type StepKind = "gear" | "gem" | "passive";
+
+export interface Part {
+  qty: number;
+  name: string;
+  lines: string[];
+  tone: "magic" | "rare" | "gem" | "passive";
+  icon: "ring" | "amulet" | "body" | "gem" | "points" | "notable";
+}
+
+export interface UpgradeStep {
+  id: string;
+  kind: StepKind;
+  title: string;
+  why: string;
+  parts: Part[];
+  /** Absolute changes to stats when this step is done. */
+  effects: Stats;
+  /** The headline gain shown on the compact plate. */
+  headline: string;
+  /** Gear slot or skill this step changes, so other views can flag it. */
+  touches?: string;
+  /** For passive steps: the notable to reach. */
+  passiveTarget?: number;
+}
+
+export interface Problem {
+  id: string;
+  severity: "high" | "medium";
+  title: string;
+  detail: string;
+  fixStep?: string;
+}
+
+export interface BuildDiff {
+  gear: { summary: string; items: string[] };
+  gems: { summary: string; items: string[] };
+  passives: { summary: string; items: string[] };
+}

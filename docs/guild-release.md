@@ -1,0 +1,64 @@
+# Guild release (v0.1)
+
+Goal: guildmates can use POETool from a link before Path of Exile 2 1.0 launches
+(**Friday 11 December 2026**), and tell us what's missing, wrong or needs adjusting.
+
+- Site: https://vibinintheritzcar.github.io/PoETool/
+- Repo: https://github.com/vibinintheritzcar/PoETool (public)
+- Release target: Wednesday 9 or Thursday 10 December.
+
+## What ships
+
+| Ships | Status |
+|---|---|
+| Open a character from a PoB code, real stats in plain language, problems to fix | Done |
+| Compare with a target build: side-by-side numbers, resistance gaps | Done |
+| Real differences from the target: gems (main skill first), passives (shown on the tree), gear (mods to look for) | Done |
+| Gear and skills pages for pasted builds | Done |
+| Example character with a numbered, previewable plan | Done (labelled "Example data") |
+| Send feedback page: three GitHub forms, optional Discord link | Done (Discord link to add) |
+| Hosted on GitHub Pages, rebuilt on every push to `main` with an engine parity check | Workflow written; first run pending |
+
+Not in this release: ranking changes by impact (upgrade engine), account import (GGG approval),
+build browsing, trade searches, AI advice.
+
+## Before release (checklist)
+
+- [ ] Push to `main`.
+- [ ] Repository **Settings > Pages > Source: GitHub Actions** (one-time).
+- [ ] First "Deploy site" run is green; open the site and paste a real character.
+- [ ] Set `DISCORD_URL` in `apps/web/src/app/links.ts` to the guild's invite or channel link.
+- [ ] Optional: create the labels `wrong number`, `missing`, `adjust` so the forms tag reports.
+- [ ] Post the link in the guild Discord with the "What's real" table from the README.
+
+## Launch day: PoE 2 1.0
+
+The engine and game data are pinned to one PoB2 release (`pob2.version`). Until PoB2 ships a
+release for 1.0, new 1.0 content (the Duelist, new items and passives) is unknown to it: such
+builds may fail to open or show wrong numbers. Tell the guild this in the release post.
+
+When PoB2 publishes its 1.0 release, update right away (below), usually the same day.
+
+## Updating to a new PoB2 release
+
+1. Find the tag on https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases
+   (PoE 2 releases are `v0.x.y`, or `v1.x.y` from 1.0; `v2.x` tags are PoE 1 and are refused).
+2. Put the tag in `pob2.version`, then locally:
+
+   ```powershell
+   pnpm pob2:fetch
+   pnpm engine:wasm
+   pnpm parity
+   ```
+
+3. If `pnpm parity` fails because a golden build no longer loads (removed items or passives),
+   regenerate the synthetic corpus with `pnpm corpus:generate`, then run `pnpm parity` again.
+   If it fails on a *difference* between WebAssembly and native, don't ship: that's a runtime bug.
+4. Commit `pob2.version` (and any regenerated corpus) and push. The deploy workflow rebuilds
+   the engine, re-runs parity and publishes. The start page shows the new PoB version.
+
+## Feedback triage
+
+Reports arrive as GitHub issues from three forms (wrong number, missing, adjust) or in Discord.
+Wrong numbers come first: compare against Path of Building desktop with the pasted code. If
+desktop PoB shows the same number, it's PoB's calculation, not ours.

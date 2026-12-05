@@ -1,0 +1,81 @@
+// POETool app shell: the side rail, the journey header and the current page.
+import { useEffect } from "react";
+import { useRoute, navigate, type RoutePath } from "./app/router.ts";
+import { JourneyHeader } from "./components/JourneyHeader.tsx";
+import { Rail } from "./components/Rail.tsx";
+import { CharacterPage } from "./pages/CharacterPage.tsx";
+import { FeedbackPage } from "./pages/FeedbackPage.tsx";
+import { GearPage } from "./pages/GearPage.tsx";
+import { LabPage } from "./pages/LabPage.tsx";
+import { PlanPage } from "./pages/PlanPage.tsx";
+import { SkillsPage } from "./pages/SkillsPage.tsx";
+import { StartPage } from "./pages/StartPage.tsx";
+import { TargetPage } from "./pages/TargetPage.tsx";
+import { TreePage } from "./pages/TreePage.tsx";
+import { JourneyProvider, useJourney } from "./state/journey.tsx";
+
+const TITLES: Record<RoutePath, string> = {
+  start: "Open your character",
+  character: "Your character",
+  target: "Target build",
+  plan: "Upgrade plan",
+  tree: "Passive tree",
+  gear: "Gear",
+  skills: "Skills",
+  feedback: "Send feedback",
+  lab: "Engine lab",
+};
+
+function Shell() {
+  const { path, query } = useRoute();
+  const j = useJourney();
+  const hasBuild = !!j.character || !!j.loading.character;
+  const current: RoutePath = path ?? (hasBuild ? "character" : "start");
+
+  useEffect(() => {
+    if (!path) navigate(hasBuild ? "character" : "start");
+  }, [path, hasBuild]);
+
+  // A link with ?example=1 opens straight into the example, for demos and sharing.
+  const wantsExample = query.get("example") === "1";
+  useEffect(() => {
+    if (wantsExample && !j.character) {
+      j.loadExample("character");
+      j.loadExample("target");
+    }
+  }, [wantsExample, j]);
+
+  useEffect(() => {
+    document.title = `${TITLES[current]} | POETool`;
+  }, [current]);
+
+  const focus = Number(query.get("focus")) || null;
+
+  return (
+    <div className="shell">
+      <Rail current={current} />
+      <div className="main">
+        {current === "start" || current === "lab" || current === "feedback" ? <div /> : <JourneyHeader />}
+        <main id="content" className="content">
+          {current === "start" && <StartPage />}
+          {current === "character" && <CharacterPage />}
+          {current === "target" && <TargetPage />}
+          {current === "plan" && <PlanPage focusStep={query.get("step")} />}
+          {current === "tree" && <TreePage focus={focus} />}
+          {current === "gear" && <GearPage />}
+          {current === "skills" && <SkillsPage />}
+          {current === "feedback" && <FeedbackPage from={query.get("from")} />}
+          {current === "lab" && <LabPage />}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <JourneyProvider>
+      <Shell />
+    </JourneyProvider>
+  );
+}

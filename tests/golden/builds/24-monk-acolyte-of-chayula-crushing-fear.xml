@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding2>
+	<Build characterLevelAutoMode="false" viewMode="TREE" className="Monk" mainSocketGroup="1" targetVersion="0_1" level="90" ascendClassName="Acolyte of Chayula">
+		<PlayerStat stat="AverageDamage" value="571.92317652164"/>
+		<PlayerStat stat="AverageBurstDamage" value="571.92317652164"/>
+		<PlayerStat stat="Speed" value="1.413"/>
+		<PlayerStat stat="PreEffectiveCritChance" value="14.375"/>
+		<PlayerStat stat="CritChance" value="14.375"/>
+		<PlayerStat stat="CritMultiplier" value="2.15"/>
+		<PlayerStat stat="HitChance" value="100"/>
+		<PlayerStat stat="TotalDPS" value="808.12744842508"/>
+		<PlayerStat stat="TotalDot" value="0"/>
+		<PlayerStat stat="IgniteDPS" value="0.0036669663368126"/>
+		<PlayerStat stat="IgniteDamage" value="0.01466786534725"/>
+		<PlayerStat stat="TotalDotDPS" value="0.0036669663368126"/>
+		<PlayerStat stat="CullingDPS" value="30.101219816928"/>
+		<PlayerStat stat="ReservationDPS" value="0"/>
+		<PlayerStat stat="CombinedAvg" value="571.93784438699"/>
+		<PlayerStat stat="ManaCost" value="42"/>
+		<PlayerStat stat="ManaPercentCost" value="0"/>
+		<PlayerStat stat="ManaPerSecondCost" value="59.346"/>
+		<PlayerStat stat="ManaPercentPerSecondCost" value="0"/>
+		<PlayerStat stat="LifeCost" value="0"/>
+		<PlayerStat stat="LifePercentCost" value="0"/>
+		<PlayerStat stat="LifePerSecondCost" value="0"/>
+		<PlayerStat stat="LifePercentPerSecondCost" value="0"/>
+		<PlayerStat stat="ESCost" value="0"/>
+		<PlayerStat stat="ESPerSecondCost" value="0"/>
+		<PlayerStat stat="ESPercentPerSecondCost" value="0"/>
+		<PlayerStat stat="RageCost" value="0"/>
+		<PlayerStat stat="SoulCost" value="0"/>
+		<PlayerStat stat="Str" value="87"/>
+		<PlayerStat stat="ReqStr" value="121"/>
+		<PlayerStat stat="Dex" value="21"/>
+		<PlayerStat stat="ReqDex" value="127"/>
+		<PlayerStat stat="Int" value="61"/>
+		<PlayerStat stat="ReqInt" value="50"/>
+		<PlayerStat stat="Devotion" value="0"/>
+		<PlayerStat stat="Tribute" value="0"/>
+		<PlayerStat stat="TotalEHP" value="2986.4007942818"/>
+		<PlayerStat stat="PhysicalMaximumHitTaken" value="2166"/>
+		<PlayerStat stat="LightningMaximumHitTaken" value="7229"/>
+		<PlayerStat stat="FireMaximumHitTaken" value="3213"/>
+		<PlayerStat stat="ColdMaximumHitTaken" value="2300"/>
+		<PlayerStat stat="ChaosMaximumHitTaken" value="3476"/>
+		<PlayerStat stat="MainHandAccuracy" value="1110"/>
+		<PlayerStat stat="Darkness" value="1100"/>
+		<PlayerStat stat="ReservedDarkness" value="0"/>
+		<PlayerStat stat="Life" value="1869"/>
+		<PlayerStat stat="Spec:LifeInc" value="5"/>
+		<PlayerStat stat="LifeUnreserved" value="1869"/>
+		<PlayerStat stat="LifeRecoverable" value="1869"/>
+		<PlayerStat stat="LifeUnreservedPercent" value="100"/>
+		<PlayerStat stat="LifeRegenRecovery" value="0"/>
+		<PlayerStat stat="LifeLeechGainPerHit" value="0"/>
+		<PlayerStat stat="Mana" value="538"/>
+		<PlayerStat stat="Spec:ManaInc" value="0"/>
+		<PlayerStat stat="ManaUnreserved" value="538"/>
+		<PlayerStat stat="ManaUnreservedPercent" value="100"/>
+		<PlayerStat stat="ManaRegenRecovery" value="28"/>
+		<PlayerStat stat="ManaLeechGainPerHit" value="0"/>
+		<PlayerStat stat="Spirit" value="0"/>
+		<PlayerStat stat="SpiritUnreserved" value="0"/>
+		<PlayerStat stat="EnergyShield" value="155"/>
+		<PlayerStat stat="EnergyShieldRecoveryCap" value="155"/>
+		<PlayerStat stat="Spec:EnergyShieldInc" value="72"/>
+		<PlayerStat stat="EnergyShieldRegenRecovery" value="0"/>
+		<PlayerStat stat="EnergyShieldLeechGainPerHit" value="0"/>
+		<PlayerStat stat="RageRegenRecovery" value="0"/>
+		<PlayerStat stat="Evasion" value="207"/>
+		<PlayerStat stat="Spec:EvasionInc" value="92"/>
+		<PlayerStat stat="EvadeChance" value="2"/>
+		<PlayerStat stat="MeleeEvadeChance" value="2"/>
+		<PlayerStat stat="ProjectileEvadeChance" value="2"/>
+		<PlayerStat stat="SpellEvadeChance" value="2"/>
+		<PlayerStat stat="SpellProjectileEvadeChance" value="2"/>
+		<PlayerStat stat="DeflectionRating" value="0"/>
+		<PlayerStat stat="DeflectChance" value="0"/>
+		<PlayerStat stat="Armour" value="1521"/>
+		<PlayerStat stat="Spec:ArmourInc" value="0"/>
+		<PlayerStat stat="PhysicalDamageReduction" value="13"/>
+		<PlayerStat stat="EffectiveBlockChance" value="0"/>
+		<PlayerStat stat="EffectiveSpellBlockChance" value="0"/>
+		<PlayerStat stat="AttackDodgeChance" value="0"/>
+		<PlayerStat stat="SpellDodgeChance" value="0"/>
+		<PlayerStat stat="EffectiveSpellSuppressionChance" value="0"/>
+		<PlayerStat stat="FireResist" value="40"/>
+		<PlayerStat stat="FireResistOverCap" value="0"/>
+		<PlayerStat stat="ColdResist" value="15"/>
+		<PlayerStat stat="ColdResistOverCap" value="0"/>
+		<PlayerStat stat="LightningResist" value="75"/>
+		<PlayerStat stat="LightningResistOverCap" value="40"/>
+		<PlayerStat stat="ChaosResist" value="44"/>
+		<PlayerStat stat="ChaosResistOverCap" value="0"/>
+		<PlayerStat stat="EffectiveMovementSpeedMod" value="1.226"/>
+		<PlayerStat stat="PresenceRadiusMetres" value="4"/>
+		<PlayerStat stat="FullDPS" value="0"/>
+		<PlayerStat stat="FullDotDPS" value="0"/>
+		<PlayerStat stat="PowerCharges" value="0"/>
+		<PlayerStat stat="PowerChargesMax" value="3"/>
+		<PlayerStat stat="FrenzyCharges" value="0"/>
+		<PlayerStat stat="FrenzyChargesMax" value="3"/>
+		<PlayerStat stat="EnduranceCharges" value="0"/>
+		<PlayerStat stat="EnduranceChargesMax" value="3"/>
+		<Buffs combatList="" buffList="" curseList=""/>
+		<TimelessData devotionVariant1="1" searchList="" searchListFallback="" devotionVariant2="1"/>
+	</Build>
+	<Import exportParty="false"/>
+	<Items activeItemSet="1" showStatDifferences="true" useSecondWeaponSet="nil">
+		<Item id="1">
+			Rarity: RARE
+Corpus Item
+Warding Quarterstaff
+Item Level: 80
+Quality: 0
+LevelReq: 65
+Implicits: 0
++1.5% to Critical Hit Chance
+Adds 8 to 15 Fire Damage
+12% increased Attack Speed
+40% increased Physical Damage
+			<ModRange id="1" range="0.5"/>
+			<ModRange id="2" range="0.5"/>
+			<ModRange id="3" range="0.5"/>
+			<ModRange id="4" range="0.5"/>
+		</Item>
+		<Item id="2">
+			Rarity: RARE
+Corpus Item
+Ornate Plate
+Armour: 694
+Item Level: 80
+Quality: 0
+LevelReq: 70
+Implicits: 0
++80 to maximum Life
+40% increased Armour
++35% to Lightning Resistance
++35% to Cold Resistance
+			<ModRange id="1" range="0.5"/>
+			<ModRange id="2" range="0.5"/>
+			<ModRange id="3" range="0.5"/>
+			<ModRange id="4" range="0.5"/>
+		</Item>
+		<Item id="3">
+			Rarity: RARE
+Corpus Item
+Masked Greathelm
+Armour: 477
+Energy Shield: 40
+Item Level: 80
+Quality: 0
+LevelReq: 70
+Implicits: 0
++40 to maximum Energy Shield
++35% to Lightning Resistance
++80 to maximum Life
+40% increased Armour
+			<ModRange id="1" range="0.5"/>
+			<ModRange id="2" range="0.5"/>
+			<ModRange id="3" range="0.5"/>
+			<ModRange id="4" range="0.5"/>
+		</Item>
+		<Item id="4">
+			Rarity: RARE
+Corpus Item
+Commander Gauntlets
+Armour: 94
+Evasion: 85
+Energy Shield: 40
+Item Level: 80
+Quality: 0
+LevelReq: 70
+Implicits: 0
++35% to Lightning Resistance
++40 to maximum Energy Shield
++80 to maximum Life
++15% to Chaos Resistance
+			<ModRange id="1" range="0.5"/>
+			<ModRange id="2" range="0.5"/>
+			<ModRange id="3" range="0.5"/>
+			<ModRange id="4" range="0.5"/>
+		</Item>
+		<Item id="5">
+			Rarity: RARE
+Corpus Item
+Ornate Greaves
+Armour: 256
+Item Level: 80
+Quality: 0
+LevelReq: 70
+Implicits: 0
++70 to maximum Life
++30% to Cold Resistance
+25% increased Movement Speed
+			<ModRange id="1" range="0.5"/>
+			<ModRange id="2" range="0.5"/>
+			<ModRange id="3" range="0.5"/>
+		</Item>
+		<Item id="6">
+			Rarity: RARE
+Corpus Item
+Portent Amulet
+Item Level: 80
+LevelReq: 42
+Implicits: 0
++20 to Intelligence
++30% to Lightning Resistance
++30% to Fire Resistance
++20 to Strength
+			<ModRange id="1" range="0.5"/>
+			<ModRange id="2" range="0.5"/>
+			<ModRange id="3" range="0.5"/>
+			<ModRange id="4" range="0.5"/>
+		</Item>
+		<Item id="7">
+			Rarity: RARE
+Corpus Item
+Biostatic Ring
+Item Level: 80
+LevelReq: 52
+Implicits: 0
++150 to Accuracy Rating
++20 to Strength
++60 to maximum Life
++20 to Intelligence
+			<ModRange id="1" range="0.5"/>
+			<ModRange id="2" range="0.5"/>
+			<ModRange id="3" range="0.5"/>
+			<ModRange id="4" range="0.5"/>
+		</Item>
+		<Item id="8">
+			Rarity: RARE
+Corpus Item
+Breach Ring
+Item Level: 80
+LevelReq: 40
+Implicits: 0
++30% to Lightning Resistance
++150 to Accuracy Rating
++60 to maximum Life
++30% to Fire Resistance
+			<ModRange id="1" range="0.5"/>
+			<ModRange id="2" range="0.5"/>
+			<ModRange id="3" range="0.5"/>
+			<ModRange id="4" range="0.5"/>
+		</Item>
+		<Item id="9">
+			Rarity: RARE
+Corpus Item
+Utility Belt
+Charm Slots: 0
+Item Level: 80
+LevelReq: 55
+Implicits: 0
++30% to Fire Resistance
++60 to maximum Life
++150 to Accuracy Rating
++20 to Strength
+			<ModRange id="1" range="0.5"/>
+			<ModRange id="2" range="0.5"/>
+			<ModRange id="3" range="0.5"/>
+			<ModRange id="4" range="0.5"/>
+		</Item>
+		<ItemSet useSecondWeaponSet="nil" id="1" title="Default">
+			<Slot itemPbURL="" itemId="1" name="Weapon 1"/>
+			<Slot itemPbURL="" itemId="0" name="Weapon 2"/>
+			<Slot itemPbURL="" itemId="7" name="Ring 1"/>
+			<Slot itemPbURL="" itemId="8" name="Ring 2"/>
+			<Slot itemPbURL="" itemId="0" name="Ring 3"/>
+			<Slot itemPbURL="" itemId="0" name="Weapon 1 Swap"/>
+			<Slot itemPbURL="" itemId="0" name="Weapon 2 Swap"/>
+			<Slot itemPbURL="" itemId="0" name="Leg 2"/>
+			<Slot itemPbURL="" itemId="0" name="Leg 1"/>
+			<Slot itemPbURL="" itemId="0" name="Flask 1"/>
+			<Slot itemPbURL="" itemId="0" name="Charm 2"/>
+			<Slot itemPbURL="" itemId="0" name="Flask 2"/>
+			<Slot itemPbURL="" itemId="0" name="Arm 2"/>
+			<Slot itemPbURL="" itemId="0" name="Charm 3"/>
+			<Slot itemPbURL="" itemId="0" name="Arm 1"/>
+			<Slot itemPbURL="" itemId="0" name="Charm 1"/>
+			<Slot itemPbURL="" itemId="9" name="Belt"/>
+			<Slot itemPbURL="" itemId="6" name="Amulet"/>
+			<Slot itemPbURL="" itemId="5" name="Boots"/>
+			<Slot itemPbURL="" itemId="4" name="Gloves"/>
+			<Slot itemPbURL="" itemId="3" name="Helmet"/>
+			<Slot itemPbURL="" itemId="2" name="Body Armour"/>
+		</ItemSet>
+	</Items>
+	<Calcs>
+		<Input string="EFFECTIVE" name="misc_buffMode"/>
+		<Input number="1" name="skill_number"/>
+		<Section collapsed="false" id="SkillSelect" subsection="ViewSkillDetails"/>
+		<Section collapsed="false" id="HitDamage" subsection="SkillHitDamage"/>
+		<Section collapsed="false" id="Warcries" subsection="EmpoweredStats"/>
+		<Section collapsed="false" id="Dot" subsection="SkillDamageoverTime"/>
+		<Section collapsed="false" id="Speed" subsection="AttackCastRate"/>
+		<Section collapsed="false" id="Crit" subsection="Crits"/>
+		<Section collapsed="false" id="Impale" subsection="Impale"/>
+		<Section collapsed="false" id="SkillTypeStats" subsection="SkilltypespecificStats"/>
+		<Section collapsed="false" id="HitChance" subsection="Accuracy"/>
+		<Section collapsed="false" id="Bleed" subsection="Bleed"/>
+		<Section collapsed="false" id="Poison" subsection="Poison"/>
+		<Section collapsed="false" id="Ignite" subsection="Ignite"/>
+		<Section collapsed="false" id="Decay" subsection="Decay"/>
+		<Section collapsed="false" id="LeechGain" subsection="LeechGainonHit"/>
+		<Section collapsed="false" id="EleAilments" subsection="NonDamagingAilments"/>
+		<Section collapsed="false" id="MiscEffects" subsection="OtherEffects"/>
+		<Section collapsed="false" id="Attributes" subsection="Attributes"/>
+		<Section collapsed="false" id="Life" subsection="Life"/>
+		<Section collapsed="false" id="Mana" subsection="Mana"/>
+		<Section collapsed="false" id="Spirit" subsection="Spirit"/>
+		<Section collapsed="false" id="EnergyShield" subsection="EnergyShield"/>
+		<Section collapsed="false" id="Resist" subsection="Resists"/>
+		<Section collapsed="false" id="Armour" subsection="Armour"/>
+		<Section collapsed="false" id="Evasion" subsection="Evasion"/>
+		<Section collapsed="false" id="DamageAvoidance" subsection="DamageAvoidance"/>
+		<Section collapsed="false" id="DamageAvoidance" subsection="Block"/>
+		<Section collapsed="false" id="DamageAvoidance" subsection="Dodge"/>
+		<Section collapsed="false" id="DamageAvoidance" subsection="Deflection"/>
+		<Section collapsed="false" id="Flasks" subsection="Flasks"/>
+		<Section collapsed="true" id="Flasks" subsection="UtilityFlasks"/>
+		<Section collapsed="true" id="Flasks" subsection="LifeFlasks"/>
+		<Section collapsed="true" id="Flasks" subsection="ManaFlasks"/>
+		<Section collapsed="true" id="Flasks" subsection="Charms"/>
+		<Section collapsed="true" id="Rage" subsection="Rage"/>
+		<Section collapsed="true" id="Charges" subsection="Charges"/>
+		<Section collapsed="true" id="Charges" subsection="Endurance"/>
+		<Section collapsed="true" id="Charges" subsection="Frenzy"/>
+		<Section collapsed="true" id="Charges" subsection="Power"/>
+		<Section collapsed="false" id="MiscDefences" subsection="OtherDefences"/>
+		<Section collapsed="false" id="MiscDefences" subsection="StunDuration"/>
+		<Section collapsed="true" id="MiscDefences" subsection="OtherAvoidance"/>
+		<Section collapsed="true" id="MiscDefences" subsection="OtherAilmentDefences"/>
+		<Section collapsed="false" id="DamageTaken" subsection="DamageTaken"/>
+		<Section collapsed="false" id="DamageTaken" subsection="DamagingHits"/>
+		<Section collapsed="false" id="DamageTaken" subsection="EffectiveHealthPool"/>
+		<Section collapsed="false" id="DamageTaken" subsection="MaximumHitTaken"/>
+		<Section collapsed="true" id="DamageTaken" subsection="RecoupandHitTakenOverTime"/>
+		<Section collapsed="false" id="DamageTaken" subsection="DotsandBuildDegens"/>
+		<Section collapsed="true" id="DamageTaken" subsection="EnemyDegens"/>
+	</Calcs>
+	<Notes>
+		
+	</Notes>
+	<Party ShowAdvanceTools="false" destination="All" append="false"/>
+	<TreeView showStatDifferences="true" zoomY="0" zoomLevel="3" zoomX="0" searchStr=""/>
+	<Tree activeSpec="1">
+		<Spec treeVersion="0_5" masteryEffects="" classInternalId="10" nodes="1347,14958,48198,60083,14725,26931,34233,17923,62841,49220,25779,58182,13419,24475,32683,29361,59759,21336,50098,18826,74,15829,40068,17548,53941,44683,61196,46146,18970,24647,65437,55270,63064,43691,7344,62984,17366,56045,30634,41076,52980" ascendancyInternalId="Monk3" classId="10" ascendClassId="3" secondaryAscendClassId="nil">
+			<URL>
+				https://www.pathofexile.com/passive-skill-tree/AAAABgoDJwVDOm68RuqzOYVpM4W5RgP1ecBEZLPjRjRrX5t_q3Kx6W9TWMOySYo91ZyERIzSte8MtEJKGmBH_53X5vZYqqscsPYIQ9ba7XeqoHTO9AAA
+			</URL>
+			<Sockets/>
+			<Overrides>
+				<AttributeOverride strNodes="43691,61196,56045,24647" dexNodes="" intNodes=""/>
+			</Overrides>
+		</Spec>
+	</Tree>
+	<Config activeConfigSet="1">
+		<ConfigSet id="1">
+			<Placeholder number="1" name="sigilOfPowerStages"/>
+			<Placeholder number="82" name="enemyLevel"/>
+			<Placeholder number="1" name="multiplierStunnedRecently"/>
+			<Placeholder number="10" name="demonFormStacks"/>
+			<Placeholder number="20" name="enemyDistance"/>
+			<Placeholder number="70" name="enemyDamageRollRange"/>
+			<Placeholder number="50" name="enemyFireResist"/>
+			<Placeholder number="50" name="enemyColdResist"/>
+			<Placeholder number="50" name="enemyLightningResist"/>
+			<Placeholder number="700" name="enemySpeed"/>
+			<Placeholder number="5" name="enemyCritChance"/>
+			<Placeholder number="30" name="enemyCritDamage"/>
+			<Placeholder number="1" name="multiplierDifferentAmmoFired"/>
+			<Placeholder number="965" name="enemyPhysicalDamage"/>
+			<Placeholder number="1" name="multiplierWarcryUsedRecently"/>
+			<Placeholder number="965" name="enemyColdDamage"/>
+			<Placeholder number="965" name="enemyFireDamage"/>
+			<Placeholder number="386" name="enemyChaosDamage"/>
+			<Placeholder number="15" name="multiplierWitheredStackCountSelf"/>
+			<Placeholder number="3" name="enemyLightningPen"/>
+			<Placeholder number="3" name="enemyColdPen"/>
+			<Placeholder number="3" name="enemyFirePen"/>
+			<Placeholder number="8063" name="enemyArmour"/>
+			<Placeholder number="1175" name="enemyEvasion"/>
+			<Placeholder number="10" name="conditionCorruptingCryStages"/>
+			<Placeholder number="1" name="ShockStacks"/>
+			<Placeholder number="1" name="multiplierDifferentGrenadeFired"/>
+			<Placeholder number="100" name="multiplierCurrentEnergyShield"/>
+			<Placeholder number="20" name="enemyCriticalWeaknessStacks"/>
+			<Placeholder number="1" name="ChillStacks"/>
+			<Placeholder number="1" name="ScorchStacks"/>
+			<Placeholder number="0" name="enemyChaosResist"/>
+			<Placeholder number="965" name="enemyLightningDamage"/>
+		</ConfigSet>
+	</Config>
+	<Skills defaultGemQuality="nil" sortGemsByDPS="true" activeSkillSet="1" showSupportGemTypes="ALL" showLegacyGems="false" defaultGemLevel="normalMaximum" sortGemsByDPSField="CombinedDPS">
+		<SkillSet id="1">
+			<Skill enabled="true" mainActiveSkill="1" includeInFullDPS="nil" mainActiveSkillCalcs="1" label="">
+				<Gem quality="0" corruptLevel="0" corrupted="false" gemId="Metadata/Items/Gems/SkillGemCrushingFear" variantId="CrushingFear" enabled="true" enableGlobal2="true" nameSpec="Crushing Fear" enableGlobal1="true" skillId="CrushingFearPlayer" level="20" count="1"/>
+				<Gem quality="0" corruptLevel="0" corrupted="false" gemId="Metadata/Items/Gem/SupportGemBiddingThree" variantId="BiddingSupportThree" enabled="true" enableGlobal2="true" nameSpec="Bidding III" enableGlobal1="true" skillId="SupportBiddingPlayerThree" level="1" count="1"/>
+				<Gem quality="0" corruptLevel="0" corrupted="false" gemId="Metadata/Items/Gem/SupportGemAcrimony" variantId="AcrimonySupport" enabled="true" enableGlobal2="true" nameSpec="Acrimony" enableGlobal1="true" skillId="SupportAcrimonyPlayer" level="1" count="1"/>
+				<Gem quality="0" corruptLevel="0" corrupted="false" gemId="Metadata/Items/Gem/SupportGemAlignmentThree" variantId="AlignmentSupportThree" enabled="true" enableGlobal2="true" nameSpec="Alignment III" enableGlobal1="true" skillId="SupportAlignmentPlayerThree" level="1" count="1"/>
+			</Skill>
+			<Skill enabled="true" mainActiveSkill="nil" source="Tree:50098" includeInFullDPS="nil" mainActiveSkillCalcs="nil" label="">
+				<Gem quality="0" corruptLevel="nil" corrupted="nil" gemId="Metadata/Items/Gem/SkillGemAscendancyIntoTheBreach" variantId="IntoTheBreach" enabled="true" enableGlobal2="nil" nameSpec="Into the Breach" enableGlobal1="true" skillId="IntoTheBreachPlayer" level="1" count="nil"/>
+			</Skill>
+		</SkillSet>
+	</Skills>
+</PathOfBuilding2>

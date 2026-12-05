@@ -1,0 +1,38 @@
+name: Something's missing
+description: You went to do something and POETool couldn't, or a page doesn't show what you needed.
+title: "Missing: "
+labels: ["missing"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What were you trying to do?
+      placeholder: Work out which ring to buy next for my Infernalist.
+    validations:
+      required: true
+  - type: textarea
+    id: missing
+    attributes:
+      label: What was missing?
+      placeholder: The plan listed the mods but didn't say which ones matter most.
+    validations:
+      required: true
+  - type: dropdown
+    id: importance
+    attributes:
+      label: How much does it matter to you?
+      options:
+        - I can't use POETool without it
+        - It would make POETool much more useful
+        - Nice to have
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Filled in by POETool's "Send feedback" page.

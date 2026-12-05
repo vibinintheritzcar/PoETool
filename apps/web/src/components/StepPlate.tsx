@@ -1,0 +1,164 @@
+import { Check, Circle, CircleDot, Diamond, Eye, Gem, Info, Network, RotateCcw, Search, Shirt, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { href } from "../app/router.ts";
+import { STATS, describeChange, formatStat, label } from "../data/stats.ts";
+import type { Part, StatKey, Stats, UpgradeStep } from "../data/types.ts";
+
+const KIND = {
+  gear: { icon: Shirt, label: "Gear" },
+  gem: { icon: Gem, label: "Skill gem" },
+  passive: { icon: Network, label: "Passive tree" },
+} as const;
+
+/** The first sentence of a step's reason: enough to see why it matters at a glance. */
+const firstSentence = (text: string) => {
+  const m = text.match(/^.*?[.!?](?=\s|$)/);
+  return m ? m[0] : text;
+};
+
+const PART_ICON = { ring: Circle, amulet: Diamond, body: Shirt, gem: Gem, points: CircleDot, notable: Sparkles } as const;
+
+function PartsBox({ parts }: { parts: Part[] }) {
+  return (
+    <div className="parts">
+      <p className="parts-title">You need</p>
+      <ul>
+        {parts.map((p) => {
+          const Icon = PART_ICON[p.icon];
+          return (
+            <li key={p.name} className={`part tone-${p.tone}`}>
+              <span className="part-qty">{p.qty}×</span>
+              <span className="part-icon" aria-hidden="true">
+                <Icon strokeWidth={1.75} />
+              </span>
+              <span>
+                <span className="part-name">{p.name}</span>
+                <span className="part-lines">
+                  {p.lines.map((l) => (
+                    <span key={l}>
+                      {l}
+                    </span>
+                  ))}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+interface StepPlateProps {
+  step: UpgradeStep;
+  index: number;
+  state: "done" | "next" | "later";
+  open: boolean;
+  onToggle(): void;
+  previewing: boolean;
+  onPreview(on: boolean): void;
+  onDone(): void;
+  /** Stats before this step, to describe its changes. */
+  before: Stats;
+  exact: boolean;
+}
+
+export function StepPlate({ step, index, state, open, onToggle, previewing, onPreview, onDone, before, exact }: StepPlateProps) {
+  const [note, setNote] = useState(false);
+  const Kind = KIND[step.kind];
+  const bodyId = `step-${step.id}-body`;
+  const changes = (Object.keys(step.effects) as StatKey[])
+    .filter((k) => k in STATS)
+    .map((k) => {
+      const b = before[k] ?? 0;
+      const a = b + (step.effects[k] ?? 0);
+      const big = STATS[k].percent ? Math.abs(a - b) >= 10 : Math.abs(a - b) / Math.max(b, 1) >= 0.1;
+      return { k, b, a, big };
+    });
+
+  return (
+    <article className={`step is-${state} ${open ? "is-open" : ""}`} aria-label={`Step ${index}: ${step.title}`}>
+      <button className="step-toggle" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
+        <span className="step-num" aria-hidden="true">
+          {state === "done" ? <Check strokeWidth={2.5} /> : index}
+        </span>
+        <span>
+          <span className="step-title">
+            <Kind.icon className="step-kind-icon" aria-hidden="true" strokeWidth={2} />
+            <span className="sr-only">{Kind.label}: </span>
+            {step.title}
+            {state === "done" && <span className="sr-only">, done</span>}
+            {state === "next" && <span className="sr-only">, do this next</span>}
+          </span>
+          {!open && state !== "done" && <span className="step-short">{firstSentence(step.why)}</span>}
+        </span>
+        <span className="step-gain">{step.headline}</span>
+      </button>
+
+      {open && (
+        <div className="step-body" id={bodyId}>
+          <div>
+            <p className="step-why">{step.why}</p>
+            <div className="chips" aria-label="What changes">
+              {changes.map(({ k, b, a, big }) => (
+                <span key={k} className={`chip ${big ? "is-new" : ""}`}>
+                  {label(k, exact)}{" "}
+                  {STATS[k].percent ? (
+                    <>
+                      {formatStat(k, b)} → {formatStat(k, a)}
+                    </>
+                  ) : (
+                    <span className={a >= b ? "up" : "down"}>{describeChange(k, b, a)}</span>
+                  )}
+                </span>
+              ))}
+            </div>
+          </div>
+          <PartsBox parts={step.parts} />
+          <div className="step-actions">
+            {state !== "done" && step.kind === "gear" && (
+              <button className="btn btn-primary" onClick={() => setNote((n) => !n)} aria-expanded={note}>
+                <Search aria-hidden="true" />
+                Find on trade
+              </button>
+            )}
+            {state !== "done" && step.kind === "passive" && (
+              <a className="btn btn-primary" href={href("tree", { focus: String(step.passiveTarget ?? "") })}>
+                <Network aria-hidden="true" />
+                Show on tree
+              </a>
+            )}
+            {state !== "done" && step.kind === "gem" && (
+              <a className="btn btn-primary" href={href("skills")}>
+                <Gem aria-hidden="true" />
+                Show in skills
+              </a>
+            )}
+            {state !== "done" && (
+              <button className="btn btn-mark" aria-pressed={previewing} onClick={() => onPreview(!previewing)}>
+                <Eye aria-hidden="true" />
+                {previewing ? "Stop preview" : "Preview in my build"}
+              </button>
+            )}
+            <button className="btn btn-quiet" onClick={onDone}>
+              {state === "done" ? <RotateCcw aria-hidden="true" /> : <Check aria-hidden="true" />}
+              {state === "done" ? "Mark as not done" : "Mark as done"}
+            </button>
+          </div>
+          {note && (
+            <p className="inline-note" role="status">
+              <Info aria-hidden="true" />
+              <span>
+                Trade searches arrive with trade support in a later version. For now, search the{" "}
+                <a href="https://www.pathofexile.com/trade2" target="_blank" rel="noreferrer">
+                  official trade site
+                </a>{" "}
+                for the mods in the parts box.
+              </span>
+            </p>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}

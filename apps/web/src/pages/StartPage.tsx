@@ -1,0 +1,91 @@
+import { Sparkles, UserRound } from "lucide-react";
+import { navigate } from "../app/router.ts";
+import { ImportBox } from "../components/ImportBox.tsx";
+import { useJourney } from "../state/journey.tsx";
+
+export function StartPage() {
+  const j = useJourney();
+
+  return (
+    <div className="page">
+      <div className="start">
+        <div>
+          <h1>Find out what to upgrade next</h1>
+          <p className="lede">
+            Open your character and POETool works out its numbers with Path of Building's own engine, compares it with a
+            build you'd like to reach, and lists the upgrades that help most, in order.
+          </p>
+
+          <ImportBox
+            role="character"
+            label="Open your character"
+            hint="Paste a Path of Building code. In Path of Building, open Import/Export and copy the code."
+            submitLabel="Open character"
+            onDone={() => navigate("character")}
+          />
+
+          <div className="alt-options">
+            <div className="alt">
+              <UserRound aria-hidden="true" strokeWidth={1.75} />
+              <span>
+                <strong>Import from your Path of Exile account</strong>
+                <span>Coming in a later version, once GGG approves account access.</span>
+              </span>
+              <button className="btn" disabled>
+                Sign in
+              </button>
+            </div>
+            <div className="alt">
+              <Sparkles aria-hidden="true" strokeWidth={1.75} />
+              <span>
+                <strong>Not ready? Try the example</strong>
+                <span>A level 68 Infernalist with a target build and a 5-step upgrade plan.</span>
+              </span>
+              <button
+                className="btn"
+                onClick={() => {
+                  j.loadExample("character");
+                  j.loadExample("target");
+                  navigate("character");
+                }}
+              >
+                Open the example
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <aside className="plate howto" aria-labelledby="howto-title">
+          <h2 id="howto-title">How it works</h2>
+          <ol>
+            <li>
+              <span className="howto-num" aria-hidden="true">1</span>
+              <span>
+                <strong>Your character</strong>
+                <p>See how tough you are and how hard you hit, in plain words, with anything urgent called out.</p>
+              </span>
+            </li>
+            <li>
+              <span className="howto-num" aria-hidden="true">2</span>
+              <span>
+                <strong>Target build</strong>
+                <p>Pick a build to aim for, like a guide you're following, and see how far away it is.</p>
+              </span>
+            </li>
+            <li>
+              <span className="howto-num" aria-hidden="true">3</span>
+              <span>
+                <strong>Upgrade plan</strong>
+                <p>Step-by-step upgrades, each with exactly what to get and what it changes.</p>
+              </span>
+            </li>
+          </ol>
+          <p className="howto-version">
+            Numbers come from Path of Building {__POB_VERSION__}, running unchanged in your browser. Nothing you paste leaves
+            this device.
+          </p>
+        </aside>
+      </div>
+    </div>
+  );
+}

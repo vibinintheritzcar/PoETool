@@ -1,0 +1,53 @@
+name: CI
+
+# Pushes to main are built and checked by deploy.yml; this covers branches and pull requests.
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+
+jobs:
+  parity:
+    name: Engine parity + web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Fetch pinned PoB2 release
+        run: pnpm pob2:fetch
+
+      - name: Build WebAssembly runtime
+        run: pnpm engine:wasm
+
+      - name: Reference outputs (native LuaJIT)
+        run: pnpm ref:native
+
+      - name: Engine outputs (WebAssembly)
+        run: pnpm ref:wasm
+
+      - name: Compare (must be identical)
+        run: pnpm ref:compare
+
+      - name: Catalogue + engine bundle
+        run: pnpm catalog:tree && pnpm engine:bundle
+
+      - run: pnpm typecheck
+
+      - name: Build web app
+        run: pnpm --filter @poetool/web build
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parity-report
+          path: tests/golden/out/parity-report.json
+          if-no-files-found: ignore

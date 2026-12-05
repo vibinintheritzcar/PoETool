@@ -1,0 +1,205 @@
+import { Gem, Network, Shirt } from "lucide-react";
+import { href } from "../app/router.ts";
+import { diffIsEmpty, type GearChange, type RealDiff } from "../data/diff.ts";
+import type { BuildView } from "../data/types.ts";
+import { useTreeData } from "../tree/treeData.ts";
+
+const list = (items: string[]) =>
+  items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+const GEAR_ORDER: Record<GearChange["kind"], number> = { unique: 0, empty: 1, mods: 2 };
+
+function GearRow({ change }: { change: GearChange }) {
+  const { slot, yours, theirs, kind, lacking } = change;
+  return (
+    <li className="diffrow">
+      <p className="diffrow-title">{slot}</p>
+      {kind === "unique" && (
+        <p className="diffrow-text">
+          Your target uses the unique <span className="r-unique">{theirs.name}</span> here. You have{" "}
+          <span className={`r-${yours!.rarity}`}>{yours!.name}</span>.
+        </p>
+      )}
+      {kind === "empty" && (
+        <p className="diffrow-text">
+          Nothing equipped. Your target has <span className={`r-${theirs.rarity}`}>{theirs.name}</span> ({theirs.base}).
+        </p>
+      )}
+      {kind === "mods" && (
+        <p className="diffrow-text">
+          Your <span className={`r-${yours!.rarity}`}>{yours!.name}</span> is missing {lacking.length} of the mods on your target's{" "}
+          {theirs.base}.
+        </p>
+      )}
+      {lacking.length > 0 && kind !== "unique" && (
+        <div className="parts parts-inline">
+          <p className="parts-title">Look for</p>
+          <ul className="part-lines">
+            {lacking.slice(0, 6).map((m, i) => (
+              <li key={i}>{m}</li>
+            ))}
+            {lacking.length > 6 && <li className="more">and {lacking.length - 6} more</li>}
+          </ul>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Part-by-part differences between your character and a real target build. */
+export function DiffPlan({ diff, you, target }: { diff: RealDiff; you: BuildView; target: BuildView }) {
+  const missing = diff.passives?.missing ?? [];
+  const tree = useTreeData(missing.length > 0);
+  const byId = tree ? new Map(tree.nodes.map((n) => [n.id, n])) : null;
+  // Main-tree passives cost passive points; ascendancy passives come from trials, so they're listed apart.
+  const known = byId ? missing.map((id) => byId.get(id)).filter((n) => n !== undefined) : [];
+  const onTree = known.filter((n) => !n.a);
+  const ascendancy = known.filter((n) => n.a && (n.k === "notable" || n.k === "keystone"));
+  const sameAscendancy = !!you.ascendancy && you.ascendancy === target.ascendancy;
+  const named = onTree
+    .filter((n) => n.k === "notable" || n.k === "keystone")
+    .sort((a, b) => (a.k === b.k ? a.n.localeCompare(b.n) : a.k === "keystone" ? -1 : 1));
+  const extraIds = diff.passives?.extra ?? [];
+  const extra = byId ? extraIds.filter((id) => byId.get(id) && !byId.get(id)!.a).length : extraIds.length;
+  const gear = [...diff.gear].sort((a, b) => GEAR_ORDER[a.kind] - GEAR_ORDER[b.kind]);
+
+  if (diffIsEmpty(diff)) {
+    return (
+      <div className="empty" style={{ paddingTop: "var(--s4)" }}>
+        <h2>You already match {target.name}</h2>
+        <p>Your gems, passives and gear line up with the target's. The comparison shows where the numbers still differ.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="diffplan">
+      <p className="section-lede">
+        Everything {target.name} has that you don't. Not ranked by impact yet: start with gems, which are cheap and quick to swap,
+        then passives, then gear.
+      </p>
+
+      {diff.skills.length > 0 && (
+        <section className="plate diffgroup" aria-labelledby="dg-gems">
+          <h3 id="dg-gems">
+            <Gem aria-hidden="true" strokeWidth={1.75} />
+            Skill gems
+            <span className="diffgroup-count">
+              {diff.skills.length} {diff.skills.length === 1 ? "change" : "changes"}
+            </span>
+          </h3>
+          <ul className="difflist">
+            {diff.skills.map((c) => (
+              <li key={c.skill} className="diffrow">
+                <p className="diffrow-title">
+                  {c.kind === "missing" ? `Add ${c.skill}` : `Change the supports on ${c.skill}`}
+                  {c.main && <span className="tag">Main skill</span>}
+                </p>
+                {c.kind === "missing" ? (
+                  <p className="diffrow-text">
+                    Your target uses {c.skill}
+                    {c.add.length ? ` with ${list(c.add)}` : ""}. You don't have it yet.
+                  </p>
+                ) : (
+                  <ul className="swaplist">
+                    {c.add.map((s) => (
+                      <li key={`+${s}`} className="is-add">
+                        Add {s}
+                      </li>
+                    ))}
+                    {c.remove.map((s) => (
+                      <li key={`-${s}`} className="is-remove">
+                        Take out {s}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+          <a className="btn btn-small" href={href("skills")}>
+            Open your skills
+          </a>
+        </section>
+      )}
+
+      {(onTree.length > 0 || ascendancy.length > 0) && (
+        <section className="plate diffgroup" aria-labelledby="dg-tree">
+          <h3 id="dg-tree">
+            <Network aria-hidden="true" strokeWidth={1.75} />
+            Passive tree
+            <span className="diffgroup-count">
+              {onTree.length > 0
+                ? `${onTree.length} ${onTree.length === 1 ? "passive" : "passives"} to add`
+                : `${ascendancy.length} ascendancy`}
+            </span>
+          </h3>
+          {onTree.length > 0 && (
+            <p className="diffrow-text">
+              Your target has {onTree.length} passives you don't
+              {named.length ? ", including these notables and keystones:" : "."}
+            </p>
+          )}
+          {named.length > 0 && (
+            <ul className="namelist">
+              {named.slice(0, 12).map((n) => (
+                <li key={n.id} className={n.k === "keystone" ? "is-keystone" : ""}>
+                  {n.n}
+                </li>
+              ))}
+              {named.length > 12 && <li className="more">and {named.length - 12} more</li>}
+            </ul>
+          )}
+          {ascendancy.length > 0 && sameAscendancy && (
+            <>
+              <p className="diffrow-text">Ascendancy passives your target takes and you don't (from the trials, not passive points):</p>
+              <ul className="namelist">
+                {ascendancy.map((n) => (
+                  <li key={n.id}>{n.n}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {ascendancy.length > 0 && !sameAscendancy && (
+            <p className="diff-note">
+              Your target is a {target.ascendancy ?? target.className} and you're a {you.ascendancy ?? you.className}, so its
+              ascendancy passives don't carry over.
+            </p>
+          )}
+          {extra > 0 && (
+            <p className="diff-note">
+              You also have {extra} {extra === 1 ? "passive" : "passives"} your target doesn't. Refunding passives costs gold, so
+              add the missing ones first.
+            </p>
+          )}
+          {onTree.length > 0 && (
+            <a className="btn btn-primary" href={href("tree")}>
+              <Network aria-hidden="true" />
+              Show them on the tree
+            </a>
+          )}
+        </section>
+      )}
+
+      {gear.length > 0 && (
+        <section className="plate diffgroup" aria-labelledby="dg-gear">
+          <h3 id="dg-gear">
+            <Shirt aria-hidden="true" strokeWidth={1.75} />
+            Gear
+            <span className="diffgroup-count">
+              {gear.length} {gear.length === 1 ? "slot" : "slots"}
+            </span>
+          </h3>
+          <ul className="difflist">
+            {gear.map((c) => (
+              <GearRow key={c.slot} change={c} />
+            ))}
+          </ul>
+          <a className="btn btn-small" href={href("gear")}>
+            Open your gear
+          </a>
+        </section>
+      )}
+    </div>
+  );
+}

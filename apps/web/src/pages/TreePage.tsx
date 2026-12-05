@@ -1,0 +1,118 @@
+import { Search } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { href } from "../app/router.ts";
+import { useJourney } from "../state/journey.tsx";
+import { TreeView, type TreeData } from "../tree/TreeView.tsx";
+
+/** Shortest path of new passives from the allocated set to a target passive. */
+function pathTo(data: TreeData, allocated: number[], target: number): number[] {
+  const adj = new Map<number, number[]>();
+  for (const [a, b] of data.links) {
+    (adj.get(a) ?? adj.set(a, []).get(a)!).push(b);
+    (adj.get(b) ?? adj.set(b, []).get(b)!).push(a);
+  }
+  const prev = new Map<number, number | null>();
+  const queue = [...allocated];
+  for (const id of allocated) prev.set(id, null);
+  while (queue.length) {
+    const cur = queue.shift()!;
+    if (cur === target) break;
+    for (const nb of adj.get(cur) ?? []) {
+      if (!prev.has(nb)) {
+        prev.set(nb, cur);
+        queue.push(nb);
+      }
+    }
+  }
+  if (!prev.has(target)) return [];
+  const path: number[] = [];
+  for (let at: number | null | undefined = target; at != null && !allocated.includes(at); at = prev.get(at)) path.push(at);
+  return path.reverse();
+}
+
+export function TreePage({ focus }: { focus: number | null }) {
+  const j = useJourney();
+  const [search, setSearch] = useState("");
+  const [count, setCount] = useState(0);
+  const [data, setData] = useState<TreeData | null>(null);
+  const onData = useCallback((d: TreeData) => setData(d), []);
+
+  const allocated = j.character?.allocated ?? null;
+  const passiveStep = j.steps.find((s) => s.kind === "passive" && !j.done.includes(s.id));
+  const stepPath = useMemo(
+    () => (data && allocated && passiveStep?.passiveTarget ? pathTo(data, allocated, passiveStep.passiveTarget) : []),
+    [data, allocated, passiveStep?.passiveTarget],
+  );
+  // With a real target and no example step, highlight every passive the target has that you don't.
+  const targetMissing = useMemo(() => {
+    const missing = j.realDiff?.passives?.missing ?? [];
+    if (!data || !missing.length) return [];
+    const onTree = new Set(data.nodes.map((n) => n.id));
+    return missing.filter((id) => onTree.has(id));
+  }, [data, j.realDiff]);
+  const comparing = !stepPath.length && targetMissing.length > 0;
+  const planned = comparing ? targetMissing : stepPath;
+  const stepIndex = passiveStep ? j.steps.indexOf(passiveStep) + 1 : 0;
+
+  return (
+    <div className="treepage">
+      <div className="page">
+        <TreeView
+          allocated={allocated}
+          planned={planned}
+          focus={focus ?? (stepPath.length ? stepPath[stepPath.length - 1] : null)}
+          plannedLabel={comparing ? "In your target build, not yours" : undefined}
+          search={search}
+          onSearchCount={setCount}
+          onData={onData}
+        />
+        <div className="tree-tools">
+          <label className="tree-search">
+            <Search aria-hidden="true" />
+            <span className="sr-only">Search passives</span>
+            <input placeholder="Search passives, like cold resistance" value={search} onChange={(e) => setSearch(e.target.value)} />
+            {search.trim().length >= 2 && <small>{count} found</small>}
+          </label>
+          <p className="tree-legend">
+            <span>
+              <i className="dot dot-alloc" aria-hidden="true" /> Allocated
+            </span>
+            <span>
+              <i className="dot dot-open" aria-hidden="true" /> Not allocated
+            </span>
+            {planned.length > 0 && (
+              <span>
+                <i className="dot dot-plan" aria-hidden="true" /> {comparing ? "In your target, not yours" : "Suggested by your plan"}
+              </span>
+            )}
+          </p>
+          {comparing && (
+            <div className="tree-plan">
+              <strong>
+                {targetMissing.length} passives from {j.target?.name}
+              </strong>
+              <span>The highlighted passives are in your target build and not in yours. </span>
+              <a href={href("plan")}>Back to the plan</a>
+            </div>
+          )}
+          {passiveStep && stepPath.length > 0 && (
+            <div className="tree-plan">
+              <strong>
+                Step {stepIndex}: {passiveStep.title}
+              </strong>
+              <span>The highlighted passives are the {stepPath.length} to take, in order from your tree. </span>
+              <a href={href("plan", { step: passiveStep.id })}>Back to the plan</a>
+            </div>
+          )}
+          {!j.character && (
+            <div className="tree-plan" style={{ borderColor: "var(--line)" }}>
+              <strong>No character open</strong>
+              <span>Open your character to see your passives here. </span>
+              <a href={href("start")}>Open your character</a>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

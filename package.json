@@ -1,0 +1,26 @@
+{
+  "name": "poetool",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "pob2:fetch": "node tools/pipeline/fetch-pob2.mjs",
+    "engine:wasm": "node tools/pipeline/build-wasm.mjs",
+    "engine:bundle": "node tools/pipeline/bundle-pob2.mjs",
+    "catalog:tree": "node tools/pipeline/extract-tree.mjs",
+    "corpus:generate": "node tools/ref/generate-corpus.mjs",
+    "ref:native": "node tools/ref/run-native.mjs",
+    "ref:wasm": "node tools/ref/run-wasm.mjs",
+    "ref:compare": "node tools/ref/compare.mjs",
+    "parity": "pnpm ref:native && pnpm ref:wasm && pnpm ref:compare",
+    "dev": "pnpm --filter @poetool/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

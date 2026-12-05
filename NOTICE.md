@@ -1,0 +1,17 @@
+# Notices
+
+POETool is a fan-made tool. It is not affiliated with or endorsed by Grinding Gear Games.
+Path of Exile and Path of Exile 2 are trademarks of Grinding Gear Games.
+
+## Third-party software
+
+| Component | Use | License |
+|---|---|---|
+| [Path of Building Community (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | Calculation engine and game data, run unchanged | MIT. Copyright (c) 2016 David Gowor and contributors. The full text ships in `vendor/pob2/LICENSE.md` and must accompany any distribution of the engine bundle. |
+| [Lua 5.2.4](https://www.lua.org) | Runtime compiled to WebAssembly (patched for LuaJIT compatibility) | MIT. Copyright (c) 1994–2015 Lua.org, PUC-Rio |
+| [luautf8](https://github.com/starwing/luautf8) | `lua-utf8` module required by PoB | MIT |
+| [zlib](https://zlib.net) | Inflate/Deflate for build codes | zlib license |
+| `bit` module (`packages/engine/native/lbit.c`) | LuaBitOp-compatible API, written for POETool | Same as POETool |
+| [PixiJS](https://pixijs.com), [React](https://react.dev) | UI | MIT |
+| [Lucide](https://lucide.dev) (`lucide-react`) | Interface icons | ISC. Copyright (c) Lucide Contributors |
+| [Archivo](https://github.com/Omnibus-Type/Archivo) | Interface typeface (variable, weight and width axes), self-hosted in `apps/web/src/assets/fonts/` | SIL Open Font License 1.1. Copyright 2020 The Archivo Project Authors |
