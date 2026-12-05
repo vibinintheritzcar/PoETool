@@ -45,8 +45,9 @@ In the same pull request as the change, update whatever it made stale:
 
 ## Environment
 
-- Node 22+, pnpm and Docker (Emscripten and the native LuaJIT parity check run in Docker).
+- Node 22+, pnpm and Docker (Emscripten and the native LuaJIT parity check run in Docker). Python 3.14+
+  with Pillow (`pip install pillow==13.0.0`) for the passive tree art.
 - First run: `pnpm install`, `pnpm pob2:fetch`, `pnpm engine:wasm`, `pnpm parity`, `pnpm catalog:tree`,
-  `pnpm engine:bundle`, then `pnpm dev`.
+  `pnpm catalog:art`, `pnpm engine:bundle`, then `pnpm dev`.
 - The dev server runs on port 5180. Port 5173 is taken on the owner's machine (Windows, PowerShell).
 - The `gh` CLI is signed in as the repository owner on their machine.

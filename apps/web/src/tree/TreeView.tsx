@@ -1,10 +1,13 @@
-// Passive tree in PixiJS (WebGL), drawn as line art: open passives are outlined rings,
-// allocated ones are filled ink, and passives your plan suggests are ringed in highlighter.
+// Passive tree in PixiJS (WebGL), drawn with Path of Building's own art and rules: each passive's
+// icon in its frame, dimmed until allocated, with links following PoB's orbit arcs. Allocated links
+// are ink; passives your plan suggests get PoB's "can allocate" frame and a highlighter ring.
+// Without the art (tools/pipeline/extract-tree-art.py hasn't run) it falls back to line art.
 import { useEffect, useRef, useState } from "react";
-import { Application, Container, Graphics } from "pixi.js";
+import { Application, Container, Graphics, Sprite, type Texture } from "pixi.js";
 // Pixi builds shader uploads with new Function() unless this is loaded; the site's
 // Content-Security-Policy (apps/web/public/_headers) doesn't allow eval.
 import "pixi.js/unsafe-eval";
+import { loadTreeArt } from "./treeArt.ts";
 import { loadTreeData } from "./treeData.ts";
 
 export interface TreeNode {
@@ -15,13 +18,33 @@ export interface TreeNode {
   n: string;
   s: string[];
   a?: string;
+  /** Icon asset name (none for jewel sockets and class starts). */
+  i?: string;
+  /** Icon half-size, in tree units. */
+  w?: number;
+  /** Frame half-size: how far the passive reaches, for drawing and pointing. */
+  r?: number;
+  /** Frame set, an index into TreeData.frames. */
+  f?: number;
 }
+
+/** Two linked passives. A third and fourth number are the centre of the arc PoB draws between them. */
+export type TreeLink = [number, number] | [number, number, number, number];
 
 export interface TreeData {
   version: string;
   bounds: { minX: number; minY: number; maxX: number; maxY: number };
   nodes: TreeNode[];
-  links: [number, number][];
+  links: TreeLink[];
+  /** Frame art per set: [allocated, can allocate, unallocated]. */
+  frames?: [string, string, string][];
+}
+
+/** A passive's sprites, and its frame textures for each state. */
+interface NodeSprites {
+  icon: Sprite | null;
+  frame: Sprite | null;
+  frames: [Texture, Texture, Texture] | null;
 }
 
 interface Scene {
@@ -30,6 +53,8 @@ interface Scene {
   data: TreeData;
   byId: Map<number, TreeNode>;
   grid: Map<string, TreeNode[]>;
+  /** PoB's art for each passive; null when the art couldn't load (line art instead). */
+  sprites: Map<number, NodeSprites> | null;
   allocLinks: Graphics;
   allocNodes: Graphics;
   planLinks: Graphics;
@@ -38,10 +63,15 @@ interface Scene {
   fit(): void;
 }
 
+/** Line-art radii, for passives without PoB's sizes or art. */
 const RADIUS: Record<TreeNode["k"], number> = { normal: 17, attribute: 15, notable: 31, keystone: 48, jewel: 27, start: 60 };
 const C = {
   ground: 0x18212b,
   link: 0x2c3a47,
+  /** Links between PoB's art: a touch lighter, so they read against the frames. */
+  artLink: 0x3d4b59,
+  /** PoB draws unallocated icons at half brightness (PassiveTreeView:LessLuminance). */
+  dim: 0x808080,
   ring: 0x5a6c7e,
   notable: 0x93a3b2,
   ink: 0xe8edf1,
@@ -50,6 +80,28 @@ const C = {
 };
 const CELL = 250;
 const cellKey = (x: number, y: number) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`;
+
+/** How far a passive reaches: PoB's frame size when known, else the line-art radius. */
+const reachOf = (n: TreeNode) => n.r ?? RADIUS[n.k] * 1.3;
+
+/** Draws one link: PoB's arc when the catalogue gives its centre, otherwise a straight line. */
+function addLink(g: Graphics, link: TreeLink, byId: Map<number, TreeNode>) {
+  const a = byId.get(link[0]);
+  const b = byId.get(link[1]);
+  if (!a || !b) return;
+  g.moveTo(a.x, a.y);
+  if (link.length === 4) {
+    const cx = link[2];
+    const cy = link[3];
+    const start = Math.atan2(a.y - cy, a.x - cx);
+    let sweep = Math.atan2(b.y - cy, b.x - cx) - start;
+    if (sweep > Math.PI) sweep -= 2 * Math.PI;
+    if (sweep < -Math.PI) sweep += 2 * Math.PI;
+    g.arc(cx, cy, Math.hypot(a.x - cx, a.y - cy), start, start + sweep, sweep < 0);
+  } else {
+    g.lineTo(b.x, b.y);
+  }
+}
 
 export const KIND_LABEL: Record<TreeNode["k"], string> = {
   normal: "Small passive",
@@ -98,10 +150,16 @@ export function TreeView({
 
     (async () => {
       const [shared, app] = await Promise.all([
-        loadTreeData(),
+        loadTreeData().then(async (d) => ({ d, art: await loadTreeArt(d.version) })),
         (async () => {
           const a = new Application();
-          await a.init({ resizeTo: host, background: C.ground, antialias: true, autoDensity: true, resolution: window.devicePixelRatio || 1 });
+          await a.init({
+            resizeTo: host,
+            background: C.ground,
+            antialias: true,
+            autoDensity: true,
+            resolution: window.devicePixelRatio || 1,
+          });
           return a;
         })(),
       ]);
@@ -110,12 +168,13 @@ export function TreeView({
         return;
       }
       host.appendChild(app.canvas);
+      const { d: treeData, art } = shared;
 
       // Ascendancies sit in their own area of PoB's layout; they get their own view later.
       // A filtered copy: the catalogue is shared, and the plan still needs ascendancy passives.
-      const nodes = shared.nodes.filter((n) => !n.a);
+      const nodes = treeData.nodes.filter((n) => !n.a);
       const mainIds = new Set(nodes.map((n) => n.id));
-      const data: TreeData = { ...shared, nodes, links: shared.links.filter(([a, b]) => mainIds.has(a) && mainIds.has(b)) };
+      const data: TreeData = { ...treeData, nodes, links: treeData.links.filter(([a, b]) => mainIds.has(a) && mainIds.has(b)) };
       onData?.(data);
 
       const world = new Container();
@@ -130,19 +189,40 @@ export function TreeView({
       }
 
       const links = new Graphics();
-      for (const [a, b] of data.links) {
-        const na = byId.get(a)!;
-        const nb = byId.get(b)!;
-        links.moveTo(na.x, na.y).lineTo(nb.x, nb.y);
-      }
-      links.stroke({ width: 5, color: C.link });
+      for (const link of data.links) addLink(links, link, byId);
+      links.stroke({ width: art ? 8 : 5, color: art ? C.artLink : C.link });
 
-      // Open passives as outlined rings: notables and keystones in a lighter ink.
+      // PoB's art: icons (dimmed until allocated), then frames on top. Passives the art doesn't
+      // cover (class starts, or everything when the art is missing) get line-art rings.
+      const icons = new Container();
+      const frames = new Container();
+      const sprites = art ? new Map<number, NodeSprites>() : null;
+      const ringed: TreeNode[] = [];
+      for (const n of data.nodes) {
+        const set = art && n.f !== undefined ? data.frames?.[n.f] : undefined;
+        const frameTextures = set && set.map((name) => art!.get(name));
+        const iconTexture = art && n.i ? art.get(n.i) : undefined;
+        if (!sprites || !frameTextures || frameTextures.some((tex) => !tex)) {
+          ringed.push(n);
+          continue;
+        }
+        let icon: Sprite | null = null;
+        if (iconTexture && n.w) {
+          icon = new Sprite({ texture: iconTexture, anchor: 0.5, x: n.x, y: n.y, width: n.w * 2, height: n.w * 2, tint: C.dim });
+          icons.addChild(icon);
+        }
+        const size = (n.r ?? RADIUS[n.k]) * 2;
+        const frame = new Sprite({ texture: frameTextures[2]!, anchor: 0.5, x: n.x, y: n.y, width: size, height: size });
+        frames.addChild(frame);
+        sprites.set(n.id, { icon, frame, frames: frameTextures as [Texture, Texture, Texture] });
+      }
+
+      // Line art: open passives as outlined rings, notables and keystones in a lighter ink.
       const rings = new Graphics();
-      for (const n of data.nodes) if (n.k === "normal" || n.k === "attribute") rings.circle(n.x, n.y, RADIUS[n.k]);
+      for (const n of ringed) if (n.k === "normal" || n.k === "attribute") rings.circle(n.x, n.y, RADIUS[n.k]);
       rings.fill({ color: C.ground }).stroke({ width: 5, color: C.ring });
       const bigRings = new Graphics();
-      for (const n of data.nodes) if (n.k !== "normal" && n.k !== "attribute") bigRings.circle(n.x, n.y, RADIUS[n.k]);
+      for (const n of ringed) if (n.k !== "normal" && n.k !== "attribute") bigRings.circle(n.x, n.y, RADIUS[n.k]);
       bigRings.fill({ color: C.ground }).stroke({ width: 7, color: C.notable });
 
       const allocLinks = new Graphics();
@@ -150,7 +230,7 @@ export function TreeView({
       const planLinks = new Graphics();
       const planNodes = new Graphics();
       const searchRings = new Graphics();
-      world.addChild(links, allocLinks, planLinks, rings, bigRings, allocNodes, planNodes, searchRings);
+      world.addChild(links, allocLinks, planLinks, icons, frames, rings, bigRings, allocNodes, planNodes, searchRings);
 
       const fit = () => {
         const { minX, minY, maxX, maxY } = data.bounds;
@@ -178,7 +258,7 @@ export function TreeView({
           for (let dy = -1; dy <= 1; dy++)
             for (const n of grid.get(`${cx + dx},${cy + dy}`) ?? []) {
               const d = Math.hypot(n.x - wx, n.y - wy);
-              const reach = Math.max(RADIUS[n.k] * 1.3, 8 / world.scale.x);
+              const reach = Math.max(reachOf(n), 8 / world.scale.x);
               if (d < reach && d < bestD) {
                 best = n;
                 bestD = d;
@@ -228,7 +308,7 @@ export function TreeView({
         cleanups.push(() => window.clearInterval(fpsTimer));
       }
 
-      created = { app, world, data, byId, grid, allocLinks, allocNodes, planLinks, planNodes, searchRings, fit };
+      created = { app, world, data, byId, grid, sprites, allocLinks, allocNodes, planLinks, planNodes, searchRings, fit };
       setScene(created);
     })().catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
 
@@ -241,24 +321,31 @@ export function TreeView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Allocated passives: filled ink.
+  // Allocated passives: PoB's allocated frame and full-brightness icon (filled ink in line art);
+  // planned ones get PoB's "can allocate" frame. Links between allocated passives are ink.
   useEffect(() => {
     if (!scene) return;
-    const { allocLinks, allocNodes, byId, data } = scene;
+    const { allocLinks, allocNodes, byId, data, sprites } = scene;
     allocLinks.clear();
     allocNodes.clear();
-    if (!allocated?.length) return;
-    const set = new Set(allocated);
-    for (const [a, b] of data.links) {
-      if (set.has(a) && set.has(b)) allocLinks.moveTo(byId.get(a)!.x, byId.get(a)!.y).lineTo(byId.get(b)!.x, byId.get(b)!.y);
+    const set = new Set(allocated ?? []);
+    const plan = new Set(planned ?? []);
+    if (sprites) {
+      for (const [id, s] of sprites) {
+        const state = set.has(id) ? 0 : plan.has(id) ? 1 : 2;
+        if (s.frame && s.frames) s.frame.texture = s.frames[state];
+        if (s.icon) s.icon.tint = state === 0 ? 0xffffff : C.dim;
+      }
     }
-    allocLinks.stroke({ width: 10, color: C.ink });
+    if (!set.size) return;
+    for (const link of data.links) if (set.has(link[0]) && set.has(link[1])) addLink(allocLinks, link, byId);
+    allocLinks.stroke({ width: sprites ? 12 : 10, color: C.ink });
     for (const id of set) {
       const n = byId.get(id);
-      if (n) allocNodes.circle(n.x, n.y, RADIUS[n.k]);
+      if (n && !sprites?.has(id)) allocNodes.circle(n.x, n.y, RADIUS[n.k]);
     }
     allocNodes.fill({ color: C.ink });
-  }, [scene, allocated]);
+  }, [scene, allocated, planned]);
 
   // Suggested by the plan: highlighter rings and path.
   useEffect(() => {
@@ -269,17 +356,20 @@ export function TreeView({
     if (!planned?.length) return;
     const set = new Set(planned);
     const alloc = new Set(allocated ?? []);
-    for (const [a, b] of data.links) {
-      if ((set.has(a) && (set.has(b) || alloc.has(b))) || (set.has(b) && alloc.has(a))) {
-        planLinks.moveTo(byId.get(a)!.x, byId.get(a)!.y).lineTo(byId.get(b)!.x, byId.get(b)!.y);
-      }
+    for (const link of data.links) {
+      const [a, b] = link;
+      if ((set.has(a) && (set.has(b) || alloc.has(b))) || (set.has(b) && alloc.has(a))) addLink(planLinks, link, byId);
     }
-    planLinks.stroke({ width: 10, color: C.mark });
-    for (const id of set) {
-      const n = byId.get(id);
-      if (n) planNodes.circle(n.x, n.y, RADIUS[n.k] + 6);
-    }
-    planNodes.fill({ color: C.ground }).stroke({ width: 12, color: C.mark });
+    planLinks.stroke({ width: 12, color: C.mark });
+    const nodes = [...set].flatMap((id) => byId.get(id) ?? []);
+    // Around PoB's frame, so the art stays visible. (Pixi's fill() ends a path, hence two passes.)
+    const drawn = nodes.filter((n) => scene.sprites?.has(n.id));
+    for (const n of drawn) planNodes.circle(n.x, n.y, reachOf(n) + 10);
+    if (drawn.length) planNodes.stroke({ width: 12, color: C.mark });
+    // Line art keeps its filled disc.
+    const lineArt = nodes.filter((n) => !scene.sprites?.has(n.id));
+    for (const n of lineArt) planNodes.circle(n.x, n.y, RADIUS[n.k] + 6);
+    if (lineArt.length) planNodes.fill({ color: C.ground }).stroke({ width: 12, color: C.mark });
   }, [scene, planned, allocated]);
 
   // Zoom to a passive when asked; otherwise open framed on the character's own passives,
@@ -333,7 +423,7 @@ export function TreeView({
     let count = 0;
     for (const n of data.nodes) {
       if (n.n.toLowerCase().includes(q) || n.s.some((s) => s.toLowerCase().includes(q))) {
-        searchRings.circle(n.x, n.y, RADIUS[n.k] * 1.9);
+        searchRings.circle(n.x, n.y, scene.sprites?.has(n.id) ? reachOf(n) + 26 : RADIUS[n.k] * 1.9);
         count++;
       }
     }
@@ -361,7 +451,11 @@ export function TreeView({
             </div>
           ))}
           {plannedRef.current.has(hover.node.id) && <div className="tooltip-plan">{plannedLabel}</div>}
-          {allocated?.includes(hover.node.id) && <div className="tooltip-kind" style={{ marginTop: 6 }}>Allocated</div>}
+          {allocated?.includes(hover.node.id) && (
+            <div className="tooltip-kind" style={{ marginTop: 6 }}>
+              Allocated
+            </div>
+          )}
         </div>
       )}
     </div>
