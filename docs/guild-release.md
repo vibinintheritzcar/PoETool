@@ -15,13 +15,14 @@ Goal: guildmates can use POETool from a link before Path of Exile 2 1.0 launches
 | Compare with a target build: side-by-side numbers, resistance gaps | Done |
 | Real differences from the target: gems (main skill first), passives (shown on the tree), gear (base, rarity, added or removed mods, different rolls) | Done |
 | Gear and skills pages for pasted builds | Done |
-| Passive tree search with keyboard selection, modifier text, and canvas centering | Ready for review |
+| Passive tree search with keyboard selection, modifier text, and canvas centering | Done |
+| Ranked next steps for a real character, no AI key: PoB measures every fitting support, nearby passive, target item and resistance fix, and the best come first, for the goal the player picks (D23) | Done |
 | Example character with a numbered, previewable plan | Done (labelled "Example data") |
 | Send feedback page: three GitHub forms, optional Discord link | Done (Discord link to add) |
 | AI advice: ask a question on the plan; suggestions are measured by PoB2 and become steps. OpenRouter, free or paid models, player's own key | Done (needs a real-key test) |
 | Hosted at poe2.ritzcar.dev (Cloudflare), deployed on every merge to `main` after the engine parity check; previews on pull requests | Done (live since 5 Dec) |
 
-Not in this release: ranking every change by impact (upgrade engine), account import (GGG approval),
+Not in this release: measuring several changes together (sandbox), account import (GGG approval),
 build browsing and indexing other builds (needs poe.ninja's permission), trade searches.
 
 ## Before release (checklist)
@@ -64,15 +65,16 @@ Paste your character, pick the build you're aiming for, and it tells you what's 
 **How to use it**
 1. **Your character:** on the start page, open "Get your Path of Building code". The quickest way is poe.ninja (log in, pick your character, Copy PoB code), no install needed. Paste it anywhere on the site.
 2. **Your target:** paste the PoB code from your build guide.
-3. **The plan:** the gems, passives and gear your target has that you don't, how far your numbers are from it, and resistance gaps to fix first. Point at (or tap) any passive, item or gem for PoB's full details.
+3. **The plan:** your next steps, best first: support gems, passives, your target's items and resistance fixes, each measured on your character. Then everything your target has that you don't. Point at (or tap) any passive, item or gem for PoB's full details.
 
 **What's real right now**
 • Every stat, from PoB's engine
 • Resistance gaps and other problems
+• Your next steps, ranked by how much each helps, no AI needed
 • Gem, passive and gear differences from your target
 • Optional AI advice with your own free OpenRouter account; PoB measures every suggestion before it becomes a step
 
-**Not yet:** ranking every possible change by how much it helps, account import, browsing popular builds, trade searches.
+**Not yet:** measuring several changes together, account import, browsing popular builds, trade searches.
 
 **1.0 heads-up:** until Path of Building releases its 1.0 update, builds with new 1.0 content (the Duelist, new items and passives) may not open, or open with a note saying which parts the numbers leave out. The site updates the same day PoB does.
 

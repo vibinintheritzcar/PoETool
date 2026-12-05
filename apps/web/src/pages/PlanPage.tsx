@@ -1,4 +1,4 @@
-import { Info, PartyPopper } from "lucide-react";
+import { Check, Circle, Info, LoaderCircle, PartyPopper } from "lucide-react";
 import { useEffect, useState } from "react";
 import { href } from "../app/router.ts";
 import { AskPanel } from "../components/AskPanel.tsx";
@@ -6,11 +6,13 @@ import { CompareBars, CompareLegend, ResistanceBudget } from "../components/Comp
 import { DiffPlan } from "../components/DiffPlan.tsx";
 import { NewerContentNote } from "../components/NewerContent.tsx";
 import { StepPlate } from "../components/StepPlate.tsx";
-import { GOALS, STAGE_LABEL } from "../data/ranking.ts";
+import { GOALS, STAGE_LABEL, type RankStage } from "../data/ranking.ts";
 import { MAIN_STATS, addStats } from "../data/stats.ts";
 import type { UpgradeStep } from "../data/types.ts";
 import { useJourney } from "../state/journey.tsx";
 import { EmptyCharacter } from "./EmptyCharacter.tsx";
+
+const RANK_STAGES: RankStage[] = ["fixes", "gems", "passives", "gear"];
 
 export function PlanPage({ focusStep }: { focusStep: string | null }) {
   const j = useJourney();
@@ -125,9 +127,9 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
                 </p>
               )}
               {real && (
-                <p className="section-lede" style={{ margin: 0 }} role="status" aria-live="polite">
+                <p className="section-lede" style={{ margin: 0 }}>
                   {rank.status === "busy"
-                    ? `Path of Building is measuring ${rank.stage ? STAGE_LABEL[rank.stage] : "changes"} on your character…`
+                    ? "Path of Building is measuring changes on your character, one at a time. It takes a few seconds."
                     : `Path of Building measured ${rank.measured} changes on your character, one at a time. Best first; mark steps done as you go.`}
                 </p>
               )}
@@ -172,12 +174,24 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
 
           {(j.planAvailable ? j.steps : ranked).map(renderStep)}
 
-          {real && rank.status === "busy" && ranked.length === 0 && (
-            <div className="rank-busy" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
+          {real && rank.status === "busy" && (
+            <ol className="ask-stages rank-stages" role="status" aria-live="polite">
+              {RANK_STAGES.map((s) => {
+                const at = rank.stage ? RANK_STAGES.indexOf(rank.stage) : -1;
+                const i = RANK_STAGES.indexOf(s);
+                const state = i < at ? "done" : i === at ? "now" : "later";
+                const Icon = state === "done" ? Check : state === "now" ? LoaderCircle : Circle;
+                return (
+                  <li key={s} className={`is-${state}`}>
+                    <Icon aria-hidden="true" strokeWidth={2} />
+                    <span>
+                      Measuring {STAGE_LABEL[s]}
+                      {state === "done" && <span className="sr-only">, done</span>}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
           )}
           {real && rank.status === "done" && ranked.length === 0 && (
             <p className="foot-note">

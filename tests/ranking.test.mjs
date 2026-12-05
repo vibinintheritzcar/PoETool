@@ -30,7 +30,16 @@ function fakeEngine() {
       assert.equal(code, "code");
       requests.push(request);
       const options = {
-        fixes: [{ element: "Cold", amount: 30, line: "+30% to Cold Resistance", slot: "Helmet", base: "Greathelm", after: after(100, 1150, { ColdResist: 75 }) }],
+        fixes: [
+          {
+            element: "Cold",
+            amount: 30,
+            line: "+30% to Cold Resistance",
+            slot: "Helmet",
+            base: "Greathelm",
+            after: after(100, 1150, { ColdResist: 75 }),
+          },
+        ],
         gems: [
           { name: "Fire Penetration I", family: "Fire Penetration", after: after(150, 1000) },
           { name: "Fire Penetration II", family: "Fire Penetration", after: after(180, 1000) },

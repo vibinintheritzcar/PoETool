@@ -84,7 +84,12 @@ export function gainSentence(dps: number, ehp: number): string {
 /** The compact headline, with a trade-off when the other number drops. */
 function headlineWithCost(before: Stats, effects: Stats, dps: number, ehp: number, fix: boolean): string {
   // Damage or toughness first: a resistance on a swapped item matters less than what it adds up to.
-  const head = !fix && Math.max(dps, ehp) >= 1 ? (dps >= ehp ? `+${Math.round(dps)}% damage` : `+${Math.round(ehp)}% toughness`) : headlineFor(before, effects);
+  const head =
+    !fix && Math.max(dps, ehp) >= 1
+      ? dps >= ehp
+        ? `+${Math.round(dps)}% damage`
+        : `+${Math.round(ehp)}% toughness`
+      : headlineFor(before, effects);
   const loss = head.includes("damage") ? ehp : head.includes("toughness") ? dps : Math.min(dps, ehp);
   if (loss > -1) return head;
   return `${head}, −${Math.round(-loss)}% ${head.includes("damage") ? "toughness" : "damage"}`;
@@ -202,7 +207,9 @@ function gearCandidates(r: RankResult, target: BuildView | null): Candidate[] {
         ...base,
         id: `rank-gear-${slug(slot)}`,
         kind: "gear",
-        title: unique ? `Wear ${itemName} like your target` : `Get ${/s$/.test(where) ? "" : /^[aeiou]/.test(where) ? "an " : "a "}${where} like your target's`,
+        title: unique
+          ? `Wear ${itemName} like your target`
+          : `Get ${/s$/.test(where) ? "" : /^[aeiou]/.test(where) ? "an " : "a "}${where} like your target's`,
         why:
           `${gainSentence(dps, ehp)}. Your target wears ${unique ? itemName : `a ${(o.rarity ?? "rare").toLowerCase()} ${itemName}`} here; ` +
           `Path of Building measured it in place of ${o.replaces ? `your ${o.replaces}` : "your empty slot"}.` +
@@ -294,7 +301,13 @@ export async function measureCandidates(
     {
       stage: "fixes",
       request: Object.keys(gaps).length
-        ? { kind: "fixes", fixes: Object.entries(gaps).map(([e, gap]) => ({ element: ELEMENTS[e as Element], amount: Math.min(Math.ceil(gap!), FIX_AMOUNT) })) }
+        ? {
+            kind: "fixes",
+            fixes: Object.entries(gaps).map(([e, gap]) => ({
+              element: ELEMENTS[e as Element],
+              amount: Math.min(Math.ceil(gap!), FIX_AMOUNT),
+            })),
+          }
         : null,
       read: (r) => fixCandidates(r, gaps),
     },
@@ -355,7 +368,8 @@ export function chooseSteps(ranking: Ranking, goal: Goal): UpgradeStep[] {
 /** The headline leads with the goal's own number, then any other gain. */
 function goalHeadline(c: Candidate, goal: Goal): string {
   if (c.kind === "fixes" || goal === "balanced") return c.step.headline;
-  const [first, second, firstName, secondName] = goal === "damage" ? [c.dps, c.ehp, "damage", "toughness"] : [c.ehp, c.dps, "toughness", "damage"];
+  const [first, second, firstName, secondName] =
+    goal === "damage" ? [c.dps, c.ehp, "damage", "toughness"] : [c.ehp, c.dps, "toughness", "damage"];
   const head = `+${Math.round(first)}% ${firstName}`;
   if (second <= -1) return `${head}, −${Math.round(-second)}% ${secondName}`;
   if (second >= 1) return `${head}, +${Math.round(second)}% ${secondName}`;
