@@ -1,5 +1,8 @@
 # Improvement roadmap
 
+The [follow-up audit](followup.md#recommended-order) reprioritizes the remaining work
+after the tree art, native tooltips, touch controls and newer-content warnings shipped.
+
 The execution order Codex recommended after the December 2026 audit. It's a proposal: the plan of
 record stays in [MILESTONES.md](../../MILESTONES.md) until the owner adopts changes there.
 See [audit findings](findings.md#tracked-findings) and
