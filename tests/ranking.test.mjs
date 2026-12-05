@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { chooseSteps, measureCandidates } from "../apps/web/src/data/ranking.ts";
+import { chooseSteps, measureCandidates, measurePairs } from "../apps/web/src/data/ranking.ts";
 
 const before = { CombinedDPS: 100, TotalEHP: 1000, ColdResist: 45, MissingColdResist: 30 };
 const after = (dps, ehp, extra = {}) => ({ ...before, CombinedDPS: dps, TotalEHP: ehp, ...extra });
@@ -139,4 +139,27 @@ test("with no named main skill or almost no damage, damage isn't ranked", async 
     chooseSteps(ranking, "balanced").map((s) => s.id),
     ["rank-passive-2"],
   );
+});
+
+test("pairs: compounding isn't a synergy; a real interaction is kept (D31)", async () => {
+  const ranking = await measureCandidates(fakeEngine(), character, target);
+  const calls = [];
+  const engine = {
+    async call(method, code, changes) {
+      assert.equal(method, "apply");
+      calls.push(changes);
+      const alone = changes.map((ch) => ranking.candidates.find((c) => c.step.change === ch));
+      const names = alone.map((c) => c.step.id).sort().join("+");
+      // Fire Penetration II (+80%) and Hit and Run (+40%) compound to +152%; this pair interacts.
+      // Every other pair compounds exactly.
+      const dps = names === "rank-gem-fire-penetration-ii+rank-gem-hit-and-run" ? 280 : 100 * alone.reduce((m, c) => m * (1 + c.dps / 100), 1);
+      return { before, after: after(dps, 1000), code: "x", skipped: [] };
+    },
+  };
+  const pairs = await measurePairs(engine, "code", ranking);
+  assert.ok(calls.length >= 1 && calls.length <= 6);
+  assert.ok(calls.every((c) => c.length === 2 && c.every((x) => x.kind !== "fix")));
+  assert.equal(pairs.length, 1);
+  assert.deepEqual([...pairs[0].ids].sort(), ["rank-gem-fire-penetration-ii", "rank-gem-hit-and-run"]);
+  assert.equal(Math.round(pairs[0].together.dps), 180);
 });

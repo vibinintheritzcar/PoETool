@@ -6,7 +6,7 @@ import { EngineClient } from "../engine/client.ts";
 import type { BootInfo } from "../engine/protocol.ts";
 import { diffBuilds, type RealDiff } from "../data/diff.ts";
 import { buildFromEngine, problemsFor, verdictFor } from "../data/fromEngine.ts";
-import { chooseSteps, measureCandidates, rankingKey, type Goal, type RankStage, type Ranking } from "../data/ranking.ts";
+import { chooseSteps, measureCandidates, measurePairs, rankingKey, type Goal, type Pair, type RankStage, type Ranking } from "../data/ranking.ts";
 import type { BuildDiff, BuildView, Problem, ResistanceGaps, Stats, UpgradeStep } from "../data/types.ts";
 import type { BuildProfile } from "./profiles.ts";
 
@@ -101,6 +101,8 @@ interface JourneyValue {
   advice: AdviceResult | null;
   /** Path of Building's ranking of measured changes for this character and target. */
   ranking: RankingState;
+  /** Plan steps that do clearly more together, measured after the ranking (D31). */
+  pairs: Pair[];
   goal: Goal;
   setGoal(goal: Goal): void;
   /** The character's stats. */
@@ -149,6 +151,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   const [goal, setGoalState] = useState<Goal>(initial.goal ?? "balanced");
   const [ranking, setRanking] = useState<Ranking | null>(null);
   const [rankStage, setRankStage] = useState<RankStage | null>(null);
+  const [pairs, setPairs] = useState<{ key: string; pairs: Pair[] } | null>(null);
   const rankingFor = useRef<string | null>(null);
   const clientRef = useRef<EngineClient | null>(null);
   const bootRef = useRef<Promise<EngineClient> | null>(null);
@@ -243,6 +246,11 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
           if (rankingFor.current === key) setRankStage(stage);
         });
         if (rankingFor.current === key) setRanking(result);
+        // Then the top steps two at a time, in the background: the plan is already on screen.
+        if (rankingFor.current === key && result.candidates.length) {
+          const found = await measurePairs(client, character.code!, result);
+          if (rankingFor.current === key) setPairs({ key, pairs: found });
+        }
       } catch (err) {
         console.warn("POETool: couldn't rank next steps", err);
         if (rankingFor.current === key) setRanking({ key, candidates: [], measured: 0, failed: ["fixes", "gems", "passives", "gear"] });
@@ -385,6 +393,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       verdict,
       realDiff,
       advice: ownAdvice,
+      pairs: ownRanking && pairs?.key === ownRanking.key ? pairs.pairs.filter((p) => p.ids.every((id) => steps.some((s) => s.id === id))) : [],
       ranking: {
         status: !character ? "off" : ownRanking ? "done" : "busy",
         stage: rankStage ?? undefined,
@@ -411,7 +420,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       setAdvice,
       removeStep,
     };
-  }, [builds, loading, restoreErrors, storageError, engine, done, preview, exact, bootInfo, advice, ranking, rankStage, goal, setGoal, getEngine, loadExample, importCode, openProfile, retrySavedBuilds, clear, toggleDone, setAdvice, removeStep]);
+  }, [builds, loading, restoreErrors, storageError, engine, done, preview, exact, bootInfo, advice, ranking, rankStage, pairs, goal, setGoal, getEngine, loadExample, importCode, openProfile, retrySavedBuilds, clear, toggleDone, setAdvice, removeStep]);
 
   return <JourneyContext.Provider value={value}>{children}</JourneyContext.Provider>;
 }

@@ -1256,6 +1256,8 @@ a.example-tag:hover { border-color: var(--ink-2); }
 .together-step input { width: 16px; height: 16px; margin-top: 2px; flex: none; accent-color: var(--mark); }
 .together-alone { color: var(--dim); font-size: var(--fs-xs); margin-left: var(--s1); white-space: nowrap; }
 .together-spin { animation: spin 1.1s linear infinite; }
+.together-pair { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: var(--s2) var(--s3); border-left: 2px solid var(--mark); background: var(--plate-2); border-radius: 0 var(--r-box) var(--r-box) 0; font-size: var(--fs-s); }
+.together-pair p { flex: 1 1 40ch; max-width: 68ch; }
 .together-total { font-size: var(--fs-m); }
 .together-skipped { list-style: disc; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: var(--ink-2); font-size: var(--fs-s); }
 .together-error { color: var(--ink-2); font-size: var(--fs-s); }
