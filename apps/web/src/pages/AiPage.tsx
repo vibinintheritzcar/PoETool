@@ -3,6 +3,8 @@ import { KeyRound, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   AI_PROVIDERS,
+  ENABLED_PROVIDERS,
+  PROVIDER_NAMES,
   FREE_KEY_LIMIT,
   FREE_ROUTER,
   RECOMMENDED_FREE,
@@ -156,7 +158,7 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
         <h1>AI advice</h1>
         <p className="lede">
           Ask what to do next and get steps for your upgrade plan. AI suggests the changes, and Path of Building measures each one before
-          it's added. Use your own OpenRouter or OpenCode Go key.
+          it's added. Use your own {PROVIDER_NAMES} key.
         </p>
       </div>
 
@@ -176,15 +178,17 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
 
       <section className="plate ai-section" aria-labelledby="ai-model-title">
         <h2 className="section-title" id="ai-model-title">
-          Provider and model
+          {ENABLED_PROVIDERS.length > 1 ? "Provider and model" : "Model"}
         </h2>
-        <div className="segmented ai-mode" aria-label="AI provider" role="group">
-          {(Object.keys(AI_PROVIDERS) as AiProvider[]).map((provider) => (
-            <button key={provider} aria-pressed={ai.provider === provider} disabled={busy} onClick={() => chooseProvider(provider)}>
-              {AI_PROVIDERS[provider]}
-            </button>
-          ))}
-        </div>
+        {ENABLED_PROVIDERS.length > 1 && (
+          <div className="segmented ai-mode" aria-label="AI provider" role="group">
+            {ENABLED_PROVIDERS.map((provider) => (
+              <button key={provider} aria-pressed={ai.provider === provider} disabled={busy} onClick={() => chooseProvider(provider)}>
+                {AI_PROVIDERS[provider]}
+              </button>
+            ))}
+          </div>
+        )}
         {isGo ? (
           <p className="ai-credit">Go models use your subscription allowance. Use OpenRouter for free models in POETool.</p>
         ) : (

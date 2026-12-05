@@ -68,5 +68,5 @@ documented in the baseline for a fresh checkout.
 - A10 replaces the disabled target-browse control with a public poe.ninja link and keeps
   copying a code as the handoff. There is no new economy or ladder integration.
 - Added `tests/browser/audit_smoke.py` for a new agent to repeat the important browser checks.
-  [AUDIT_REPORT.md](AUDIT_REPORT.md) summarizes both passes. Resume at
-  [REMAINING_ISSUES.md](REMAINING_ISSUES.md).
+  [AUDIT_REPORT.md](report.md) summarizes both passes. Resume at
+  [REMAINING_ISSUES.md](handoff.md).

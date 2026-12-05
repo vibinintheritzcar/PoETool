@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { askForAdvice, type AdviceStage } from "../ai/advice.ts";
 import {
   AI_PROVIDERS,
+  PROVIDER_NAMES,
   AiError,
   FREE_ROUTER,
   costPerQuestion,
@@ -86,7 +87,7 @@ export function AskPanel() {
         </h2>
         <p className="ask-text">
           Ask what to do next, like “{DEFAULT_QUESTION}” AI suggests changes and Path of Building measures each one before it joins your
-          plan. Use your own OpenRouter or OpenCode Go key.
+          plan. Use your own {PROVIDER_NAMES} key.
         </p>
         <a className="btn btn-primary" href={href("ai")}>
           Set up AI advice

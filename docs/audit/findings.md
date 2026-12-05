@@ -1,8 +1,8 @@
 # Project audit
 
 Pass 1 inspected the combined preview at `2fd3f63` on December 5, 2026.
-See [baseline results](BASELINE_RESULTS.md) for reproducible failures and
-[competitive analysis](COMPETITIVE_ANALYSIS.md) for benchmark coverage.
+See [baseline results](baseline.md) for reproducible failures and
+[competitive analysis](competitors.md) for benchmark coverage.
 
 ## Architecture and feature trace
 

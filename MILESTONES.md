@@ -1,6 +1,7 @@
 # POETool: Milestone Plan
 
-The [audit improvement roadmap](docs/IMPROVEMENT_ROADMAP.md) tracks the current execution order.
+Codex's December audit proposes a new order in [docs/audit/roadmap.md](docs/audit/roadmap.md). This plan stays the plan of
+record until the owner adopts changes here.
 
 *A friendlier, modern build planner for Path of Exile 2, built on Path of Building PoE2's calculation engine.*
 
@@ -455,14 +456,22 @@ These are planning ranges, not promises. Major PoE 2 patches will cost a few day
 
 **P0, guild release (by 10 December):**
 
-1. Merge the open pull requests: AI advice, Cloudflare deploy, these docs.
-2. The owner saves the Cloudflare API token as the `CLOUDFLARE_API_TOKEN` repository secret ([docs/deploy.md](docs/deploy.md)).
-3. Check https://poe2.ritzcar.dev with a real character, and AI advice with a real free OpenRouter key.
-4. Add the Discord link, then post the release in the guild ([docs/guild-release.md](docs/guild-release.md)).
+1. ~~Merge the open pull requests: AI advice, Cloudflare deploy, these docs.~~ Done 5 Dec (#1, #2).
+2. ~~The owner saves the Cloudflare API token as the `CLOUDFLARE_API_TOKEN` repository secret.~~ Done 5 Dec.
+   https://poe2.ritzcar.dev is live, and PR previews work.
+3. Check the live site with a real character, and AI advice with a real free OpenRouter key (the owner's account).
+4. "Get your PoB code" guide on the start page, replacing the disabled account sign-in, plus easy updates
+   from the live character (re-import in PoB, paste anywhere). In progress (branch `get-your-code`).
+5. Passive tree node icons from PoB2's own tree art, and PoB-style hover details for passives, items
+   and gems. In progress (branch `tree-icons`).
+6. Add the Discord link, then post the release in the guild ([docs/guild-release.md](docs/guild-release.md)).
 
 **P1, launch week:**
 
 1. Update to PoB2's 1.0 release as soon as it ships, and re-check the problem rules.
 2. Triage guild feedback; wrong numbers first.
-3. Add a scheduled workflow that opens a PR when PoB2 publishes a release.
-4. Write the "get your PoB code" guide for players without PoB desktop.
+3. Add a scheduled workflow that opens a PR when PoB2 publishes a release. Worth doing before
+   11 December. A PR opened by a workflow's own token doesn't start other workflows, so it should
+   run the parity check itself. It also needs the repository setting "Allow GitHub Actions to
+   create and approve pull requests", which is off; ask the owner before turning it on.
+4. Clear message when a build won't open because it uses 1.0 content that PoB2 doesn't know yet.

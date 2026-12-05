@@ -34,9 +34,10 @@ desktop PoB exactly.
   the build.
 - **App:** React 19, Vite and TypeScript, with a hash router, and PixiJS for the passive tree. One
   journey: character → target → plan. There are also tree, gear, skills, AI advice and feedback pages.
-- **AI advice:** the player brings an OpenRouter or OpenCode Go key. OpenRouter's free models are the default. One request
-  per question. The model chooses only from options PoB lists, and each suggestion is measured
-  with `whatif` before it becomes a plan step.
+- **AI advice:** the player brings an OpenRouter key; free models are the default. (OpenCode Go is
+  built in but hidden until its API accepts browser requests: D17.) One request per question.
+  The model chooses only from options PoB lists, and each suggestion is measured with `whatif`
+  before it becomes a plan step.
 - **Hosting:** Cloudflare Workers static assets. A pull request gets a parity check, a build and
   a preview link; a merge to `main` deploys. See [docs/deploy.md](docs/deploy.md).
 
@@ -44,7 +45,7 @@ desktop PoB exactly.
 
 | Phase | Goal | State |
 |---|---|---|
-| P0 · Guild release | Guildmates can use it before 1.0 | In progress (target 9–10 Dec) |
+| P0 · Guild release | Guildmates can use it before 1.0 | Live since 5 Dec; finishing touches (target 9–10 Dec) |
 | P1 · Launch week | PoB2 1.0 update, feedback, hardening | Next |
 | **P2 · v0.2 "Next best step" (MVP)** | Upgrade engine, tiered diagnostics, sandbox, AI over ranked steps | After launch |
 | P3 · Progression | Library (IndexedDB), alternatives, levelling stages, `.build` export | — |
@@ -64,14 +65,15 @@ desktop PoB exactly.
   - poe.ninja's economy API;
   - links to the trade site.
 - **No** trade automation, scraping or writing to game folders.
-- **Keys stay in the player's browser** and go only to their own provider, OpenRouter or OpenCode Go.
-  The Content-Security-Policy in `apps/web/public/_headers` lists both origins.
+- **Keys stay in the player's browser** (in tab memory) and go only to their own provider. A new
+  outside service must be added to the Content-Security-Policy in `apps/web/public/_headers`.
 - **Never use "Path of Exile" or "Path of Building" as our name or branding.**
 
 ## Where to look
 
-- [Audit handoff](docs/REMAINING_ISSUES.md) and [current roadmap](docs/IMPROVEMENT_ROADMAP.md): verified changes and where the next session should resume.
-
+- [AGENTS.md](AGENTS.md): working rules for every coding agent (Codex reads it directly; Claude Code through CLAUDE.md).
+- [docs/audit/handoff.md](docs/audit/handoff.md): open work from Codex's December audit, with its
+  [proposed roadmap](docs/audit/roadmap.md).
 - [docs/decisions.md](docs/decisions.md): the decisions, and why.
 - [MILESTONES.md](MILESTONES.md): the plan and milestones.
 - [apps/web/PRODUCT.md](apps/web/PRODUCT.md): users and purpose.

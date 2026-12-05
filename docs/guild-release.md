@@ -18,7 +18,7 @@ Goal: guildmates can use POETool from a link before Path of Exile 2 1.0 launches
 | Example character with a numbered, previewable plan | Done (labelled "Example data") |
 | Send feedback page: three GitHub forms, optional Discord link | Done (Discord link to add) |
 | AI advice: ask a question on the plan; suggestions are measured by PoB2 and become steps. OpenRouter, free or paid models, player's own key | Done (needs a real-key test) |
-| Hosted at poe2.ritzcar.dev (Cloudflare), deployed on every merge to `main` after the engine parity check; previews on pull requests | Needs the Cloudflare token (below) |
+| Hosted at poe2.ritzcar.dev (Cloudflare), deployed on every merge to `main` after the engine parity check; previews on pull requests | Done (live since 5 Dec) |
 
 Not in this release: ranking every change by impact (upgrade engine), account import (GGG approval),
 build browsing and indexing other builds (needs poe.ninja's permission), trade searches.
@@ -26,14 +26,27 @@ build browsing and indexing other builds (needs poe.ninja's permission), trade s
 ## Before release (checklist)
 
 - [x] Push to `main`.
-- [ ] Cloudflare API token saved as the repository secret `CLOUDFLARE_API_TOKEN` ([deploy.md](deploy.md#one-time-setup)).
-- [ ] Merge the open pull requests; the merge to `main` deploys poe2.ritzcar.dev.
+- [x] Cloudflare API token saved as the repository secret `CLOUDFLARE_API_TOKEN` ([deploy.md](deploy.md#one-time-setup)). Done 5 Dec.
+- [x] Merge the open pull requests (#1 AI advice + deploy, #2 direction docs). Done 5 Dec.
+- [x] First "Deploy site" run is green. Checked on the live site on 5 Dec: security headers present,
+      the engine boots, a test build (corpus build 09) shows the same numbers as native PoB2, the
+      passive tree draws, and the AI advice page lists OpenRouter's models.
+- [x] PR previews: the link is posted on the PR and opens the site (checked on #2).
+- [x] Create the labels `wrong number`, `missing`, `adjust` so the forms tag reports. Done 5 Dec.
+- [ ] Paste a real character (one of ours, not a test build) on the live site.
 - [ ] AI advice with a real key: connect a free OpenRouter account, ask on the plan, check the steps
-      and that "Connect with OpenRouter" returns to the site.
-- [ ] First "Deploy site" run is green; open the site and paste a real character.
+      and that "Connect with OpenRouter" returns to the site. The owner does this with their own account.
+- [ ] "Get your PoB code" guide on the start page, replacing the account sign-in (in progress).
+- [ ] Passive tree node icons, and PoB-style hover details for passives, items and gems (in progress).
 - [ ] Set `DISCORD_URL` in `apps/web/src/app/links.ts` to the guild's invite or channel link.
-- [ ] Optional: create the labels `wrong number`, `missing`, `adjust` so the forms tag reports.
 - [ ] Post the link in the guild Discord with the "What's real" table from the README.
+
+### Known issues
+
+- Cloudflare adds its Web Analytics script (`static.cloudflareinsights.com/beacon.min.js`) to pages
+  for browsers. The Content-Security-Policy blocks it, so nothing is sent, but it logs a console
+  error on every page. Turning Web Analytics off for `poe2.ritzcar.dev` in the Cloudflare dashboard
+  removes it; that's the owner's call, since it's an account setting.
 
 ## Launch day: PoE 2 1.0
 

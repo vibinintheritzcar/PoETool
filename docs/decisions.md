@@ -6,6 +6,49 @@ and when to revisit it. To change one, add a new entry that supersedes it; don't
 The 25 decisions from the original planning session are in [MILESTONES.md §2](../MILESTONES.md#2-decisions).
 Where an entry below conflicts with one of them, the entry below wins, and the conflict is noted.
 
+## 2026-12-05 (later): Codex's work and its review
+
+Codex worked on the project while Claude was out of usage (pull requests #4–#6), and Claude
+reviewed the work before merging. D17 was made at the owner's request; D18 records the audit's
+working decisions, which the owner hasn't reviewed yet.
+
+### D17 · OpenCode Go as a second AI provider (hidden for now)
+
+- **Decision:** offer OpenCode Go alongside OpenRouter, at the owner's request. Each provider has
+  its own key and model. Keys stay in tab memory (reloading or closing the tab clears them) and go
+  only to their own provider over HTTPS. Only the provider and model preferences are saved.
+- **Review finding (5 Dec):** OpenCode's inference API doesn't answer browser preflight requests:
+  `OPTIONS` on its chat endpoints returns 404, and its allowed headers don't include the
+  `x-opencode-session` header it requires. A browser can list Go models but can't ask a question.
+  The option is hidden (`ENABLED_PROVIDERS` in `apps/web/src/ai/openrouter.ts`) and
+  `https://opencode.ai` is out of `connect-src`, until OpenCode accepts browser requests or the
+  owner picks another route. A relay through our own Worker would put players' keys through our
+  server, which D16 rules out.
+- **Supersedes:** D16's remembered keys and its OpenRouter-only rule. D8's single AI provider.
+- **Revisit when:** a preflight to `https://opencode.ai/inference/go/v1/chat/completions` returns
+  2xx with `Access-Control-Allow-Origin`, and allows the `authorization`, `content-type` and
+  `x-opencode-session` headers.
+
+### D18 · Decisions from the December audit
+
+Recorded by Codex during its audit ([docs/audit/](audit/handoff.md)); the owner hasn't reviewed them yet.
+
+- **Exact numbers:** keep pinned PoB2, and check three boundaries: native parity, the typed
+  summary, and what players see. CI fails if parity compares nothing or misses a build.
+- **Plans:** a real build's stats always come from the imported build. Each candidate change is
+  measured alone, against that build; ticking a step records progress and doesn't add its
+  effects (summing separate measurements is wrong for caps, shared paths and competing gear).
+  Only the example plan has a scripted combined result.
+- **Next step without AI:** rank reachable notables within a chosen point budget by one goal
+  (damage or toughness), measured by `whatif`. AI explains and picks; it doesn't replace this.
+- **Saved builds:** profiles (character and target codes) live in IndexedDB. Saved codes are
+  kept when a restore fails, with a retry, rather than dropped.
+- **Patch safety:** a build whose tree version the pinned PoB2 doesn't know is refused with a
+  clear message, leaving the open build intact. A daily workflow reports a newer stable PoB2
+  release; updating the pin and deploying stay with the owner.
+- **Discovery:** links and pasted codes for now. Economy data only from documented public
+  sources, with league and freshness shown.
+
 ## 2026-12-05: direction review
 
 Approved by the project owner after [the vision review](vision-review.md), which has the full
@@ -148,12 +191,3 @@ reasoning, gap analysis and sources.
   - The site's Content-Security-Policy allows connections only to the site itself and
     openrouter.ai. New outside services must be added there on purpose.
   - Keys never go into exports, feedback reports, logs or shared builds.
-
-### D17 · OpenCode Go as a second AI provider
-
-- **Decision:** Offer OpenCode Go alongside OpenRouter at the owner's request. Each provider has its
-  own key and selected model. Keep keys in tab memory and send them only to their own provider over HTTPS.
-- **Model choices:** Free chat models come from OpenRouter. Go calls use the player's own plan,
-  including any Extra Usage they enable. Show models with lower-cost choices first.
-- **Supersedes:** D16's OpenRouter-only origin rule and remembered keys, and D8's single AI provider.
-  Keep both approved origins in `connect-src`. Persist only the user's provider and model preferences.

@@ -16,6 +16,14 @@ const TYPICAL_TOKENS = { prompt: 6000, completion: 1500 };
 
 export const AI_PROVIDERS = { openrouter: "OpenRouter", "opencode-go": "OpenCode Go" } as const;
 export type AiProvider = keyof typeof AI_PROVIDERS;
+/**
+ * Providers players can pick. OpenCode Go stays hidden until its API accepts browser requests:
+ * its chat endpoints don't answer CORS preflights, so every question would fail (decision D17).
+ * To offer it again, add it here and put https://opencode.ai back in connect-src in public/_headers.
+ */
+export const ENABLED_PROVIDERS: readonly AiProvider[] = ["openrouter"];
+/** How the AI pages name the providers on offer, e.g. "OpenRouter" or "OpenRouter or OpenCode Go". */
+export const PROVIDER_NAMES = ENABLED_PROVIDERS.map((p) => AI_PROVIDERS[p]).join(" or ");
 
 interface Stored {
   provider?: AiProvider;
@@ -49,7 +57,7 @@ function readStored(): Stored {
 }
 
 const stored = readStored();
-let provider: AiProvider = stored.provider === "opencode-go" ? stored.provider : "openrouter";
+let provider: AiProvider = stored.provider && ENABLED_PROVIDERS.includes(stored.provider) ? stored.provider : "openrouter";
 const keys: Record<AiProvider, string | null> = { openrouter: null, "opencode-go": null };
 const router = {
   free: stored.free ?? true,
@@ -95,6 +103,7 @@ export function useAi(): AiState {
 }
 
 export function setProvider(next: AiProvider) {
+  if (!ENABLED_PROVIDERS.includes(next)) return;
   provider = next;
   publish();
 }

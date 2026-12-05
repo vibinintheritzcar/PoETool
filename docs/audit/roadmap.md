@@ -1,8 +1,9 @@
 # Improvement roadmap
 
-This execution order supersedes the dates and ordering in [MILESTONES.md](../MILESTONES.md).
-See [audit findings](PROJECT_AUDIT.md#tracked-findings) and
-[architecture decisions](ARCHITECTURE_DECISIONS.md) for evidence and trade-offs.
+The execution order Codex recommended after the December 2026 audit. It's a proposal: the plan of
+record stays in [MILESTONES.md](../../MILESTONES.md) until the owner adopts changes there.
+See [audit findings](findings.md#tracked-findings) and
+[architecture decisions](../decisions.md#d18--decisions-from-the-december-audit) for evidence and trade-offs.
 
 | Milestone | Priority and dependencies | Tasks | Expected result and acceptance | Verification |
 |---|---|---|---|---|
@@ -38,4 +39,4 @@ Milestone 1 is complete in the audit branch. Milestones 2 and 3 have verified im
 comparison, release-check and passive-ranking implementations. Real-provider validation
 remains open. Milestones 4 and 5 progressed through resistance gaps, mobile keyboard smoke
 and deferred tree assets. The remaining verification and priority order are in the
-[handoff](REMAINING_ISSUES.md).
+[handoff](handoff.md).

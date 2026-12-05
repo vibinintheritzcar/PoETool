@@ -19,7 +19,7 @@ character-to-plan workflow. Bring exact UI results, recovery, update monitoring 
 keyboard-usable local guidance forward. Keep named profiles, external account handoffs,
 and optional AI. Defer ladder indexing, the full editor, a desktop wrapper and a
 parallel calculator until their dependency and value cases are established. The
-[revised roadmap](IMPROVEMENT_ROADMAP.md) supersedes the older execution order.
+[revised roadmap](roadmap.md) supersedes the older execution order.
 
 ## What changed
 
@@ -72,7 +72,7 @@ engine. PoB desktop still has richer build editing, conditional configuration an
 breakdowns. Poe.ninja still leads discovery, ladder filtering, aggregate statistics and market
 history. These deeper capabilities are most valuable as handoffs in the current product.
 
-The [competitive matrix](COMPETITIVE_ANALYSIS.md) records where that judgment is based on direct
-code and fixture checks versus prior sourced evidence. The [handoff](REMAINING_ISSUES.md)
+The [competitive matrix](competitors.md) records where that judgment is based on direct
+code and fixture checks versus prior sourced evidence. The [handoff](handoff.md)
 records the next five tasks. Live provider behavior and signed-in poe.ninja use remain
 unverified. The three demonstrated P0 defects have verified fixes.

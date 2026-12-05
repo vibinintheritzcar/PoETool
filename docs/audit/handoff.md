@@ -1,10 +1,12 @@
 # Remaining issues and resume point
 
 The two-pass audit is complete for this development session. Read the
-[implementation log](IMPLEMENTATION_LOG.md), [final report](AUDIT_REPORT.md), and
-[roadmap](IMPROVEMENT_ROADMAP.md) before continuing. The branch is
-`codex/project-audit` and starts from the combined preview at `2fd3f63`.
-Baseline findings A01–A10 are defined in the [audit](PROJECT_AUDIT.md#tracked-findings).
+[implementation log](log.md), [final report](report.md), and
+[roadmap](roadmap.md) before continuing. The audit was done on `codex/project-audit`, on top
+of the combined preview at `2fd3f63`. It reached `main` with the review fixes from the
+`codex-review` branch: these docs moved into `docs/audit/`, and the OpenCode Go option is hidden
+until OpenCode's API accepts browser requests (see D17 in [decisions](../decisions.md)).
+Baseline findings A01–A10 are defined in the [audit](findings.md#tracked-findings).
 
 ## Next five tasks
 
