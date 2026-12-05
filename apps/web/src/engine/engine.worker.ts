@@ -45,12 +45,19 @@ function loadResult(start: number): LoadResult {
   } catch (err) {
     console.warn("POETool: couldn't check for content newer than PoB", err);
   }
+  let checkup: LoadResult["checkup"];
+  try {
+    checkup = JSON.parse(e.call("checkup"));
+  } catch (err) {
+    console.warn("POETool: couldn't run the character check-up", err);
+  }
   return {
     ms: performance.now() - start,
     summary: JSON.parse(e.call("summary")),
     nodes: JSON.parse(e.call("allocated_nodes")),
     details,
     newer,
+    checkup,
   };
 }
 

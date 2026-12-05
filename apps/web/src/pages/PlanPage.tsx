@@ -1,4 +1,4 @@
-import { Check, Circle, Info, LoaderCircle, PartyPopper } from "lucide-react";
+import { Check, Circle, CircleAlert, Info, LoaderCircle, PartyPopper } from "lucide-react";
 import { useEffect, useState } from "react";
 import { href } from "../app/router.ts";
 import { AskPanel } from "../components/AskPanel.tsx";
@@ -19,6 +19,8 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
   // undefined means "the next step", so it follows the plan as steps get done.
   const [chosen, setOpen] = useState<string | null | undefined>(focusStep ?? undefined);
   const open = chosen === undefined ? j.nextStepId : chosen;
+  // Urgent check-up findings: mistakes no ranked step fixes (attributes, reservations, gems).
+  const checkupUrgent = j.problems.filter((p) => p.id.startsWith("checkup-") && p.severity === "high");
 
   useEffect(() => {
     if (focusStep) setOpen(focusStep);
@@ -143,6 +145,25 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
 
           <NewerContentNote build={character} whose="Your character" />
           {target && <NewerContentNote build={target} whose="Your target" />}
+          {checkupUrgent.length > 0 && (
+            <section className="newer-note" aria-labelledby="checkup-note">
+              <CircleAlert aria-hidden="true" />
+              <div>
+                <h2 className="newer-note-title" id="checkup-note">
+                  {checkupUrgent.length === 1 ? "One thing to fix first" : `${checkupUrgent.length} things to fix first`}
+                </h2>
+                <p>No single step below fixes these, and Path of Building's numbers assume they're fine:</p>
+                <ul>
+                  {checkupUrgent.map((p) => (
+                    <li key={p.id}>{p.title}</li>
+                  ))}
+                </ul>
+                <a className="btn btn-small" href={href("character")}>
+                  See why on your character
+                </a>
+              </div>
+            </section>
+          )}
           {real && (
             <div className="goal-toggle">
               <span className="segmented-label" id="goal-label">

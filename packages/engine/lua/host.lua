@@ -869,6 +869,80 @@ local function itemLabel(text)
 	return lines[i] or "?"
 end
 
+-- The character check-up: mistakes PoB's own numbers and data show exactly, which no single
+-- upgrade fixes. Read-only. Each condition is PoB's (its stat sidebar warnings and its gem levels);
+-- the app writes the sentences.
+local ATTRIBUTES = { { "Str", "Strength" }, { "Dex", "Dexterity" }, { "Int", "Intelligence" } }
+local COST_WARNINGS = { Life = "LifeCostWarningList", Mana = "ManaCostWarningList", ["Energy Shield"] = "ESCostWarningList" }
+
+function poetool.checkup()
+	local out = build.calcsTab.mainOutput or { }
+	local checks = { }
+	local function add(check) checks[#checks + 1] = check end
+
+	-- Attribute requirements (PoB: "You do not meet the Strength requirement of ...").
+	for _, attr in ipairs(ATTRIBUTES) do
+		local need, have = out["Req" .. attr[1]], out[attr[1]]
+		if type(need) == "number" and type(have) == "number" and need > have then
+			local src, from = out["Req" .. attr[1] .. "Item"], nil
+			if type(src) == "table" then
+				if src.source == "Item" and src.sourceItem then from = src.sourceItem.name
+				elseif src.source == "Gem" and src.sourceGem then from = src.sourceGem.nameSpec
+				elseif src.source == "Support Gems" then from = "support gems" end
+			end
+			add({ kind = "attribute", attribute = attr[2], need = need, have = have, from = from })
+		end
+	end
+
+	-- Reservations and costs PoB flags as impossible.
+	if type(out.SpiritUnreserved) == "number" and out.SpiritUnreserved < 0 then
+		add({ kind = "reserved", pool = "Spirit", over = -out.SpiritUnreserved })
+	end
+	if type(out.ManaUnreserved) == "number" and out.ManaUnreserved < 0 then
+		add({ kind = "reserved", pool = "Mana", over = -out.ManaUnreserved })
+	end
+	if type(out.LifeUnreserved) == "number" and out.LifeUnreserved <= 0 and (out.Life or 0) > 0 then
+		add({ kind = "reserved", pool = "Life", over = 1 - out.LifeUnreserved })
+	end
+	for pool, key in pairs(COST_WARNINGS) do
+		local list = out[key]
+		if type(list) == "table" and #list > 0 then
+			local skills = { }
+			for i, name in ipairs(list) do skills[i] = tostring(name) end
+			add({ kind = "cost", pool = pool, skills = skills })
+		end
+	end
+
+	-- Slower than normal, usually from armour or a heavy weapon.
+	if type(out.EffectiveMovementSpeedMod) == "number" and out.EffectiveMovementSpeedMod < 0.995 then
+		add({ kind = "movement", speed = out.EffectiveMovementSpeedMod })
+	end
+
+	-- Skill gems well below the level this character can use (PoB's own "character level" gem level).
+	local level = build.characterLevel or 1
+	for _, group in ipairs(build.skillsTab.socketGroupList or { }) do
+		if group.enabled ~= false and not group.source then
+			for _, gem in ipairs(group.gemList or { }) do
+				local gemData = gem.gemData
+				local granted = gemData and gemData.grantedEffect
+				if gem.enabled ~= false and granted and not granted.support and granted.levels and type(gem.level) == "number" then
+					local top = gemData.naturalMaxLevel or #granted.levels
+					if not granted.levels[top] then top = #granted.levels end
+					local usable = 1
+					for l = top, 1, -1 do
+						if granted.levels[l] and (granted.levels[l].levelRequirement or 0) <= level then usable = l break end
+					end
+					if usable - gem.level >= 3 then
+						add({ kind = "gem", skill = gemData.name, gemLevel = gem.level, usable = usable,
+							main = group == build.skillsTab.socketGroupList[build.mainSocketGroup] })
+					end
+				end
+			end
+		end
+	end
+	return toJson(checks)
+end
+
 function poetool.missing()
 	local result = { items = { }, gems = { }, passives = 0 }
 	local document = loadedXml and common.xml.ParseXML(loadedXml)

@@ -1,5 +1,5 @@
 // Turns the engine's build summary into the view model, and derives problems from it.
-import type { LoadResult, NewerContent } from "../engine/protocol.ts";
+import type { Check, LoadResult, NewerContent } from "../engine/protocol.ts";
 import { resistanceGap } from "./stats.ts";
 import type { BuildView, GearItem, Problem, Rarity, ResistanceGaps, SkillGroup, Stats } from "./types.ts";
 
@@ -103,7 +103,55 @@ export function buildFromEngine(result: LoadResult, code: string, role: "charact
     skills: result.details ? skillsFrom(result.details) : undefined,
     code,
     newer: hasNewer(result.newer) ? result.newer : undefined,
+    checkup: result.checkup,
   };
+}
+
+const list = (names: string[]) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+const whole = (n: number) => Math.round(n).toLocaleString("en");
+
+/** A check-up finding in plain words. The condition is PoB's; only the wording is ours. */
+export function checkupProblem(check: Check, level: number, index: number): Problem {
+  const id = `checkup-${check.kind}-${index}`;
+  switch (check.kind) {
+    case "attribute":
+      return {
+        id,
+        severity: "high",
+        title: `Not enough ${check.attribute}${check.from ? ` for ${check.from}` : ""}`,
+        detail: `It needs ${whole(check.need)} ${check.attribute} and you have ${whole(check.have)}. In the game it won't work until you have ${whole(check.need - check.have)} more, but Path of Building's numbers count it. Add ${check.attribute} from gear or passives, or swap it out.`,
+      };
+    case "reserved":
+      return {
+        id,
+        severity: "high",
+        title: `Your skills reserve more ${check.pool} than you have`,
+        detail: `${whole(check.over)} ${check.pool} too much. In the game one of your reserving skills won't stay on, but Path of Building's numbers count all of them. Get more ${check.pool}, or turn one off.`,
+      };
+    case "cost":
+      return {
+        id,
+        severity: "high",
+        title: `Not enough ${check.pool} to use ${list(check.skills)}`,
+        detail: `One use costs more ${check.pool} than you have left after reservations, so in the game you can't use it.`,
+      };
+    case "movement": {
+      const slower = Math.round((1 - check.speed) * 100);
+      return {
+        id,
+        severity: "medium",
+        title: `You move ${slower}% slower than normal`,
+        detail: "Usually from armour or a heavy weapon. Boots with movement speed make up for it, and everything in the game gets faster.",
+      };
+    }
+    case "gem":
+      return {
+        id,
+        severity: check.main ? "high" : "medium",
+        title: `${check.skill} is a level ${check.gemLevel} gem; you can use level ${check.usable}`,
+        detail: `At character level ${level} a higher-level gem does much more. Level it up with an Uncut Skill Gem of level ${check.usable}.`,
+      };
+  }
 }
 
 /** Problems we can state from the numbers alone. */
@@ -127,6 +175,7 @@ export function problemsFor(build: BuildView): Problem[] {
       fixStep: build.source === "engine" ? `rank-fix-${key}` : undefined,
     });
   }
+  for (const [i, check] of (build.checkup ?? []).entries()) out.push(checkupProblem(check, build.level, i));
   const chaos = build.stats.chaos;
   if (chaos !== undefined && chaos < 0) {
     out.push({
@@ -139,10 +188,15 @@ export function problemsFor(build: BuildView): Problem[] {
   return out.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "high" ? -1 : 1));
 }
 
+// "Cold resistance is…" → "cold resistance is…", but skill and item names keep their capitals.
+const lowerFirst = (s: string) => (/^(Fire|Cold|Lightning|Chaos|Not|Your|You)\b/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+
 export function verdictFor(build: BuildView, problems: Problem[]): string {
   const who = build.source === "example" ? build.name : "Your character";
   const worst = problems[0];
   if (!worst) return `${who} has fire, cold and lightning resistance at the cap. Next, compare with a build you'd like to reach.`;
-  if (worst.severity === "high") return `${who} has one urgent weakness: ${worst.title.toLowerCase()}. Fix that first, then work on damage.`;
-  return `${who} is in decent shape. The biggest gap: ${worst.title.toLowerCase()}.`;
+  const urgent = problems.filter((p) => p.severity === "high").length;
+  if (urgent > 1) return `${who} has ${urgent} urgent things to fix. Start with the first: ${lowerFirst(worst.title)}.`;
+  if (worst.severity === "high") return `${who} has one urgent weakness: ${lowerFirst(worst.title)}. Fix that first, then work on damage.`;
+  return `${who} is in decent shape. The biggest gap: ${lowerFirst(worst.title)}.`;
 }
