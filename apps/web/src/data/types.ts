@@ -1,5 +1,5 @@
 // View models the UI renders. The engine (or the example scenario) fills them in.
-import type { Check, NewerContent } from "../engine/protocol.ts";
+import type { ApplyChange, Check, NewerContent } from "../engine/protocol.ts";
 
 export type StatKey =
   | "dps"
@@ -106,6 +106,8 @@ export interface UpgradeStep {
   source?: "ai" | "engine";
   /** What Path of Building's measurement covers, in plain words (real steps). */
   checkNote?: string;
+  /** The change itself, so several steps can be applied together and exported (`apply`). */
+  change?: ApplyChange;
 }
 
 export interface Problem {

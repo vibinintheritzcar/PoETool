@@ -157,3 +157,26 @@ for (const role of ["character", "target"]) {
   assert(summary.level > 0 && summary.stats.Life > 0, `The example ${role} loads with real numbers.`);
 }
 console.log("The bundled example character and target load with this PoB version.");
+
+// Steps applied together: one change applied alone equals rank's measurement of it, several are
+// measured together, the exported code reloads with the same numbers, and the build is unchanged.
+engine.call("load_code", code(xml));
+const applyBase = engine.call("summary");
+const apply = (changes) => JSON.parse(engine.call("apply", JSON.stringify({ changes })));
+const gemRank = JSON.parse(engine.call("rank", JSON.stringify({ kind: "gems" })));
+const passiveRank = JSON.parse(engine.call("rank", JSON.stringify({ kind: "passives", maxCost: 6 })));
+const firstGem = gemRank.options[0];
+const firstPassive = passiveRank.options[0];
+assert(firstGem && firstPassive, "The fixture needs a support and a passive to apply.");
+const gemChange = { kind: "gem", skill: gemRank.skill, add: firstGem.name, remove: gemRank.replaces };
+assert.equal(apply([gemChange]).after.CombinedDPS, firstGem.after.CombinedDPS, "Applying one support equals its measurement.");
+assert.equal(apply([{ kind: "passive", id: firstPassive.id }]).after.CombinedDPS, firstPassive.after.CombinedDPS, "Applying one passive equals its measurement.");
+const fixSlot = ["Helmet", "Gloves", "Boots", "Belt"].find((slot) => details.gear.some((g) => g.slot === slot && !/UNIQUE|RELIC/.test(g.rarity)));
+const together = apply([gemChange, { kind: "passive", id: firstPassive.id }, ...(fixSlot ? [{ kind: "fix", slot: fixSlot, line: "+10% to Chaos Resistance" }] : []), { kind: "gem", add: "Not A Gem" }]);
+assert.equal(together.skipped.length, 1, "Only the unknown gem is left out.");
+if (fixSlot) assert.equal(together.after.ChaosResist, together.before.ChaosResist + 10, "A fix adds its resistance.");
+assert.equal(engine.call("summary"), applyBase, "Applying steps leaves the build unchanged.");
+engine.call("load_code", together.code);
+assert.equal(JSON.parse(engine.call("summary")).stats.CombinedDPS, together.after.CombinedDPS, "The exported code has the combined numbers.");
+engine.call("load_code", code(xml));
+console.log("Steps apply together with PoB's own numbers, export as a PoB code, and leave the build unchanged.");

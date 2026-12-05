@@ -30,7 +30,7 @@ desktop PoB exactly.
 - **Engine:** PoB2's Lua runs as WebAssembly in a Web Worker. The engine source is
   `packages/engine/lua/host.lua`; `apps/web/public/engine/host.lua` is a copy of it. Its string API
   is `load_code`, `summary`, `details`, `export_code`, `advice_context`, `whatif`, `rank`,
-  `tooltip`, `missing` and `checkup` (the character check-up, D24). `whatif` measures a change (a support gem, a passive and its path, a rare item)
+  `tooltip`, `missing`, `checkup` (the character check-up, D24) and `apply` (steps together, exported as a PoB code, D26). `whatif` measures a change (a support gem, a passive and its path, a rare item)
   without changing the build. `rank` measures every candidate of one kind (supports, passives,
   a target's items, resistance fixes) for the ranked next steps (D23). `tooltip` builds PoB's own hover tooltip for a passive, an equipped
   item or a gem. `missing` lists what the build has that this PoB version doesn't know yet (D22).

@@ -748,6 +748,93 @@ function poetool.rank(json)
 	return toJson(result)
 end
 
+-- Apply steps together (S1) -----------------------------------------------------------------
+-- Applies several changes to the build at once, as PoB's own tabs would (allocate a passive with
+-- its path, add a support to a skill, equip an item), recalculates, and returns PoB's numbers
+-- before and after with the changed build's PoB code. Then it reloads the build as it was, so
+-- nothing changes. Changes are { kind = "passive", id } | { kind = "gem", skill, add, remove } |
+-- { kind = "item", slot, raw } | { kind = "fix", slot, line } (a mod line added to the equipped
+-- item). Steps that can't be applied are listed in `skipped`.
+local function applyChange(change)
+	if change.kind == "passive" then
+		local node = build.spec.nodes[tonumber(change.id) or -1]
+		if not node then error("There's no passive " .. tostring(change.id) .. " on the tree.") end
+		if node.alloc then return end
+		if not node.path or #node.path == 0 then error((node.dn or "That passive") .. " can't be reached from your allocated passives.") end
+		build.spec:AllocNode(node)
+		build.spec:BuildAllDependsAndPaths()
+	elseif change.kind == "gem" then
+		local group = findGroup(change.skill)
+		if not group then error("This build has no skill gems to change.") end
+		local addId, addGem = findGem(change.add or "")
+		if not addGem or not isSupport(addGem) then error("Path of Building doesn't know a support called \"" .. trim(change.add) .. "\".") end
+		if trim(change.remove) ~= "" then
+			local want = trim(change.remove):lower():gsub("%s+support$", "")
+			for i, gem in ipairs(group.gemList) do
+				local n = gem.gemData and gem.gemData.name and gem.gemData.name:lower():gsub("%s+support$", "")
+				if n == want then table.remove(group.gemList, i) break end
+			end
+		end
+		local supports = 0
+		for _, gem in ipairs(group.gemList) do
+			if isSupport(gem.gemData) then supports = supports + 1 end
+			if gem.gemData and gem.gemData.name == addGem.name then return end
+		end
+		if supports >= 5 then error((activeGemName(group) or "That skill") .. " already has 5 supports, so " .. addGem.name .. " doesn't fit with the other steps.") end
+		local added = { nameSpec = "", level = 1, quality = 0, enabled = true, enableGlobal1 = true, enableGlobal2 = true,
+			count = 1, corrupted = false, corruptLevel = 0, gemId = addId }
+		group.gemList[#group.gemList + 1] = added
+		build.skillsTab:ProcessSocketGroup(group)
+		added.level = build.skillsTab:ProcessGemLevel(added.gemData)
+		build.skillsTab:ProcessSocketGroup(group)
+	elseif change.kind == "item" then
+		local slotName = trim(change.slot)
+		if not build.itemsTab.slots[slotName] then error("There's no gear slot called \"" .. slotName .. "\".") end
+		local ok, item = pcall(new, "Item", change.raw or "")
+		if not ok or not item or not item.base then error("Path of Building couldn't read that item.") end
+		if not build.itemsTab:IsItemValidForSlot(item, slotName) then error((item.title or item.name) .. " doesn't fit the " .. slotName .. " slot.") end
+		build.itemsTab:AddItem(item, true)
+		build.itemsTab.slots[slotName]:SetSelItemId(item.id)
+		build.itemsTab:PopulateSlots()
+	elseif change.kind == "fix" then
+		local slotName = trim(change.slot)
+		local current = equipped(slotName)
+		if not current then error("Nothing is equipped in the " .. slotName .. " slot.") end
+		local item = new("Item", (current:BuildRaw():gsub("%s+$", "")) .. "\n" .. trim(change.line))
+		build.itemsTab:AddItem(item, true)
+		build.itemsTab.slots[slotName]:SetSelItemId(item.id)
+		build.itemsTab:PopulateSlots()
+	else
+		error("Unknown change kind: " .. tostring(change.kind))
+	end
+end
+
+function poetool.apply(json)
+	local request = dkjson.decode(json or "")
+	if type(request) ~= "table" or type(request.changes) ~= "table" then error("apply expects { changes = [...] }") end
+	local original = loadedXml or build:SaveDB("code")
+	local before = headlineStats(build.calcsTab.mainOutput)
+	local skipped = { }
+	local ok, result = pcall(function()
+		for i, change in ipairs(request.changes) do
+			local applied, err = pcall(applyChange, change)
+			if not applied then skipped[#skipped + 1] = { index = i, reason = tostring(err):gsub("^.-:%d+: ", "") } end
+		end
+		build.buildFlag = true
+		runCallback("OnFrame")
+		return {
+			before = before,
+			after = headlineStats(build.calcsTab.mainOutput),
+			code = (common.base64.encode(Deflate(build:SaveDB("code"))):gsub("+", "-"):gsub("/", "_")),
+			skipped = skipped,
+		}
+	end)
+	-- Put the build back exactly as it was loaded, whatever happened.
+	poetool.load_xml(original)
+	if not ok then error(result) end
+	return toJson(result)
+end
+
 -- Hover details -----------------------------------------------------------------------------
 -- PoB's own tooltip for a passive, an equipped item or a skill gem: the lines desktop PoB shows
 -- on hover, built by the same functions, stat differences included (PoB measures those on a

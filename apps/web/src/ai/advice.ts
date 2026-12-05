@@ -85,6 +85,7 @@ function stepFrom(s: Suggestion, r: WhatIfResult, index: number, ctxStats: Map<s
     return {
       ...base,
       touches: r.skill,
+      change: r.added ? { kind: "gem", skill: r.skill, add: r.added, remove: r.removed } : undefined,
       parts: [
         {
           qty: 1,
@@ -102,6 +103,7 @@ function stepFrom(s: Suggestion, r: WhatIfResult, index: number, ctxStats: Map<s
     return {
       ...base,
       passiveTarget: r.node,
+      change: r.node !== undefined ? { kind: "passive", id: r.node } : undefined,
       parts: [
         {
           qty: cost,

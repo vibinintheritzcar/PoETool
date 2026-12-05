@@ -146,6 +146,7 @@ function gemCandidates(r: RankResult): Candidate[] {
             : `It needs a free support socket on ${skill}. `) +
           `Path of Building tried all ${plural(tried, "support")} that fit.`,
         touches: r.skill,
+        change: { kind: "gem", skill, add: name, remove: r.replaces },
         parts: [
           {
             qty: 1,
@@ -191,6 +192,7 @@ function passiveCandidates(r: RankResult): Candidate[] {
         title: `${o.keystone ? `Take the ${name} keystone` : `Take ${name}`} (${points})`,
         why: `${gainSentence(dps, ehp)} for ${points}.${o.target ? " Your target build takes it too." : ""}${o.keystone ? " Keystones change how your character works: read it before you take it." : ""}`,
         passiveTarget: o.id,
+        change: o.id !== undefined ? { kind: "passive", id: o.id } : undefined,
         parts,
         checkNote: `Measured in Path of Building with all ${plural(cost, "passive")} on the path allocated.`,
       },
@@ -216,6 +218,7 @@ function gearCandidates(r: RankResult, target: BuildView | null): Candidate[] {
         ...base,
         id: gearStepId(slot),
         kind: "gear",
+        change: theirs?.raw ? { kind: "item", slot, raw: theirs.raw } : undefined,
         title: unique
           ? `Wear ${itemName} like your target`
           : `Get ${/s$/.test(where) ? "" : /^[aeiou]/.test(where) ? "an " : "a "}${where} like your target's`,
@@ -264,6 +267,7 @@ function fixCandidates(r: RankResult, gaps: Partial<Record<Element, number>>): C
             `Your ${element} resistance is ${gap} points below the cap, so ${element} hits hurt more than they should. ` +
             `Your ${where} has the fewest mods of your rare gear, so it's the easiest piece to replace with one that has the same mods plus ${line}.`,
           touches: SLOT_NAMES[slot] ?? slot,
+          change: { kind: "fix", slot, line },
           parts: [
             {
               qty: 1,

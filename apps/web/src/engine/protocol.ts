@@ -139,6 +139,22 @@ export interface RankResult {
   supports?: number;
 }
 
+/** One change `apply` can make to the build, as PoB's own tabs would. */
+export type ApplyChange =
+  | { kind: "passive"; id: number }
+  | { kind: "gem"; skill?: string; add: string; remove?: string }
+  | { kind: "item"; slot: string; raw: string }
+  | { kind: "fix"; slot: string; line: string };
+
+/** Several changes applied together: PoB's numbers, the changed build's PoB code, and what didn't fit. */
+export interface ApplyResult {
+  before: Record<string, number | undefined>;
+  after: Record<string, number | undefined>;
+  code: string;
+  /** 1-based positions in the request, with PoB's reason. */
+  skipped: { index: number; reason: string }[];
+}
+
 /** Which hover tooltip to build: a passive, the item in a PoB slot, or a gem in a socket group. */
 export type TooltipRequest = { kind: "node"; id: number } | { kind: "item"; slot: string } | { kind: "gem"; group: number; name: string };
 
@@ -181,6 +197,8 @@ export interface EngineMethods {
   whatIf(code: string, change: WhatIfChange): Promise<WhatIfResult>;
   /** Loads the build from its code if needed, then measures one kind of candidate change. */
   rank(code: string, request: RankRequest): Promise<RankResult>;
+  /** Applies changes together on the loaded build, then puts it back as it was. */
+  apply(code: string, changes: ApplyChange[]): Promise<ApplyResult>;
   /** Loads the build from its code if needed, then builds PoB's hover tooltip for one thing. */
   tooltip(code: string, request: TooltipRequest): Promise<PobTooltip>;
 }
