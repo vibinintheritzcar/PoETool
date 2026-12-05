@@ -180,3 +180,11 @@ engine.call("load_code", together.code);
 assert.equal(JSON.parse(engine.call("summary")).stats.CombinedDPS, together.after.CombinedDPS, "The exported code has the combined numbers.");
 engine.call("load_code", code(xml));
 console.log("Steps apply together with PoB's own numbers, export as a PoB code, and leave the build unchanged.");
+
+// Supports are ranked in chunks; together the chunks are exactly the full list.
+const allGems = JSON.parse(engine.call("rank", JSON.stringify({ kind: "gems" })));
+const chunked = [];
+for (let from = 1; from <= allGems.total; from += 40) chunked.push(...JSON.parse(engine.call("rank", JSON.stringify({ kind: "gems", from, count: 40 }))).options);
+assert.equal(allGems.options.length, allGems.total);
+assert.deepEqual(chunked, allGems.options);
+console.log(`Support ranking in chunks matches the full list (${allGems.total} supports).`);

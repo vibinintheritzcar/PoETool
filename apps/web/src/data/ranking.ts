@@ -219,6 +219,7 @@ function gearCandidates(r: RankResult, target: BuildView | null): Candidate[] {
         id: gearStepId(slot),
         kind: "gear",
         change: theirs?.raw ? { kind: "item", slot, raw: theirs.raw } : undefined,
+        trade: o.base ? { type: o.base, name: unique ? o.name : undefined } : undefined,
         title: unique
           ? `Wear ${itemName} like your target`
           : `Get ${/s$/.test(where) ? "" : /^[aeiou]/.test(where) ? "an " : "a "}${where} like your target's`,
@@ -268,6 +269,7 @@ function fixCandidates(r: RankResult, gaps: Partial<Record<Element, number>>): C
             `Your ${where} has the fewest mods of your rare gear, so it's the easiest piece to replace with one that has the same mods plus ${line}.`,
           touches: SLOT_NAMES[slot] ?? slot,
           change: { kind: "fix", slot, line },
+          trade: o.base ? { type: o.base } : undefined,
           parts: [
             {
               qty: 1,
@@ -282,6 +284,20 @@ function fixCandidates(r: RankResult, gaps: Partial<Record<Element, number>>): C
       },
     ];
   });
+}
+
+/** Supports are many (up to ~230): measure them in chunks so hover tooltips aren't kept waiting. */
+const GEM_CHUNK = 60;
+
+async function rankInChunks(engine: RankEngine, code: string, request: RankRequest): Promise<RankResult> {
+  if (request.kind !== "gems") return engine.call("rank", code, request);
+  const first = await engine.call("rank", code, { kind: "gems", from: 1, count: GEM_CHUNK });
+  const options = [...first.options];
+  for (let from = GEM_CHUNK + 1; from <= (first.total ?? 0); from += GEM_CHUNK) {
+    const next = await engine.call("rank", code, { kind: "gems", from, count: GEM_CHUNK });
+    options.push(...next.options);
+  }
+  return { ...first, options };
 }
 
 /**
@@ -332,7 +348,7 @@ export async function measureCandidates(
     if (!request) continue;
     onStage?.(stage);
     try {
-      const r = await engine.call("rank", code, request);
+      const r = await rankInChunks(engine, code, request);
       measured += r.options.length;
       candidates.push(...read(r));
     } catch (err) {

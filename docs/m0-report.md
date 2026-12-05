@@ -62,8 +62,20 @@ source exactly once, so an upstream change can't be patched wrongly without anyo
   don't match PoB's processed `tree.lua`, so the catalogue is extracted from the engine itself.
 - **Ascendancy nodes** are left out of the tree view until M3 (PoB places them in their own area).
 - **Tree art** ships as BC7-compressed `.dds.zst` and needs converting to WebP in M1.
-- **Memory:** PoB sets `collectgarbage("setpause", 400)`, so the heap balloons to ~500 MB
-  before collecting. Consider a lower pause in the web runtime (M1). It doesn't affect numbers.
+- **Memory:** PoB sets `collectgarbage("setpause", 400)`, so the heap balloons before
+  collecting, and WebAssembly memory never shrinks: a phone keeps the peak. Measured in Node
+  (December 2026; boot, then 3 builds loaded and ranked):
+
+  | Setting | Peak memory | Engine time |
+  |---|---|---|
+  | PoB's pause (400) | 551 MB | 10.1 s |
+  | Lower pause (200, 150, 120, 100) | 647 MB | 10.3–10.6 s |
+  | Full collection after `load_code` only | 382 MB | 10.0 s |
+  | **Full collection after `load_code`, `load_xml`, `rank` and `apply` (shipped)** | **319 MB** | **11.2 s** |
+
+  A lower pause made the peak *worse* (the heap grows in bigger steps), so `poetool_call` in
+  host.lua collects after the calls that leave most garbage instead. Boot alone takes 266 MB.
+  Numbers are unaffected.
 - **The corpus is synthetic** (one build per ascendancy, generated deterministically).
   Real-world builds need poe.ninja's permission; see the outreach drafts.
 - **Port 5173 is taken** on this machine by another app, so the dev server uses **5180**.
