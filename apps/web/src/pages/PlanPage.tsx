@@ -1,6 +1,7 @@
 import { Info, PartyPopper } from "lucide-react";
 import { useEffect, useState } from "react";
 import { href } from "../app/router.ts";
+import { AskPanel } from "../components/AskPanel.tsx";
 import { CompareBars, CompareLegend, ResistanceBudget } from "../components/Compare.tsx";
 import { DiffPlan } from "../components/DiffPlan.tsx";
 import { StepPlate } from "../components/StepPlate.tsx";
@@ -18,9 +19,17 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
     if (focusStep) setOpen(focusStep);
   }, [focusStep]);
 
-  if (!j.character) return <EmptyCharacter />;
+  // New advice opens on its first step again.
+  useEffect(() => {
+    setOpen(undefined);
+  }, [j.advice?.at]);
 
-  if (!j.target) {
+  if (!j.character) return <EmptyCharacter />;
+  const character = j.character;
+  const real = character.source === "engine";
+
+  // The example plan needs a target; a real character can ask for advice without one.
+  if (!j.target && !real) {
     return (
       <div className="page">
         <div className="empty">
@@ -34,10 +43,13 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
     );
   }
 
+  const target = j.target;
+  const aiPlan = j.steps.length > 0 && j.steps[0]?.source === "ai";
+
   // One fixed scale per stat across every stage: now, after each step, and the target.
-  const allApplied = addStats(j.character.stats, ...j.steps.map((s) => s.effects));
+  const allApplied = addStats(character.stats, ...j.steps.map((s) => s.effects));
   const scale = Object.fromEntries(
-    MAIN_STATS.map((k) => [k, Math.max(j.target!.stats[k] ?? 0, j.character!.stats[k] ?? 0, allApplied[k] ?? 0)]),
+    MAIN_STATS.map((k) => [k, Math.max(target?.stats[k] ?? 0, character.stats[k] ?? 0, allApplied[k] ?? 0)]),
   );
 
   const doneCount = j.done.filter((id) => j.steps.some((s) => s.id === id)).length;
@@ -46,22 +58,25 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
   // Each step's changes are described from the stats just before it, in plan order.
   const doneSet = new Set(j.done);
   const beforeFor = (index: number) =>
-    addStats(j.character!.stats, ...j.steps.slice(0, index).filter((s) => doneSet.has(s.id)).map((s) => s.effects));
+    addStats(character.stats, ...j.steps.slice(0, index).filter((s) => doneSet.has(s.id)).map((s) => s.effects));
 
   return (
     <div className="page">
       <div className="planpage">
         <section className="sticky compare-col" aria-labelledby="compare-title">
           <h2 className="section-title" id="compare-title">
-            How you compare
+            {target ? "How you compare" : "Your numbers"}
           </h2>
-          <p className="section-lede">The outline is the target build. The fill is you{j.previewed ? "; the highlight is what this step adds" : ""}.</p>
+          <p className="section-lede">
+            {target ? "The outline is the target build. The fill is you" : "The fill is you"}
+            {j.previewed ? "; the highlight is what this step adds" : ""}.
+          </p>
           <div className="plate compare-plate">
-            <CompareBars you={j.current} target={j.target.stats} preview={j.previewed} keys={MAIN_STATS} exact={j.exact} scale={scale} />
+            <CompareBars you={j.current} target={target?.stats} preview={j.previewed} keys={MAIN_STATS} exact={j.exact} scale={scale} />
             <div className="wide-only">
               <ResistanceBudget you={j.current} preview={j.previewed} exact={j.exact} />
             </div>
-            <CompareLegend hasTarget hasPreview={!!j.previewed} />
+            <CompareLegend hasTarget={!!target} hasPreview={!!j.previewed} />
           </div>
         </section>
 
@@ -76,35 +91,31 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
                   Ordered by impact: staying alive first, then damage. Start with the highlighted step.
                 </p>
               )}
+              {aiPlan && (
+                <p className="section-lede" style={{ margin: 0 }}>
+                  Suggested by AI, with every number measured by Path of Building. Start with the highlighted step.
+                </p>
+              )}
             </div>
-            {j.planAvailable && (
+            {j.steps.length > 0 && (
               <p className="planhead-progress">
                 <strong>{doneCount}</strong> of {j.steps.length} done
               </p>
             )}
           </div>
 
-          {!j.planAvailable && j.realDiff && <DiffPlan diff={j.realDiff} you={j.character} target={j.target} />}
-
-          {!j.planAvailable && !j.realDiff && (
-            <div className="empty" style={{ paddingTop: "var(--s4)" }}>
-              <h2>Paste your target's code to compare part by part</h2>
-              <p>
-                The example target has numbers but no gear, gems or passives to compare with your character. Paste the
-                Path of Building code of the guide you're following, and this page lists everything it has that you don't.
-              </p>
-              <a className="btn btn-primary" href={href("target")}>
-                Change target
-              </a>
-            </div>
-          )}
+          {real && <AskPanel />}
 
           {allDone && (
             <div className="next-step" role="status" style={{ marginTop: 0 }}>
               <PartyPopper aria-hidden="true" style={{ width: 22, height: 22, color: "var(--mark)" }} />
               <p>
                 <strong>Every step is done</strong>
-                <span>Re-import your character to get a fresh plan from where you are now.</span>
+                <span>
+                  {aiPlan
+                    ? "Re-import your character so the numbers catch up, then ask again for the next steps."
+                    : "Re-import your character to get a fresh plan from where you are now."}
+                </span>
               </p>
             </div>
           )}
@@ -127,6 +138,7 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
                   j.toggleDone(step.id);
                   if (!wasDone) setOpen(undefined);
                 }}
+                onRemove={step.source === "ai" ? () => j.removeStep(step.id) : undefined}
                 before={beforeFor(i)}
                 exact={j.exact}
               />
@@ -134,10 +146,40 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
           })}
 
           {j.planAvailable && (
-            <p className="foot-note">
-              <Info aria-hidden="true" />
-              Example plan. Real rankings come from Path of Building's engine once the upgrade engine lands.
-            </p>
+            <>
+              <AskPanel />
+              <p className="foot-note">
+                <Info aria-hidden="true" />
+                Example plan. Real rankings come from Path of Building's engine once the upgrade engine lands.
+              </p>
+            </>
+          )}
+
+          {!j.planAvailable && target && j.realDiff && <DiffPlan diff={j.realDiff} you={character} target={target} />}
+
+          {!j.planAvailable && target && !j.realDiff && (
+            <div className="empty" style={{ paddingTop: "var(--s4)" }}>
+              <h2>Paste your target's code to compare part by part</h2>
+              <p>
+                The example target has numbers but no gear, gems or passives to compare with your character. Paste the
+                Path of Building code of the guide you're following, and this page lists everything it has that you don't.
+              </p>
+              <a className="btn btn-primary" href={href("target")}>
+                Change target
+              </a>
+            </div>
+          )}
+
+          {!target && (
+            <div className="next-step">
+              <p>
+                <strong>Pick a target build</strong>
+                <span>Compare with the build you're aiming for to see every gem, passive and item it has that you don't.</span>
+              </p>
+              <a className="btn btn-primary" href={href("target")}>
+                Choose a target
+              </a>
+            </div>
           )}
 
           <div className="narrow-only">

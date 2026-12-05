@@ -1,12 +1,14 @@
 /// <reference lib="webworker" />
 // Runs PoB2 (Lua 5.2 in WebAssembly) off the UI thread.
 import { PobEngine, fetchBundle, compareOutputs, type CreatePobLua } from "@poetool/engine";
-import type { BootInfo, EngineMethods, LoadResult, ParityRow, Request, Response } from "./protocol.ts";
+import type { AdviceContext, BootInfo, EngineMethods, LoadResult, ParityRow, Request, Response, WhatIfResult } from "./protocol.ts";
 
 declare const self: DedicatedWorkerGlobalScope;
 
 const base = new URL(import.meta.env.BASE_URL, self.location.origin).href;
 let engine: PobEngine | undefined;
+/** The code of the build the engine holds, so advice calls reload only when another build was opened since. */
+let loadedCode: string | null = null;
 
 function post(message: Response) {
   self.postMessage(message);
@@ -32,6 +34,13 @@ function loadResult(start: number): LoadResult {
     nodes: JSON.parse(e.call("allocated_nodes")),
     details,
   };
+}
+
+function ensureLoaded(code: string) {
+  if (loadedCode === code) return;
+  loadedCode = null;
+  requireEngine().call("load_code", code);
+  loadedCode = code;
 }
 
 async function fetchText(path: string): Promise<string> {
@@ -62,15 +71,34 @@ const methods: EngineMethods = {
 
   async loadCode(code) {
     const t = performance.now();
+    loadedCode = null;
     requireEngine().call("load_code", code);
+    loadedCode = code;
     return loadResult(t);
   },
 
   async loadCorpus(name) {
     const xml = await fetchText(`corpus/${name}.xml`);
     const t = performance.now();
+    loadedCode = null;
     requireEngine().call("load_xml", xml);
     return loadResult(t);
+  },
+
+  async adviceContext(code) {
+    ensureLoaded(code);
+    return JSON.parse(requireEngine().call("advice_context")) as AdviceContext;
+  },
+
+  async whatIf(code, change) {
+    ensureLoaded(code);
+    try {
+      return JSON.parse(requireEngine().call("whatif", JSON.stringify(change))) as WhatIfResult;
+    } catch (err) {
+      // host.lua raises plain sentences; drop Lua's location prefix and traceback.
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(msg.replace(/\nstack traceback:[\s\S]*$/, "").replace(/^[^\n]*?\.lua:\d+: /, ""));
+    }
   },
 
   async corpusNames() {
@@ -87,6 +115,7 @@ const methods: EngineMethods = {
       const t = performance.now();
       let row: ParityRow;
       try {
+        loadedCode = null;
         e.call("load_xml", xml);
         const ms = performance.now() - t;
         const result = compareOutputs(JSON.parse(expectedText), JSON.parse(e.call("output")));

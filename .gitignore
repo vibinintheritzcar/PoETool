@@ -27,3 +27,6 @@ packages/engine/.cache/
 
 # Drafts with personal contact details to fill in; kept local
 docs/outreach/
+
+# Wrangler (Cloudflare) local state
+.wrangler/

@@ -1,10 +1,10 @@
 // Turns the engine's build summary into the view model, and derives problems from it.
 import type { LoadResult } from "../engine/protocol.ts";
 import { RESIST_CAP } from "./stats.ts";
-import type { BuildView, GearItem, Problem, Rarity, SkillGroup } from "./types.ts";
+import type { BuildView, GearItem, Problem, Rarity, SkillGroup, Stats } from "./types.ts";
 
 // PoB's slot names, in the words the game's character screen uses.
-const SLOT_NAMES: Record<string, string> = {
+export const SLOT_NAMES: Record<string, string> = {
   "Weapon 1": "Weapon",
   "Weapon 2": "Off hand",
   "Body Armour": "Body armour",
@@ -39,7 +39,25 @@ function skillsFrom(details: NonNullable<LoadResult["details"]>): SkillGroup[] {
   }));
 }
 
+/** PoB's own slot name for a slot as the UI names it. */
+export const pobSlot = (slot: string) => Object.entries(SLOT_NAMES).find(([, v]) => v === slot)?.[0] ?? slot;
+
 const finite = (v: number | undefined) => (v !== undefined && Number.isFinite(v) ? v : undefined);
+
+/** PoB's headline outputs as the UI's stats. */
+export function statsFromEngine(s: Record<string, number | undefined>): Stats {
+  return {
+    dps: finite(s.CombinedDPS) ?? finite(s.TotalDPS),
+    life: finite(s.Life),
+    es: finite(s.EnergyShield),
+    mana: finite(s.Mana),
+    toughness: finite(s.TotalEHP),
+    fire: finite(s.FireResist),
+    cold: finite(s.ColdResist),
+    lightning: finite(s.LightningResist),
+    chaos: finite(s.ChaosResist),
+  };
+}
 
 export function buildFromEngine(result: LoadResult, code: string, role: "character" | "target"): BuildView {
   const { summary } = result;
@@ -59,17 +77,7 @@ export function buildFromEngine(result: LoadResult, code: string, role: "charact
     ascendancy,
     mainSkill: summary.mainSkill,
     origin: "Pasted Path of Building code",
-    stats: {
-      dps: finite(s.CombinedDPS) ?? finite(s.TotalDPS),
-      life: finite(s.Life),
-      es: finite(s.EnergyShield),
-      mana: finite(s.Mana),
-      toughness: finite(s.TotalEHP),
-      fire: finite(s.FireResist),
-      cold: finite(s.ColdResist),
-      lightning: finite(s.LightningResist),
-      chaos: finite(s.ChaosResist),
-    },
+    stats: statsFromEngine(s),
     allocated: result.nodes,
     gear: result.details ? gearFrom(result.details) : undefined,
     skills: result.details ? skillsFrom(result.details) : undefined,

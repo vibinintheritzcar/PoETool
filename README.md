@@ -5,10 +5,10 @@ aiming for, and see what's different and what to change first, in plain language
 The numbers come from [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)'s
 own calculation engine, running unchanged in your browser.
 
-**Use it:** https://vibinintheritzcar.github.io/PoETool/
+**Use it:** https://poe2.ritzcar.dev
 
 Nothing to install and no account. Everything runs on your computer, in the browser tab;
-builds you paste are kept in that browser only.
+builds you paste are kept in that browser only (unless you ask for AI advice, below).
 
 ## How to use it
 
@@ -17,17 +17,35 @@ builds you paste are kept in that browser only.
    "Path of Building" export.
 2. **Pick a target build.** Paste the code from the guide you're following.
 3. **Read the plan.** POETool lists the skill gems, passives and gear the target has that
-   you don't, cheapest first, and shows how far your numbers are from the target's.
+   you don't, and shows how far your numbers are from the target's.
+4. **Ask for advice (optional).** On the plan, ask "What should I do next to get stronger?".
+   An AI model suggests changes, Path of Building measures each one on your build, and the
+   ones that work become steps you can preview and tick off. You don't need a target for this.
 
-Want to look around first? Open the example: https://vibinintheritzcar.github.io/PoETool/#/plan?example=1
+### AI advice
+
+AI advice runs on [OpenRouter](https://openrouter.ai) with your own account. Set it up under
+**AI advice** in the app:
+
+- **Free models:** a free OpenRouter account is enough, no credit needed. OpenRouter allows
+  20 free questions a minute and 50 a day (1,000 a day once you've bought $10 of credit).
+  Answers are simpler, and some free models need permission in your OpenRouter privacy settings.
+- **Paid models:** better answers for a few cents a question, from credit you add on OpenRouter.
+
+"Connect with OpenRouter" makes a key just for POETool with a spending cap. The key stays in
+your browser and goes only to openrouter.ai. What's sent: your character's level, class,
+numbers, skills, gear mods and passives (and your target's), plus your question.
+
+Want to look around first? Open the example: https://poe2.ritzcar.dev/#/plan?example=1
 
 ### What's real and what isn't yet
 
 | Real, from your build | Not yet |
 |---|---|
-| Every stat, from PoB2's engine | Ranking changes by how much they help (needs the upgrade engine) |
+| Every stat, from PoB2's engine | Ranking every possible change by how much it helps (the upgrade engine) |
 | Resistance gaps and other problems | Account import (waiting on GGG's approval) |
 | Gem, passive and gear differences from your target | Browsing popular builds, trade searches |
+| AI-suggested steps, each measured by PoB2's engine | |
 
 The example character and its numbered plan are made up to show how the full plan will work.
 
@@ -52,8 +70,8 @@ pnpm engine:bundle   # pack the engine and corpus into apps/web/public
 pnpm dev             # http://localhost:5180
 ```
 
-Pushing to `main` builds, checks parity and publishes the site
-([.github/workflows/deploy.yml](.github/workflows/deploy.yml)). Updating to a new PoB2
+Pull requests get a preview link; merging to `main` checks parity and deploys
+https://poe2.ritzcar.dev on Cloudflare ([docs/deploy.md](docs/deploy.md)). Updating to a new PoB2
 release is one line; see [docs/guild-release.md](docs/guild-release.md#updating-to-a-new-pob2-release).
 
 ```

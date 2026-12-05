@@ -2,6 +2,9 @@
 // allocated ones are filled ink, and passives your plan suggests are ringed in highlighter.
 import { useEffect, useRef, useState } from "react";
 import { Application, Container, Graphics } from "pixi.js";
+// Pixi builds shader uploads with new Function() unless this is loaded; the site's
+// Content-Security-Policy (apps/web/public/_headers) doesn't allow eval.
+import "pixi.js/unsafe-eval";
 import { loadTreeData } from "./treeData.ts";
 
 export interface TreeNode {
