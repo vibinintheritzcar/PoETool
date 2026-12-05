@@ -5,9 +5,14 @@
 Start with the [follow-up audit](followup.md) of `main` at `cd5f1c6`. It records Claude's
 merged tooltip, touch, patch-compatibility and OpenRouter work. Its first two tasks are on
 `main`: changed gear rolls and data-coverage caveats in the plan (#14), and keyboard-selectable
-passive search results (#15). Claude is building the ranked, measured next steps (D13's MVP
-core), which also measures single target item swaps with PoB's engine. Live OpenRouter and
-signed-in poe.ninja checks still need the owner's browser.
+passive search results (#15). The ranked, measured next steps (D23, D13's MVP core) are on the
+`polish` branch: host.lua's `rank` measures supports, passives, the target's items slot by slot
+(the "single target item swap" task) and resistance fixes, and `apps/web/src/data/ranking.ts`
+picks the plan from them. Codex's "Find your next passive" box and `passiveRanking.ts` are
+replaced by it. Live OpenRouter and signed-in poe.ninja checks still need the owner's browser.
+
+Next for the ranking: more candidates (gem levels and quality, jewels), and the sandbox (D4) to
+measure several steps together. Keep each candidate measured by PoB; never estimate.
 
 Use the latest `main` for follow-up work. The branch and checkpoints below document the
 earlier audit.
