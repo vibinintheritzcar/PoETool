@@ -3,9 +3,10 @@
 ## Current checkpoint
 
 Start with the [follow-up audit](followup.md) of `main` at `cd5f1c6`. It records Claude's
-merged tooltip, touch, patch-compatibility and OpenRouter work. The first implementation
-task is showing changed gear rolls accurately and carrying data-coverage caveats into the
-plan. Next, give keyboard users selectable passive search results. Live OpenRouter and
+merged tooltip, touch, patch-compatibility and OpenRouter work. Its first two tasks are on
+`main`: changed gear rolls and data-coverage caveats in the plan (#14), and keyboard-selectable
+passive search results (#15). Claude is building the ranked, measured next steps (D13's MVP
+core), which also measures single target item swaps with PoB's engine. Live OpenRouter and
 signed-in poe.ninja checks still need the owner's browser.
 
 Use the latest `main` for follow-up work. The branch and checkpoints below document the
