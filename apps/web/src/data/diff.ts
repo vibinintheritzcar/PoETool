@@ -19,6 +19,8 @@ export interface GearChange {
   kind: "empty" | "unique" | "mods";
   /** The target's mod lines with no counterpart on your item. */
   lacking: string[];
+  extra: string[];
+  rolls: { yours: string; theirs: string }[];
 }
 
 export interface PassiveChange {
@@ -31,18 +33,37 @@ export interface PassiveChange {
 export interface RealDiff {
   skills: SkillChange[];
   gear: GearChange[];
+  gearCompared: boolean;
   passives: PassiveChange | null;
   treeVersionMismatch: boolean;
 }
 
 const norm = (s: string) => s.trim().toLowerCase();
 
-/** A mod line with its numbers taken out, so "+35% to Cold Resistance" matches "+20% to Cold Resistance". */
-export const modTemplate = (line: string) =>
-  norm(line)
-    .replace(/[+-]?\d+(\.\d+)?/g, "#")
-    .replace(/\(#-#\)/g, "#")
-    .replace(/\s+/g, " ");
+const modText = (line: string) => norm(line).replace(/\s+/g, " ");
+// Keep the modifier's sign, units and range structure when matching possible roll changes.
+const modTemplate = (line: string) => modText(line).replace(/\d+(?:\.\d+)?/g, "#");
+
+function compareMods(yours: string[], theirs: string[]) {
+  const extra = [...yours];
+  const lacking = theirs.filter((mod) => {
+    const same = extra.findIndex((line) => modText(line) === modText(mod));
+    if (same < 0) return true;
+    extra.splice(same, 1);
+    return false;
+  });
+  const rolls: GearChange["rolls"] = [];
+  const unmatched = lacking.filter((mod) => {
+    const template = modTemplate(mod);
+    if (lacking.filter((line) => modTemplate(line) === template).length !== 1) return true;
+    const matches = extra.filter((line) => modTemplate(line) === template);
+    if (matches.length !== 1) return true;
+    rolls.push({ yours: matches[0]!, theirs: mod });
+    extra.splice(extra.indexOf(matches[0]!), 1);
+    return false;
+  });
+  return { lacking: unmatched, extra, rolls };
+}
 
 function skillChanges(you: BuildView, target: BuildView): SkillChange[] {
   const mine = new Map((you.skills ?? []).map((g) => [norm(g.skill), g]));
@@ -70,16 +91,21 @@ function gearChanges(you: BuildView, target: BuildView): GearChange[] {
   for (const theirs of target.gear ?? []) {
     const yours = mine.get(theirs.slot);
     if (!yours) {
-      out.push({ slot: theirs.slot, theirs, kind: "empty", lacking: theirs.mods });
+      out.push({ slot: theirs.slot, theirs, kind: "empty", lacking: theirs.mods, extra: [], rolls: [] });
       continue;
     }
-    if (theirs.rarity === "unique") {
-      if (norm(yours.name) !== norm(theirs.name)) out.push({ slot: theirs.slot, yours, theirs, kind: "unique", lacking: [] });
-      continue;
+    const kind = theirs.rarity === "unique" && (yours.rarity !== "unique" || norm(yours.name) !== norm(theirs.name)) ? "unique" : "mods";
+    const mods = compareMods(yours.mods, theirs.mods);
+    if (
+      kind === "unique" ||
+      norm(yours.base) !== norm(theirs.base) ||
+      yours.rarity !== theirs.rarity ||
+      mods.lacking.length ||
+      mods.extra.length ||
+      mods.rolls.length
+    ) {
+      out.push({ slot: theirs.slot, yours, theirs, kind, ...mods });
     }
-    const have = new Set(yours.mods.map(modTemplate));
-    const lacking = theirs.mods.filter((m) => !have.has(modTemplate(m)));
-    if (lacking.length) out.push({ slot: theirs.slot, yours, theirs, kind: "mods", lacking });
   }
   return out;
 }
@@ -99,28 +125,31 @@ export function diffBuilds(you: BuildView, target: BuildView): RealDiff | null {
   const comparable = (b: BuildView) => !!(b.gear?.length || b.skills?.length || b.allocated?.length);
   if (!comparable(you) || !comparable(target)) return null;
   const treeVersionMismatch = !!you.treeVersion && !!target.treeVersion && you.treeVersion !== target.treeVersion;
+  const gearCompared = !!you.gear && !!target.gear;
   return {
     skills: skillChanges(you, target),
-    gear: gearChanges(you, target),
+    gear: gearCompared ? gearChanges(you, target) : [],
+    gearCompared,
     passives: treeVersionMismatch ? null : passiveChanges(you, target),
     treeVersionMismatch,
   };
 }
 
 export function diffIsEmpty(d: RealDiff): boolean {
-  return !d.skills.length && !d.gear.length && !!d.passives && !d.passives.missing.length && !d.passives.extra.length;
+  return !d.skills.length && d.gearCompared && !d.gear.length && !!d.passives && !d.passives.missing.length && !d.passives.extra.length;
 }
 
 /** The target page's short "What's different" summary, from real differences. */
-export function summarizeDiff(d: RealDiff, you: BuildView): BuildDiff {
-  const gearCount = you.gear?.length ?? 0;
+export function summarizeDiff(d: RealDiff): BuildDiff {
   const missing = d.passives?.missing.length ?? 0;
   const extra = d.passives?.extra.length ?? 0;
   return {
     gear: {
-      summary: d.gear.length
-        ? `${d.gear.length} of your ${gearCount} items differ from the target's.`
-        : "Your gear lines up with the target's.",
+      summary: !d.gearCompared
+        ? "Gear comparison is unavailable for this pair."
+        : d.gear.length
+          ? `${d.gear.length} ${d.gear.length === 1 ? "gear slot differs" : "gear slots differ"} from the target.`
+          : "No differences found in the target's equipped slots.",
       items: d.gear.map((g) => g.slot),
     },
     gems: {

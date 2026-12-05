@@ -10,7 +10,7 @@ const list = (items: string[]) =>
 const GEAR_ORDER: Record<GearChange["kind"], number> = { unique: 0, empty: 1, mods: 2 };
 
 function GearRow({ change }: { change: GearChange }) {
-  const { slot, yours, theirs, kind, lacking } = change;
+  const { slot, yours, theirs, kind, lacking, extra, rolls } = change;
   return (
     <li className="diffrow">
       <p className="diffrow-title">{slot}</p>
@@ -25,20 +25,40 @@ function GearRow({ change }: { change: GearChange }) {
           Nothing equipped. Your target has <span className={`r-${theirs.rarity}`}>{theirs.name}</span> ({theirs.base}).
         </p>
       )}
-      {kind === "mods" && (
+      {kind === "mods" && yours && (yours.base !== theirs.base || yours.rarity !== theirs.rarity) && (
         <p className="diffrow-text">
-          Your <span className={`r-${yours!.rarity}`}>{yours!.name}</span> is missing {lacking.length} of the mods on your target's{" "}
-          {theirs.base}.
+          Your item: {yours.rarity} {yours.base}. Target item: {theirs.rarity} {theirs.base}.
         </p>
       )}
-      {lacking.length > 0 && kind !== "unique" && (
+      {rolls.length > 0 && (
         <div className="parts parts-inline">
-          <p className="parts-title">Look for</p>
+          <p className="parts-title">Different rolls</p>
           <ul className="part-lines">
-            {lacking.slice(0, 6).map((m, i) => (
+            {rolls.map((roll) => (
+              <li key={roll.theirs}>
+                You: {roll.yours} · Target: {roll.theirs}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {extra.length > 0 && (
+        <div className="parts parts-inline">
+          <p className="parts-title">Only on your item</p>
+          <ul className="part-lines">
+            {extra.map((mod, index) => (
+              <li key={index}>{mod}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {lacking.length > 0 && (
+        <div className="parts parts-inline">
+          <p className="parts-title">Only on the target item</p>
+          <ul className="part-lines">
+            {lacking.map((m, i) => (
               <li key={i}>{m}</li>
             ))}
-            {lacking.length > 6 && <li className="more">and {lacking.length - 6} more</li>}
           </ul>
         </div>
       )}
@@ -67,8 +87,8 @@ export function DiffPlan({ diff, you, target }: { diff: RealDiff; you: BuildView
   if (diffIsEmpty(diff)) {
     return (
       <div className="empty" style={{ paddingTop: "var(--s4)" }}>
-        <h2>You already match {target.name}</h2>
-        <p>Your gems, passives and gear line up with the target's. The comparison shows where the numbers still differ.</p>
+        <h2>No differences found</h2>
+        <p>POETool compared the target's equipped slots, skill and support names, and allocated passives.</p>
       </div>
     );
   }
@@ -76,7 +96,10 @@ export function DiffPlan({ diff, you, target }: { diff: RealDiff; you: BuildView
   return (
     <div className="diffplan">
       <p className="section-lede">Compare the skill gems, passives and gear that POETool could read from both builds.</p>
-      {diff.treeVersionMismatch && <p className="inline-note">Open both builds with the same passive tree version in Path of Building to compare their passives.</p>}
+      {!diff.gearCompared && <p className="inline-note">Gear comparison is unavailable for this pair.</p>}
+      {diff.treeVersionMismatch && (
+        <p className="inline-note">Open both builds with the same passive tree version in Path of Building to compare their passives.</p>
+      )}
       {!diff.treeVersionMismatch && !diff.passives && <p className="inline-note">Passive comparison is unavailable for this pair.</p>}
 
       {diff.skills.length > 0 && (
@@ -162,14 +185,14 @@ export function DiffPlan({ diff, you, target }: { diff: RealDiff; you: BuildView
           )}
           {ascendancy.length > 0 && !sameAscendancy && (
             <p className="diff-note">
-              Your target is a {target.ascendancy ?? target.className} and you're a {you.ascendancy ?? you.className}, so its
-              ascendancy passives don't carry over.
+              Your target is a {target.ascendancy ?? target.className} and you're a {you.ascendancy ?? you.className}, so its ascendancy
+              passives don't carry over.
             </p>
           )}
           {extra > 0 && (
             <p className="diff-note">
-              You also have {extra} {extra === 1 ? "passive" : "passives"} your target doesn't. Refunding passives costs gold, so
-              add the missing ones first.
+              You also have {extra} {extra === 1 ? "passive" : "passives"} your target doesn't. Refunding passives costs gold, so add the
+              missing ones first.
             </p>
           )}
           {onTree.length > 0 && (

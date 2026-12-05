@@ -46,9 +46,23 @@ Baseline findings A01–A10 are defined in the [audit](findings.md#tracked-findi
 - A01–A03 had verified P0 failures and now have locally verified fixes. A04, A05 and the
   version-check and release-watch portions of A07 also passed local checks. A08 and A09
   are partial milestones, and A10 has an external handoff only.
-- Begin follow-up development from the audited branch. Git checkpoints include
+- Earlier Git checkpoints include
   `2fd3f63` (combined preview baseline), `8d0864e` (Pass 1), `6b5837f` (P0 repair),
   and `2a5e5e6` (patch checks and passive ranking). Retain existing local or user changes
   when reverting. Review the open stacked PRs before changing their bases.
 - The benchmark corpus is synthetic and pinned. Live 1.0 builds, paid provider calls and
   the economy API still need separate evidence. Credentials stay in the player's browser.
+
+## Follow-up implementation checkpoint
+
+- `codex/compare-build-details` implements the first two changes proposed in the December
+  follow-up audit (audit PR #13). The Gear section compares the target's equipped slots,
+  shows base and rarity changes, and displays both original lines for an unambiguous roll
+  change. Unmatched modifiers are shown on their respective sides. Gear data that could
+  not be read is disclosed separately.
+- The Upgrade plan names omitted content for either import above the recommendations.
+  The gem warning follows the active groups and weapon set, including PoB's main group
+  exception. A disabled gem does not trigger it.
+- Next overall, give keyboard users selectable passive search results. For comparison
+  work, measure the effect of a single target item swap with PoB's engine, then review
+  gem level and quality differences.
