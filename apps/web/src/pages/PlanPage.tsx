@@ -196,7 +196,6 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
             </p>
           )}
 
-          {rank.status === "done" && <TogetherPanel steps={j.steps} />}
           <AskPanel />
           {aiSteps.map((step) => renderStep(step, j.steps.indexOf(step)))}
 
@@ -207,6 +206,14 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
               </h2>
               <DiffPlan diff={j.realDiff} you={character} target={target} />
             </section>
+          )}
+
+          {/* A tool for players who use Path of Building; new players act in the game (D33). */}
+          {rank.status === "done" && j.steps.filter((s) => s.change).length >= 2 && (
+            <details className="pob-tools">
+              <summary>For Path of Building users: try several steps at once and copy the changed build</summary>
+              <TogetherPanel steps={j.steps} />
+            </details>
           )}
 
           {!target && (

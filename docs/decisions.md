@@ -8,6 +8,41 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: ranked next steps
 
+### D33 · Focus: one job, no new features until the guild has used it
+
+- **The job:** a new player who doesn't know why they keep dying pastes their character and leaves
+  with a concrete next step, without learning PoB (PRODUCT.md). Everything is judged against that.
+- **What happened:** on 5 December we built ten features in a day (D24–D31) with no real player
+  having used the site yet. Most serve the job (check-up, ranking, trade links, `.build`, AI
+  explaining the steps). Some serve PoB users instead: steps together with a PoB code, pairs,
+  guide stages, the stat-name switch (removed).
+- **Decision:**
+  - **Feature freeze** until five guildmates have used it and answered three questions (what did
+    you paste, what did you do next, what did you open instead). Until then only fixes,
+    simplification and the 1.0 update.
+  - **The plan page leads with the steps.** Order: check-up, ranked steps, Ask for advice,
+    everything your target has. "Try them together" (a PoB user's tool) is collapsed at the end.
+  - **Developer tools stay out of the player's way:** the Engine lab link leaves the rail
+    (`#/lab` still works).
+  - **Before release, the human checks** in guild-release.md: a real character, a real AI key, a
+    phone, one trade link, the `.build` file in the game.
+- **Done when** a guildmate goes from paste to a next step they understand in under a minute,
+  without help. The vision review's MVP test, now measured on a real person.
+
+### D32 · No editors: we advise, PoB and the game edit
+
+- **Decision:** P5 (tree, gem, item and config editors; milestones M7–M10) is dropped. Players
+  change their build in Path of Building or in the game. We hand changes back as a PoB code
+  ("Try them together", D26) and an in-game Build Planner file (D28).
+- **Why:** editors would rebuild PoB, worse and at great cost, and Codex's audit reached the same
+  conclusion. Players already have PoB; what they lack is "what next, and why", which is ours.
+- **Not even small in-app edits for now** (click a passive, swap a support, paste an item). Our
+  player acts in the game, not in an editor, and the ranked plan already answers "what do I
+  change?". Revisit only if guildmates ask to try their own ideas.
+- **Status:** decided by Claude on 5 December 2026, with the owner's go-ahead to decide by the
+  vision.
+
+
 ### D31 · Steps that pay off together are measured, not guessed
 
 - **Decision:** after the ranking, the top 4 non-fix steps of the balanced plan are applied two

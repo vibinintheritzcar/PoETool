@@ -46,12 +46,12 @@ desktop PoB exactly.
 
 | Phase | Goal | State |
 |---|---|---|
-| P0 · Guild release | Guildmates can use it before 1.0 | Live since 5 Dec; finishing touches (target 9–10 Dec) |
+| P0 · Guild release | Guildmates can use it before 1.0 | Live since 5 Dec. **Feature freeze (D33):** only fixes and the human checks until five guildmates have used it |
 | P1 · Launch week | PoB2 1.0 update, feedback, hardening | Next |
 | **P2 · v0.2 "Next best step" (MVP)** | Upgrade engine, tiered diagnostics, sandbox, AI over ranked steps | Mostly done early: ranking (D23), check-up (D24), steps together (D26), pairs (D31), AI explains (D30) |
 | P3 · Progression | Library (IndexedDB), alternatives, levelling stages, `.build` export | Stages (D29) and `.build` export (D28) done; library waits for evidence |
 | P4 · Market | poe.ninja prices, trade-site links, budget constraint | Trade links done (D27); prices wait for evidence |
-| P5 · Editors | Tree, gems, items and config editors | — |
+| ~~P5 · Editors~~ | ~~Tree, gems, items and config editors~~ | Dropped (D32): PoB and the game edit; we advise |
 
 ## Rules that don't bend
 

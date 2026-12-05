@@ -6,7 +6,7 @@ Claude Code reads this file through [CLAUDE.md](CLAUDE.md).
 ## Read first
 
 1. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md): the one-page brief, the principles and the rules that don't bend.
-2. [docs/decisions.md](docs/decisions.md): decisions D1–D31 and why. Don't reopen them without the owner.
+2. [docs/decisions.md](docs/decisions.md): decisions D1–D33 and why. Don't reopen them without the owner.
    To change one, add a new entry that supersedes it.
 3. [docs/plan-2026-12.md](docs/plan-2026-12.md): the plan of work and each item's status, and
    [MILESTONES.md §10](MILESTONES.md#10-immediate-next-steps) for the launch checklist.
