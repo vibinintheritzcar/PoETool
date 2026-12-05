@@ -1192,6 +1192,13 @@ a.example-tag:hover { border-color: var(--ink-2); }
 .ask-asked { color: var(--dim); font-size: var(--fs-xs); }
 .ask-answer { max-width: 68ch; line-height: 1.55; }
 .ask-meta { color: var(--ink-2); font-size: var(--fs-s); }
+.ask-order { list-style: decimal; padding-left: 22px; display: flex; flex-direction: column; gap: var(--s2); max-width: 68ch; }
+.ask-order li { padding-left: 2px; line-height: 1.5; }
+.ask-order li::marker { color: var(--dim); font-variant-numeric: tabular-nums; }
+.ask-order a, .ask-order strong { color: var(--ink); font-weight: 650; text-underline-offset: 3px; }
+.ask-order span { display: block; color: var(--ink-2); font-size: var(--fs-s); }
+.ask-suggest { display: flex; align-items: center; gap: var(--s2); width: fit-content; color: var(--ink-2); font-size: var(--fs-s); cursor: pointer; }
+.ask-suggest input { width: 16px; height: 16px; flex: none; accent-color: var(--ink); cursor: pointer; }
 .ask-leftout summary { cursor: pointer; color: var(--ink-2); font-size: var(--fs-s); width: fit-content; }
 .ask-leftout ul { list-style: disc; padding-left: 18px; margin-top: var(--s2); display: flex; flex-direction: column; gap: 4px; color: var(--dim); font-size: var(--fs-s); max-width: 68ch; }
 .ask-after { display: flex; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s1); }

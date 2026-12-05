@@ -1,5 +1,5 @@
-// "Ask for advice" on the upgrade plan: a question goes to the player's chosen model, and every
-// suggestion is measured by Path of Building before it joins the plan as a step.
+// "Ask for advice" on the upgrade plan: the player's chosen model explains which of Path of Building's
+// ranked steps to do first for their question (D30). New suggestions are opt-in and measured first.
 import { Check, Circle, LoaderCircle, Sparkles, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { askForAdvice, type AdviceStage } from "../ai/advice.ts";
@@ -39,6 +39,7 @@ export function AskPanel() {
   const j = useJourney();
   const ai = useAi();
   const [question, setQuestion] = useState(DEFAULT_QUESTION);
+  const [suggest, setSuggest] = useState(false);
   const [stage, setStage] = useState<AdviceStage | null>(null);
   const [error, setError] = useState<{
     message: string;
@@ -75,8 +76,8 @@ export function AskPanel() {
           Ask for advice
         </h2>
         <p className="ask-text">
-          Ask what to do next, like “{DEFAULT_QUESTION}” AI suggests changes and Path of Building measures each one before it joins your
-          plan. Use your own OpenRouter key.
+          Ask what to do next, like “{DEFAULT_QUESTION}” AI explains which of Path of Building's ranked steps to do first, and why, for
+          your question. Use your own OpenRouter key.
         </p>
         <a className="btn btn-primary" href={href("ai")}>
           Set up AI advice
@@ -94,6 +95,9 @@ export function AskPanel() {
   ];
 
   const busy = stage !== null;
+  // The model explains Path of Building's ranked steps (D30), so it waits for the ranking.
+  const ranked = j.steps.filter((s) => s.source === "engine");
+  const ranking = j.ranking.status === "busy";
 
   const ask = async (e: FormEvent) => {
     e.preventDefault();
@@ -114,6 +118,8 @@ export function AskPanel() {
         target: j.target,
         problems: j.problems,
         realDiff: j.realDiff,
+        ranked,
+        suggest,
         engine: await j.getEngine(),
         pobVersion: j.bootInfo?.pobVersion,
         signal: controller.signal,
@@ -182,9 +188,13 @@ export function AskPanel() {
               </button>
             ))}
           </div>
+          <label className="ask-suggest">
+            <input type="checkbox" checked={suggest} onChange={(e) => setSuggest(e.target.checked)} disabled={busy} />
+            Also suggest changes Path of Building didn't rank
+          </label>
           <div className="ask-actions">
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? "Asking…" : "Ask"}
+            <button type="submit" className="btn btn-primary" disabled={busy || ranking}>
+              {busy ? "Asking…" : ranking ? "Waiting for the ranking…" : "Ask"}
             </button>
             {busy && (
               <button type="button" className="btn btn-quiet" onClick={cancel}>
@@ -201,7 +211,7 @@ export function AskPanel() {
 
       {busy && (
         <ol className="ask-stages" role="status" aria-live="polite">
-          {STAGES.map((s) => {
+          {(suggest ? STAGES : STAGES.slice(0, 2)).map((s) => {
             const at = STAGES.indexOf(stage);
             const i = STAGES.indexOf(s);
             const state = i < at ? "done" : i === at ? "now" : "later";
@@ -238,12 +248,29 @@ export function AskPanel() {
         <div className="ask-result">
           <p className="ask-asked">You asked: {advice.question}</p>
           {advice.answer && <p className="ask-answer">{advice.answer}</p>}
+          {!!advice.explained?.length && (
+            <ol className="ask-order" aria-label="Ranked steps in the suggested order">
+              {advice.explained.map((e) => (
+                <li key={e.stepId}>
+                  {j.steps.some((s) => s.id === e.stepId) ? (
+                    <a href={href("plan", { step: e.stepId })}>{e.title}</a>
+                  ) : (
+                    <strong>{e.title}</strong>
+                  )}
+                  {e.why && <span>{e.why}</span>}
+                </li>
+              ))}
+            </ol>
+          )}
           <p className="ask-meta">
             {advice.steps.length > 0
-              ? `${advice.steps.length} ${advice.steps.length === 1 ? "change was" : "changes were"} measured in Path of Building and added to your plan below.${
-                  advice.answeredBy && advice.answeredBy !== advice.model ? ` Answered by ${advice.answeredBy}.` : ""
-                }`
-              : "Path of Building couldn't apply any of the suggestions, so nothing was added. Ask again, or try another model."}
+              ? `${advice.steps.length} new ${advice.steps.length === 1 ? "change was" : "changes were"} measured in Path of Building and added to your plan below.`
+              : advice.leftOut.length > 0
+                ? "Path of Building couldn't apply any of the new suggestions, so none were added."
+                : advice.explained?.length
+                  ? "Every step above was measured by Path of Building."
+                  : "Ask again, or try another model."}
+            {advice.answeredBy && advice.answeredBy !== advice.model ? ` Answered by ${advice.answeredBy}.` : ""}
           </p>
           {advice.leftOut.length > 0 && (
             <details className="ask-leftout">

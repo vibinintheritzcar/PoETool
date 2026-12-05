@@ -8,6 +8,20 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: ranked next steps
 
+### D30 · AI advice explains the ranked steps; new suggestions are opt-in
+
+- **Decision:** "Ask for advice" now sends the model Path of Building's ranked steps (numbered,
+  each with its measured gain) and the check-up findings, and asks it to pick the steps that
+  answer the question, in the order to do them, with a reason for each. The answer shows as an
+  ordered list linking to those steps. Every number the player sees was measured by PoB.
+- **Opt-in:** "Also suggest changes Path of Building didn't rank" adds the options lists
+  (notables, keystones, supports) to the prompt and allows up to 3 new steps, each measured
+  with `whatif` as before. With nothing ranked, suggestions are always on.
+- **Ask waits for the ranking** ("Waiting for the ranking…"), so the model sees every step.
+- **Why:** this is D2's "rank first, then explain". The ranking already covers what the AI used
+  to propose, and free models explain better than they choose. The prompt is shorter without
+  the option lists. Tests: `tests/advice.test.mjs`.
+
 ### D29 · A guide's stage is picked by the player
 
 - **Decision:** when a target has more than one passive tree, the Target page shows "This guide
