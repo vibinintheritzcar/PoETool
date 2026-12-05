@@ -72,6 +72,8 @@ desktop PoB exactly.
 
 ## Where to look
 
+- [docs/plan-2026-12.md](docs/plan-2026-12.md): the proposed improvement plan from 5 December
+  (awaiting the owner's go-ahead).
 - [AGENTS.md](AGENTS.md): working rules for every coding agent (Codex reads it directly; Claude Code through CLAUDE.md).
 - [docs/audit/handoff.md](docs/audit/handoff.md): open work from Codex's December audit, with its
   [proposed roadmap](docs/audit/roadmap.md).
