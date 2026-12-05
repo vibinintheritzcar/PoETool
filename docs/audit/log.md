@@ -70,3 +70,14 @@ documented in the baseline for a fresh checkout.
 - Added `tests/browser/audit_smoke.py` for a new agent to repeat the important browser checks.
   [AUDIT_REPORT.md](report.md) summarizes both passes. Resume at
   [REMAINING_ISSUES.md](handoff.md).
+
+## 2026-12-05 · Build comparison follow-up
+
+- Matched gear modifiers first by exact text and then by an unambiguous numeric roll
+  template. Verified range rolls, duplicates, different units, item base changes,
+  same-unique rolls and gear data availability with `pnpm test`.
+- Displayed missing content for both builds in the Upgrade plan. `pnpm ref:imports`
+  checks that an unknown active gem is reported and the same gem is omitted from the
+  warning when disabled. Engine parity passed for all 27 fixtures.
+- The Chromium smoke suite verified both disclosure roles and exact roll values at
+  390 px, along with plan recovery, passive ranking, and reopening a saved profile.

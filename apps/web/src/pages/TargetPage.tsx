@@ -96,7 +96,7 @@ export function TargetPage() {
   if (!j.character) return <EmptyCharacter />;
   if (!j.target) return <TargetPicker />;
   const t = j.target;
-  const shownDiff = j.diff ?? (j.realDiff ? summarizeDiff(j.realDiff, j.character) : null);
+  const shownDiff = j.diff ?? (j.realDiff ? summarizeDiff(j.realDiff) : null);
 
   return (
     <div className="page">

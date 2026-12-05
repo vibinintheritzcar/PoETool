@@ -98,7 +98,7 @@ def check_versions_and_ranking(page):
     page.get_by_role("link", name="Paste or switch build").click()
     page.get_by_role("textbox", name="Path of Building code").fill(with_tree(b"future"))
     page.get_by_role("button", name="Open character").click()
-    expect(page.get_by_role("alert")).to_contain_text("doesn’t support")
+    expect(page.get_by_role("alert")).to_contain_text("newer passive tree")
     assert page.evaluate("JSON.parse(localStorage.getItem('poetool.journey.v1')).character.code") == build_code(XML)
 
     go(page, "target")
@@ -149,10 +149,35 @@ def check_profile_switch(page):
     print("A saved profile reopened both original builds after a replacement and reload.")
 
 
+def check_gear_rolls_and_coverage(page):
+    import_character(page)
+    incomplete = re.sub(rb'(<Spec\b[^>]*\bnodes=")', rb'\g<1>999991,', XML, count=1)
+    changed_target = incomplete.replace(b"+60 to maximum Life\n+20 to Strength", b"+90 to maximum Life\n+20 to Strength", 1)
+    assert incomplete != XML and changed_target != incomplete
+    go(page, "target")
+    page.get_by_role("textbox", name="Paste the target build's code").fill(build_code(changed_target))
+    page.get_by_role("button", name="Set as target").click()
+    expect(page.get_by_role("table", name="You compared with the target build")).to_be_visible(timeout=25000)
+    go(page, "plan")
+    expect(page.get_by_role("region", name=re.compile(r"^Your target has things Path of Building"))).to_contain_text("1 passive")
+    expect(page.get_by_text("Different rolls", exact=True)).to_be_visible()
+    expect(page.get_by_text("You: +60 to maximum Life · Target: +90 to maximum Life", exact=True)).to_be_visible()
+    expect(page.get_by_role("region", name="Find your next passive")).to_be_visible()
+
+    go(page, "profiles")
+    page.get_by_role("textbox", name="Path of Building code").fill(build_code(incomplete))
+    page.get_by_role("button", name="Open character").click()
+    expect(page.get_by_role("heading", name="How your character is doing")).to_be_visible(timeout=25000)
+    go(page, "plan")
+    expect(page.get_by_role("region", name=re.compile(r"^Your character has things Path of Building"))).to_contain_text("1 passive")
+    assert page.locator("body").evaluate("(body) => body.scrollWidth <= window.innerWidth")
+    print("Gear rolls and incomplete character and target disclosures passed at 390 px.")
+
+
 with sync_playwright() as playwright:
     chromium = os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE")
     browser = playwright.chromium.launch(executable_path=chromium)
-    for check in (check_plan_and_recovery, check_versions_and_ranking, check_profile_switch):
+    for check in (check_plan_and_recovery, check_versions_and_ranking, check_profile_switch, check_gear_rolls_and_coverage):
         page = browser.new_page(viewport={"width": 390, "height": 844})
         check(page)
         page.context.close()

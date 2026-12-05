@@ -4,6 +4,7 @@ import { href } from "../app/router.ts";
 import { AskPanel } from "../components/AskPanel.tsx";
 import { CompareBars, CompareLegend, ResistanceBudget } from "../components/Compare.tsx";
 import { DiffPlan } from "../components/DiffPlan.tsx";
+import { NewerContentNote } from "../components/NewerContent.tsx";
 import { PassiveSuggestions } from "../components/PassiveSuggestions.tsx";
 import { StepPlate } from "../components/StepPlate.tsx";
 import { MAIN_STATS, addStats } from "../data/stats.ts";
@@ -109,6 +110,8 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
             )}
           </div>
 
+          <NewerContentNote build={character} whose="Your character" />
+          {target && <NewerContentNote build={target} whose="Your target" />}
           {real && character.code && <PassiveSuggestions key={character.id} code={character.code} />}
           {real && <AskPanel />}
 

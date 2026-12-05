@@ -13,7 +13,7 @@ Goal: guildmates can use POETool from a link before Path of Exile 2 1.0 launches
 |---|---|
 | Open a character from a PoB code, real stats in plain language, problems to fix | Done |
 | Compare with a target build: side-by-side numbers, resistance gaps | Done |
-| Real differences from the target: gems (main skill first), passives (shown on the tree), gear (mods to look for) | Done |
+| Real differences from the target: gems (main skill first), passives (shown on the tree), gear (base, rarity, added or removed mods, different rolls) | Done |
 | Gear and skills pages for pasted builds | Done |
 | Example character with a numbered, previewable plan | Done (labelled "Example data") |
 | Send feedback page: three GitHub forms, optional Discord link | Done (Discord link to add) |
