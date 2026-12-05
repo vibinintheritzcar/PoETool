@@ -1,0 +1,16 @@
+// POETool on Cloudflare Workers: static assets only (no Worker code), served at
+// https://poe2.ritzcar.dev. Deployed by .github/workflows/deploy.yml; see docs/deploy.md.
+{
+  "name": "poetool",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./apps/web/dist",
+    // The app uses hash routes, but a typed path like /plan still gets the app.
+    "not_found_handling": "single-page-application"
+  },
+  // Cloudflare creates the DNS record and certificate for this hostname itself.
+  "routes": [{ "pattern": "poe2.ritzcar.dev", "custom_domain": true }],
+  // Production lives only on the custom domain; pull requests get workers.dev preview URLs.
+  "workers_dev": false,
+  "preview_urls": true
+}

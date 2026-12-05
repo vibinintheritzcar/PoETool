@@ -82,6 +82,10 @@ export interface UpgradeStep {
   touches?: string;
   /** For passive steps: the notable to reach. */
   passiveTarget?: number;
+  /** Suggested by AI advice and measured by Path of Building, rather than part of the example plan. */
+  source?: "ai";
+  /** What Path of Building's measurement covers, in plain words (AI steps). */
+  checkNote?: string;
 }
 
 export interface Problem {

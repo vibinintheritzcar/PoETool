@@ -1,4 +1,4 @@
-import { Check, FlaskConical, Gem, Info, MessageSquare, Network, Shirt } from "lucide-react";
+import { Check, FlaskConical, Gem, Info, MessageSquare, Network, Shirt, Sparkles } from "lucide-react";
 import { href, type RoutePath } from "../app/router.ts";
 import { useJourney } from "../state/journey.tsx";
 
@@ -14,14 +14,14 @@ function BrandMark() {
 
 export function Rail({ current }: { current: RoutePath }) {
   const j = useJourney();
-  const stepsLeft = j.steps.length - j.done.length;
+  const stepsLeft = j.steps.filter((st) => !j.done.includes(st.id)).length;
 
   const diffCount = j.realDiff
     ? j.realDiff.skills.length + j.realDiff.gear.length + (j.realDiff.passives?.missing.length ? 1 : 0)
     : 0;
   const planSub = !j.character
     ? "Not started"
-    : j.planAvailable
+    : j.steps.length > 0
       ? stepsLeft === 0
         ? "All steps done"
         : `${stepsLeft} ${stepsLeft === 1 ? "step" : "steps"} to go`
@@ -29,7 +29,9 @@ export function Rail({ current }: { current: RoutePath }) {
         ? `${diffCount} ${diffCount === 1 ? "difference" : "differences"}`
         : j.target
           ? "Needs the target's code"
-          : "Not started";
+          : j.character.source === "engine"
+            ? "Ask for advice"
+            : "Not started";
 
   const journey: { path: RoutePath; label: string; short: string; sub: string; state: "done" | "next" | "todo" }[] = [
     {
@@ -51,7 +53,7 @@ export function Rail({ current }: { current: RoutePath }) {
       label: "Upgrade plan",
       short: "Plan",
       sub: planSub,
-      state: j.planAvailable && stepsLeft === 0 ? "done" : j.character && j.target ? "next" : "todo",
+      state: j.steps.length > 0 && stepsLeft === 0 ? "done" : j.character && (j.target || j.character.source === "engine") ? "next" : "todo",
     },
   ];
 
@@ -59,6 +61,7 @@ export function Rail({ current }: { current: RoutePath }) {
     { path: "tree", label: "Passive tree", icon: Network },
     { path: "gear", label: "Gear", icon: Shirt },
     { path: "skills", label: "Skills", icon: Gem },
+    { path: "ai", label: "AI advice", icon: Sparkles },
   ];
 
   return (

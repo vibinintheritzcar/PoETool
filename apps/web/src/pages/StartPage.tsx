@@ -82,7 +82,7 @@ export function StartPage() {
           </ol>
           <p className="howto-version">
             Numbers come from Path of Building {__POB_VERSION__}, running unchanged in your browser. Nothing you paste leaves
-            this device.
+            this device unless you ask for AI advice, which sends a summary of your build to OpenRouter.
           </p>
         </aside>
       </div>
