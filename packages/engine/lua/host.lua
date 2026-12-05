@@ -162,7 +162,18 @@ function poetool.load_code(code)
 	code = code:gsub("%s", "")
 	local xml = Inflate(common.base64.decode(code:gsub("-", "+"):gsub("_", "/")))
 	if not xml or xml == "" then error("Not a valid Path of Building code") end
-	return poetool.load_xml(xml)
+	-- PoB reports invalid documents in a desktop popup rather than throwing.
+	-- Reject them here before they can replace a build in the headless app.
+	local document, parseError = common.xml.ParseXML(xml)
+	local root = document and document[1]
+	if not parseError and root and root.elem == "PathOfBuilding2" then
+		for _, section in ipairs(root) do
+			if type(section) == "table" and section.elem == "Build" then
+				return poetool.load_xml(xml)
+			end
+		end
+	end
+	error("Invalid Path of Building XML")
 end
 
 -- Output keys that hold references to game objects rather than calculated values.

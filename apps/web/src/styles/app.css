@@ -667,6 +667,15 @@ button, input, textarea, select { font: inherit; color: inherit; }
 
 .alt-options { margin-top: var(--s7); display: flex; flex-direction: column; border-top: 1px solid var(--line); }
 
+.code-guide { padding: var(--s4) 0; border-bottom: 1px solid var(--line); }
+.code-guide summary { cursor: pointer; font-weight: 650; }
+.code-guide h2 { margin-top: var(--s4); font-size: var(--fs-s); font-weight: 700; }
+.code-guide ol { list-style: decimal; margin-block: var(--s2); padding-left: var(--s5); }
+.code-guide li + li { margin-top: var(--s1); }
+.code-guide li, .code-guide p { color: var(--ink-2); font-size: var(--fs-s); }
+.paste-status { margin: var(--s3) var(--s4) 0; }
+.paste-status .btn { margin-left: auto; }
+
 .alt {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;

@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useRoute, navigate, type RoutePath } from "./app/router.ts";
 import { JourneyHeader } from "./components/JourneyHeader.tsx";
+import { PasteCharacter } from "./components/PasteCharacter.tsx";
 import { Rail } from "./components/Rail.tsx";
 import { AiPage } from "./pages/AiPage.tsx";
 import { CharacterPage } from "./pages/CharacterPage.tsx";
@@ -57,7 +58,10 @@ function Shell() {
     <div className="shell">
       <Rail current={current} />
       <div className="main">
-        {current === "start" || current === "lab" || current === "feedback" || current === "ai" ? <div /> : <JourneyHeader />}
+        <div>
+          {current !== "start" && current !== "lab" && current !== "feedback" && current !== "ai" && <JourneyHeader />}
+          <PasteCharacter />
+        </div>
         <main id="content" className="content">
           {current === "start" && <StartPage />}
           {current === "character" && <CharacterPage />}

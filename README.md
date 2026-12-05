@@ -12,9 +12,10 @@ builds you paste are kept in that browser only (unless you ask for AI advice, be
 
 ## How to use it
 
-1. **Open your character.** Paste a Path of Building code. To get one for your character,
-   use the *Import/Export* tab in Path of Building desktop, or a build site's
-   "Path of Building" export.
+1. **Open your character.** Open **Get your Path of Building code** on the start page. You can
+   copy a code from your character on poe.ninja without installing anything, or use
+   *Import/Export Build* in Path of Building desktop. To import or refresh your character,
+   paste the copied code outside a text field on any POETool page.
 2. **Pick a target build.** Paste the code from the guide you're following.
 3. **Read the plan.** POETool lists the skill gems, passives and gear the target has that
    you don't, and shows how far your numbers are from the target's.
