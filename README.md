@@ -30,6 +30,10 @@ you can name and save the current character and its pasted target, then reopen t
 in the same browser. After copying a newer code from poe.ninja or Path of Building, paste it
 and choose **Update from current** on the saved profile.
 
+On the passive tree, search by name or modifier text. Press **Tab** to reach the results
+and **Enter** to center the tree on a passive and read its modifiers. Press **Escape**
+to close the results and return to the search field.
+
 ### AI advice
 
 AI advice runs on [OpenRouter](https://openrouter.ai) with your own account. Set it up under

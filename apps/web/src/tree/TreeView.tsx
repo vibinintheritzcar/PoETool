@@ -10,7 +10,7 @@ import { Application, Container, Graphics, Sprite, type Texture } from "pixi.js"
 import "pixi.js/unsafe-eval";
 import { PobTooltipBody, usePobTooltip } from "../components/PobTooltip.tsx";
 import { loadTreeArt } from "./treeArt.ts";
-import { loadTreeData } from "./treeData.ts";
+import { findPassives, loadTreeData } from "./treeData.ts";
 
 export interface TreeNode {
   id: number;
@@ -62,6 +62,7 @@ interface Scene {
   planLinks: Graphics;
   planNodes: Graphics;
   searchRings: Graphics;
+  searchSelection: Graphics;
   fit(): void;
 }
 
@@ -156,7 +157,7 @@ export interface TreeViewProps {
   planned?: number[];
   focus?: number | null;
   search: string;
-  onSearchCount?: (count: number) => void;
+  selectedSearchId?: number | null;
   onData?: (data: TreeData) => void;
   showFps?: boolean;
   /** What a highlighted passive means here, shown in its tooltip. */
@@ -170,7 +171,7 @@ export function TreeView({
   planned,
   focus,
   search,
-  onSearchCount,
+  selectedSearchId,
   onData,
   showFps,
   plannedLabel = "Suggested by your upgrade plan",
@@ -307,7 +308,8 @@ export function TreeView({
       const planLinks = new Graphics();
       const planNodes = new Graphics();
       const searchRings = new Graphics();
-      world.addChild(links, allocLinks, planLinks, icons, frames, rings, bigRings, allocNodes, planNodes, searchRings);
+      const searchSelection = new Graphics();
+      world.addChild(links, allocLinks, planLinks, icons, frames, rings, bigRings, allocNodes, planNodes, searchRings, searchSelection);
 
       const fit = () => {
         const { minX, minY, maxX, maxY } = data.bounds;
@@ -439,7 +441,7 @@ export function TreeView({
         cleanups.push(() => window.clearInterval(fpsTimer));
       }
 
-      created = { app, world, data, byId, grid, sprites, allocLinks, allocNodes, planLinks, planNodes, searchRings, fit };
+      created = { app, world, data, byId, grid, sprites, allocLinks, allocNodes, planLinks, planNodes, searchRings, searchSelection, fit };
       setScene(created);
     })().catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
 
@@ -512,6 +514,7 @@ export function TreeView({
     if (focus) {
       const n = byId.get(focus);
       if (!n) return;
+      setHover(null);
       const scale = 0.18;
       world.scale.set(scale);
       world.position.set(app.screen.width / 2 - n.x * scale, app.screen.height / 2 - n.y * scale);
@@ -530,21 +533,20 @@ export function TreeView({
     if (!scene) return;
     const { searchRings, data } = scene;
     searchRings.clear();
-    const q = search.trim().toLowerCase();
-    if (q.length < 2) {
-      onSearchCount?.(0);
-      return;
+    const matches = findPassives(data.nodes, search);
+    for (const n of matches) {
+      searchRings.circle(n.x, n.y, scene.sprites?.has(n.id) ? reachOf(n) + 26 : RADIUS[n.k] * 1.9);
     }
-    let count = 0;
-    for (const n of data.nodes) {
-      if (n.n.toLowerCase().includes(q) || n.s.some((s) => s.toLowerCase().includes(q))) {
-        searchRings.circle(n.x, n.y, scene.sprites?.has(n.id) ? reachOf(n) + 26 : RADIUS[n.k] * 1.9);
-        count++;
-      }
-    }
-    searchRings.stroke({ width: 8, color: C.search });
-    onSearchCount?.(count);
-  }, [scene, search, onSearchCount]);
+    if (matches.length) searchRings.stroke({ width: 8, color: C.search });
+  }, [scene, search]);
+
+  useEffect(() => {
+    if (!scene) return;
+    const { searchSelection, byId } = scene;
+    searchSelection.clear();
+    const selected = selectedSearchId == null ? undefined : byId.get(selectedSearchId);
+    if (selected) searchSelection.circle(selected.x, selected.y, reachOf(selected) + 46).stroke({ width: 12, color: C.ink });
+  }, [scene, selectedSearchId]);
 
   return (
     <div className="tree">
