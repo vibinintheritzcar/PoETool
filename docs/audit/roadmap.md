@@ -1,5 +1,7 @@
 # Improvement roadmap
 
+> Superseded by [the December improvement plan](../plan-2026-12.md); milestones 1–3 here are done.
+
 The [follow-up audit](followup.md#recommended-order) reprioritizes the remaining work
 after the tree art, native tooltips, touch controls and newer-content warnings shipped.
 
