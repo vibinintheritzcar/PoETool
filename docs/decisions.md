@@ -6,6 +6,22 @@ and when to revisit it. To change one, add a new entry that supersedes it; don't
 The 25 decisions from the original planning session are in [MILESTONES.md §2](../MILESTONES.md#2-decisions).
 Where an entry below conflicts with one of them, the entry below wins, and the conflict is noted.
 
+## 2026-12-05 (evening): tree art and hover details
+
+### D19 · Hover details are PoB's own tooltips
+
+- **Decision:** what a player sees on hover (passives on the tree, gear cards, gems) is the tooltip
+  desktop PoB builds for the same thing, by the same functions (`PassiveTreeView:AddNodeTooltip`,
+  `ItemsTab:AddItemTooltip` for the hovered slot only, `GemTooltip.AddGemTooltip`), through
+  host.lua's `tooltip`. Its stat differences come with it; they're PoB measuring on a copy, so
+  the build doesn't change. We drop only desktop-only hints ("Tip: press Ctrl+D", "Hold Shift")
+  and map PoB's colour codes to our tokens. No text is rewritten or summarised.
+- **Why:** principle 1 (borrow the accuracy) and principle 3 (depth on demand): the screen leads
+  with the plain answer, and the hover gives PoB's full detail for players who want it.
+- **Not included:** item and gem pictures. PoB's tooltips are text; gem icons are PoB-only art.
+- **Revisit when:** players find the stat-difference lists too long on hover; a shorter view would
+  then be ours to design on top of the same lines, not a replacement for them.
+
 ## 2026-12-05 (later): Codex's work and its review
 
 Codex worked on the project while Claude was out of usage (pull requests #4–#6), and Claude

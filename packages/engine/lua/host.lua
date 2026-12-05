@@ -309,6 +309,7 @@ function poetool.details()
 		end
 		if active then
 			skills[#skills + 1] = {
+				group = index,
 				skill = active,
 				supports = supports,
 				main = index == build.mainSocketGroup,
@@ -562,6 +563,94 @@ function poetool.whatif(json)
 	elseif change.kind == "passive" then result = whatifPassive(change)
 	elseif change.kind == "gear" then result = whatifGear(change)
 	else error("Unknown change kind: " .. tostring(change.kind)) end
+	return toJson(result)
+end
+
+-- Hover details -----------------------------------------------------------------------------
+-- PoB's own tooltip for a passive, an equipped item or a skill gem: the lines desktop PoB shows
+-- on hover, built by the same functions, stat differences included (PoB measures those on a
+-- copy, so the build is unchanged). Lines keep PoB's colour codes (^7, ^xRRGGBB). Desktop-only
+-- hints ("Tip: Press Ctrl+D…", "Hold Shift…") are left out.
+
+local gemTooltip = LoadModule("Classes/GemTooltip")
+
+local function blank(text)
+	return StripEscapes(text):match("^%s*$") ~= nil
+end
+
+local function tooltipLines(tooltip)
+	local lines = { }
+	for _, line in ipairs(tooltip.lines) do
+		local last = lines[#lines]
+		if line.text then
+			local isTip = StripEscapes(line.text):match("^%s*Tip:") or (blank(line.text) and line.text:find(colorCodes.TIP, 1, true))
+			if not isTip and not (blank(line.text) and (not last or last.separator)) then
+				lines[#lines + 1] = { size = line.size, text = line.text, italic = line.font and line.font:find("ITALIC") and true or nil }
+			end
+		elseif last and not last.separator then
+			lines[#lines + 1] = { separator = true }
+		end
+	end
+	while lines[#lines] and (lines[#lines].separator or blank(lines[#lines].text)) do
+		lines[#lines] = nil
+	end
+	return lines
+end
+
+local function nodeTooltip(id)
+	local node = build.spec.nodes[tonumber(id)]
+	if not node then error("No passive with id " .. tostring(id)) end
+	-- The tree view works this out each frame before drawing tooltips.
+	local incSmallPassiveSkillEffect = 0
+	for _, allocated in pairs(build.spec.allocNodes) do
+		incSmallPassiveSkillEffect = incSmallPassiveSkillEffect + allocated.modList:Sum("INC", nil, "SmallPassiveSkillEffect")
+	end
+	local viewer = build.treeTab.viewer
+	viewer.skillTooltip:Clear()
+	local tooltip = new("Tooltip")
+	viewer:AddNodeTooltip(tooltip, node, build, incSmallPassiveSkillEffect)
+	local result = { lines = tooltipLines(tooltip) }
+	if viewer.skillTooltip.lines[1] then result.skill = tooltipLines(viewer.skillTooltip) end
+	return result
+end
+
+local function itemTooltip(slotName)
+	local itemsTab = build.itemsTab
+	local slot = itemsTab.slots[slotName]
+	local item = slot and slot.selItemId and slot.selItemId ~= 0 and itemsTab.items[slot.selItemId]
+	if not item then error("Nothing is equipped in " .. tostring(slotName)) end
+	local tooltip = new("Tooltip")
+	-- Compare against this slot only, as PoB does by default ("Show tooltips only for affected slots").
+	local slotOnly = main.slotOnlyTooltips
+	main.slotOnlyTooltips = true
+	local ok, err = pcall(itemsTab.AddItemTooltip, itemsTab, tooltip, item, slot)
+	main.slotOnlyTooltips = slotOnly
+	if not ok then error(err, 0) end
+	return { lines = tooltipLines(tooltip), header = tooltip.tooltipHeader or nil }
+end
+
+local function gemTooltipFor(groupIndex, name)
+	local group = build.skillsTab.socketGroupList[tonumber(groupIndex)]
+	for _, gem in ipairs(group and group.gemList or { }) do
+		if gem.gemData and gem.gemData.name == name then
+			local tooltip = new("Tooltip")
+			tooltip.maxWidth = 600
+			gemTooltip.AddGemTooltip(tooltip, build, gem)
+			return { lines = tooltipLines(tooltip), header = "GEM" }
+		end
+	end
+	error("No gem called " .. tostring(name) .. " in that skill")
+end
+
+-- { kind = "node", id } | { kind = "item", slot } | { kind = "gem", group, name } as JSON.
+function poetool.tooltip(json)
+	local request = dkjson.decode(json)
+	if type(request) ~= "table" then error("tooltip expects a JSON object") end
+	local result
+	if request.kind == "node" then result = nodeTooltip(request.id)
+	elseif request.kind == "item" then result = itemTooltip(request.slot)
+	elseif request.kind == "gem" then result = gemTooltipFor(request.group, request.name)
+	else error("Unknown tooltip kind: " .. tostring(request.kind)) end
 	return toJson(result)
 end
 

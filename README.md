@@ -57,6 +57,7 @@ Want to look around first? Open the example: https://poe2.ritzcar.dev/#/plan?exa
 | Resistance gaps and other problems | Account import (waiting on GGG's approval) |
 | Gem, passive and gear differences from your target | Browsing popular builds, trade searches |
 | AI-suggested steps, each measured by PoB2's engine | |
+| Path of Building's hover details for passives, gear and gems, with what each adds or costs you | |
 
 The example character and its numbered plan are made up to show how the full plan will work.
 
@@ -68,8 +69,8 @@ ask for the details that make a report quick to act on.
 
 ## Development
 
-Requirements: Node 22+, pnpm, and Docker (for the WebAssembly compiler and the native
-reference runtime).
+Requirements: Node 22+, pnpm, Docker (for the WebAssembly compiler and the native
+reference runtime), and Python 3.14+ with Pillow (`pip install pillow==13.0.0`) for the tree art.
 
 ```powershell
 pnpm install
@@ -77,6 +78,7 @@ pnpm pob2:fetch      # pinned PoB2 release (pob2.version) -> vendor/pob2
 pnpm engine:wasm     # build the Lua runtime as WebAssembly
 pnpm parity          # check WebAssembly == native LuaJIT on the golden corpus
 pnpm catalog:tree    # passive tree catalogue for the UI
+pnpm catalog:art     # passive tree icons and frames from PoB2's art
 pnpm engine:bundle   # pack the engine and corpus into apps/web/public
 pnpm dev             # http://localhost:5180
 ```
@@ -90,7 +92,7 @@ apps/web/            React app
 packages/engine/     WebAssembly runtime: C glue, Lua host, TypeScript bridge
   lua/host.lua       boots PoB2 headless and exposes the string API
 tools/pipeline/      fetch PoB2, build WebAssembly, bundle, extract tree
-tools/ref/           native reference driver, corpus generator, parity runner
+tools/ref/           native reference driver, corpus generator, parity runner, tooltip probe
 tests/golden/builds  golden corpus (one build per ascendancy, plus extras)
 vendor/pob2/         pinned PoB2 checkout (not committed)
 ```

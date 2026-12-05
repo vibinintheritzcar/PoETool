@@ -33,6 +33,8 @@ export interface GearItem {
 }
 
 export interface SkillGroup {
+  /** PoB's socket group number, for gem tooltips. */
+  group?: number;
   skill: string;
   supports: string[];
   main?: boolean;

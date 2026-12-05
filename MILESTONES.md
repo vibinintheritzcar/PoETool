@@ -462,8 +462,8 @@ These are planning ranges, not promises. Major PoE 2 patches will cost a few day
 3. Check the live site with a real character, and AI advice with a real free OpenRouter key (the owner's account).
 4. "Get your PoB code" guide on the start page, replacing the disabled account sign-in, plus easy updates
    from the live character (re-import in PoB, paste anywhere). In progress (branch `get-your-code`).
-5. ~~Passive tree node icons from PoB2's own tree art~~ (done: `pnpm catalog:art`). PoB-style hover
-   details for passives, items and gems: in progress.
+5. ~~Passive tree node icons from PoB2's own tree art~~ (done: `pnpm catalog:art`). ~~PoB-style hover
+   details for passives, items and gems~~ (done: host.lua `tooltip`, D19).
 6. Add the Discord link, then post the release in the guild ([docs/guild-release.md](docs/guild-release.md)).
 
 **P1, launch week:**

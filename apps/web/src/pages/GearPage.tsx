@@ -1,4 +1,6 @@
 import { href } from "../app/router.ts";
+import { HoverDetails } from "../components/PobTooltip.tsx";
+import { pobSlot } from "../data/fromEngine.ts";
 import { useJourney } from "../state/journey.tsx";
 import { EmptyCharacter, NextToPlan } from "./EmptyCharacter.tsx";
 
@@ -19,7 +21,7 @@ export function GearPage() {
       <div className="pagehead">
         <h1>Gear</h1>
         <p className="lede">
-          What you're wearing.{" "}
+          What you're wearing{c.source === "engine" ? ". Point at an item for Path of Building's full details." : "."}{" "}
           {j.realDiff
             ? "Items that differ from your target are marked."
             : flagged.size
@@ -33,27 +35,29 @@ export function GearPage() {
             const flag = flagged.get(item.slot);
             const diff = differs.has(item.slot);
             return (
-              <li key={item.slot} className={`item ${flag || diff ? "is-flagged" : ""}`}>
-                <p className="item-slot">
-                  <span>{item.slot}</span>
-                  {flag && (
-                    <a href={href("plan", { step: flag.id })}>
-                      <b>Replace in step {flag.index}</b>
-                    </a>
-                  )}
-                  {diff && (
-                    <a href={href("plan")}>
-                      <b>Differs from your target</b>
-                    </a>
-                  )}
-                </p>
-                <p className={`item-name r-${item.rarity}`}>{item.name}</p>
-                {item.name !== item.base && <p className="item-base">{item.base}</p>}
-                <ul className="item-mods">
-                  {item.mods.map((m, i) => (
-                    <li key={i}>{m}</li>
-                  ))}
-                </ul>
+              <li key={item.slot}>
+                <HoverDetails request={{ kind: "item", slot: pobSlot(item.slot) }} className={`item ${flag || diff ? "is-flagged" : ""}`}>
+                  <p className="item-slot">
+                    <span>{item.slot}</span>
+                    {flag && (
+                      <a href={href("plan", { step: flag.id })}>
+                        <b>Replace in step {flag.index}</b>
+                      </a>
+                    )}
+                    {diff && (
+                      <a href={href("plan")}>
+                        <b>Differs from your target</b>
+                      </a>
+                    )}
+                  </p>
+                  <p className={`item-name r-${item.rarity}`}>{item.name}</p>
+                  {item.name !== item.base && <p className="item-base">{item.base}</p>}
+                  <ul className="item-mods">
+                    {item.mods.map((m, i) => (
+                      <li key={i}>{m}</li>
+                    ))}
+                  </ul>
+                </HoverDetails>
               </li>
             );
           })}

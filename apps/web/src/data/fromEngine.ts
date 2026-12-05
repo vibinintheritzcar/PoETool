@@ -32,6 +32,7 @@ function gearFrom(details: NonNullable<LoadResult["details"]>): GearItem[] {
 
 function skillsFrom(details: NonNullable<LoadResult["details"]>): SkillGroup[] {
   return details.skills.map((s) => ({
+    group: s.group,
     skill: s.skill,
     supports: s.supports,
     main: s.main || undefined,
