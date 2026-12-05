@@ -44,7 +44,7 @@ desktop PoB exactly.
 
 | Phase | Goal | State |
 |---|---|---|
-| P0 · Guild release | Guildmates can use it before 1.0 | In progress (target 9–10 Dec) |
+| P0 · Guild release | Guildmates can use it before 1.0 | Live since 5 Dec; finishing touches (target 9–10 Dec) |
 | P1 · Launch week | PoB2 1.0 update, feedback, hardening | Next |
 | **P2 · v0.2 "Next best step" (MVP)** | Upgrade engine, tiered diagnostics, sandbox, AI over ranked steps | After launch |
 | P3 · Progression | Library (IndexedDB), alternatives, levelling stages, `.build` export | — |
@@ -70,6 +70,7 @@ desktop PoB exactly.
 
 ## Where to look
 
+- [AGENTS.md](AGENTS.md): working rules for every coding agent (Codex reads it directly; Claude Code through CLAUDE.md).
 - [docs/decisions.md](docs/decisions.md): the decisions, and why.
 - [MILESTONES.md](MILESTONES.md): the plan and milestones.
 - [apps/web/PRODUCT.md](apps/web/PRODUCT.md): users and purpose.

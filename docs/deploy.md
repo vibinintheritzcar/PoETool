@@ -14,11 +14,19 @@ The build runs on GitHub Actions rather than Cloudflare's own Git builds, becaus
 
 ## One-time setup
 
+*Done on 5 December 2026: the token "POETool GitHub deploy" is saved as the secret. These steps are
+for replacing it.*
+
 1. **Cloudflare API token.**
-   - In the Cloudflare dashboard, go to **My Profile → API Tokens → Create Token** and use the
-     **Edit Cloudflare Workers** template.
-   - Under *Account Resources*, choose your account. Under *Zone Resources*, choose `ritzcar.dev`.
-   - Create the token and copy it. Cloudflare shows it only once.
+   - In the Cloudflare dashboard, go to **My Profile → API Tokens → Create token** and pick the
+     **Edit Cloudflare Workers** policy template.
+   - Edit the **Zone policy** to Include → Specific zone → `ritzcar.dev`, and the **Account policy**
+     to your account. No expiration and no IP filter, because GitHub's runners don't have fixed addresses.
+   - **Continue to summary → Create Token**, then copy it. Cloudflare shows it only once. If the
+     Copy button doesn't work (some embedded browsers block the clipboard), select the token and
+     press Ctrl+C, or use **Roll** on the token later to get a new value.
+   - The token can edit every Worker in the account, because that's how the template's Workers
+     permission works, but only `ritzcar.dev` for routes. Delete it in the dashboard to stop deploys.
 2. **Store it in GitHub** as the repository secret `CLOUDFLARE_API_TOKEN`. Either use
    *Settings → Secrets and variables → Actions → New repository secret*, or run this in a terminal
    and paste the token at the hidden prompt:
