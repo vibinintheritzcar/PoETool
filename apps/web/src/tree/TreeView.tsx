@@ -267,6 +267,8 @@ export function TreeView({
       canvas.setAttribute("aria-label", "Passive tree. Drag to move, scroll to zoom, double-click to fit.");
       canvas.setAttribute("role", "img");
       let drag: { x: number; y: number } | null = null;
+      // Where the pointer went down and how far it has moved, to tell a tap from a drag.
+      let press: { x: number; y: number; moved: number } | null = null;
       const toWorld = (cx: number, cy: number) => ({ x: (cx - world.x) / world.scale.x, y: (cy - world.y) / world.scale.y });
       const local = (e: PointerEvent | WheelEvent) => {
         const rect = canvas.getBoundingClientRect();
@@ -291,6 +293,7 @@ export function TreeView({
       };
       const onDown = (e: PointerEvent) => {
         drag = local(e);
+        press = { ...drag, moved: 0 };
         canvas.setPointerCapture(e.pointerId);
       };
       const onMove = (e: PointerEvent) => {
@@ -299,7 +302,8 @@ export function TreeView({
           world.x += p.x - drag.x;
           world.y += p.y - drag.y;
           drag = p;
-          setHover(null);
+          if (press) press.moved = Math.max(press.moved, Math.hypot(p.x - press.x, p.y - press.y));
+          if (e.pointerType === "mouse" || (press?.moved ?? 0) > 6) setHover(null);
           return;
         }
         const w = toWorld(p.x, p.y);
@@ -309,6 +313,14 @@ export function TreeView({
       const onUp = (e: PointerEvent) => {
         drag = null;
         canvas.releasePointerCapture(e.pointerId);
+        // Touch and pens have no hover: a tap shows a passive's details, and another tap hides them.
+        if (e.pointerType !== "mouse" && press && press.moved <= 6) {
+          const p = local(e);
+          const w = toWorld(p.x, p.y);
+          const n = findNode(w.x, w.y);
+          setHover((h) => (n && h?.node.id !== n.id ? { node: n, x: p.x, y: p.y } : null));
+        }
+        press = null;
       };
       const onWheel = (e: WheelEvent) => {
         e.preventDefault();
@@ -319,7 +331,8 @@ export function TreeView({
         world.x = p.x - before.x * scale;
         world.y = p.y - before.y * scale;
       };
-      const onLeave = () => setHover(null);
+      // A finger lifting also "leaves"; keep a tapped passive's details up.
+      const onLeave = (e: PointerEvent) => e.pointerType === "mouse" && setHover(null);
       canvas.addEventListener("pointerdown", onDown);
       canvas.addEventListener("pointermove", onMove);
       canvas.addEventListener("pointerup", onUp);

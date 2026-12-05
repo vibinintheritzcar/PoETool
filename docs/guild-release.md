@@ -51,7 +51,7 @@ build browsing and indexing other builds (needs poe.ninja's permission), trade s
 
 ## Release post (draft)
 
-For the guild Discord (1,674 characters; Discord's limit is 2,000). Built from the README's
+For the guild Discord (1,682 characters; Discord's limit is 2,000). Built from the README's
 "What's real" table, with the 1.0 caveat. Mention the Discord feedback channel once
 `DISCORD_URL` is set, and update the "What's real" lines if the README's table changes.
 
@@ -63,7 +63,7 @@ Paste your character, pick the build you're aiming for, and it tells you what's 
 **How to use it**
 1. **Your character:** on the start page, open "Get your Path of Building code". The quickest way is poe.ninja (log in, pick your character, Copy PoB code), no install needed. Paste it anywhere on the site.
 2. **Your target:** paste the PoB code from your build guide.
-3. **The plan:** the gems, passives and gear your target has that you don't, how far your numbers are from it, and resistance gaps to fix first. Point at any passive, item or gem for PoB's full details.
+3. **The plan:** the gems, passives and gear your target has that you don't, how far your numbers are from it, and resistance gaps to fix first. Point at (or tap) any passive, item or gem for PoB's full details.
 
 **What's real right now**
 • Every stat, from PoB's engine
