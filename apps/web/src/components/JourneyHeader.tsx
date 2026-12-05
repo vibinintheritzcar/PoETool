@@ -1,6 +1,6 @@
 import { Copy, Info } from "lucide-react";
 import { useState } from "react";
-import { href } from "../app/router.ts";
+import { href, type RoutePath } from "../app/router.ts";
 import { buildLine, useJourney } from "../state/journey.tsx";
 import { NewerContentTag } from "./NewerContent.tsx";
 
@@ -26,7 +26,10 @@ export function PlainExactToggle() {
   );
 }
 
-export function JourneyHeader() {
+/** Pages whose numbers have plain and Path of Building names; elsewhere the switch would do nothing. */
+const NAMED_STATS: RoutePath[] = ["character", "target", "plan"];
+
+export function JourneyHeader({ current }: { current: RoutePath }) {
   const j = useJourney();
   const [copied, setCopied] = useState(false);
   const code = j.character?.code;
@@ -73,11 +76,11 @@ export function JourneyHeader() {
       )}
       <NewerContentTag />
       <span className="spacer" />
-      <PlainExactToggle />
+      {NAMED_STATS.includes(current) && <PlainExactToggle />}
       {code && (
         <button className="btn btn-small" onClick={copy}>
           <Copy aria-hidden="true" />
-          {copied ? "Copied" : "Copy PoB code"}
+          {copied ? "Copied" : "Copy your PoB code"}
         </button>
       )}
     </header>

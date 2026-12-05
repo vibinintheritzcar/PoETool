@@ -1,4 +1,4 @@
-import { Gem, Network, Shirt, TrendingUp } from "lucide-react";
+import { ArrowRight, Gem, Network, Shirt, TrendingUp } from "lucide-react";
 import { POE_NINJA_URL } from "../app/links.ts";
 import { href, navigate } from "../app/router.ts";
 import { ResistanceBudget } from "../components/Compare.tsx";
@@ -80,11 +80,21 @@ function TargetPicker() {
               <Gem aria-hidden="true" strokeWidth={1.75} />
               <span>
                 <strong>Use the example target</strong>
-                <span>Infernalist Fireball, a level 90 guide build.</span>
+                <span>Warbringer Armour Breaker, a level 90 build calculated like a pasted one.</span>
               </span>
               <button className="btn" onClick={() => j.loadExample("target")}>
                 Use example
               </button>
+            </div>
+            <div className="alt">
+              <ArrowRight aria-hidden="true" strokeWidth={1.75} />
+              <span>
+                <strong>No target yet?</strong>
+                <span>Your plan still ranks the best upgrades for your character. Add a target later.</span>
+              </span>
+              <a className="btn" href={href("plan")}>
+                Skip to my plan
+              </a>
             </div>
           </div>
         </div>

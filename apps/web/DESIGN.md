@@ -215,7 +215,7 @@ App shell: a 228px rail plus a main area of journey header over a scrolling page
 
 Breakpoints:
 - **≤1240px:** Plan compare narrows to 280–340px; Character, Target and Start go to one column.
-- **≤960px:** the rail becomes a top bar; rail group labels, sub-labels, example note and nav labels hide (icons keep accessible names).
+- **≤960px:** the rail becomes a top bar; rail group labels, sub-labels and the example note hide. Nav icons keep a one-word label under them (Builds, Tree, Gear, Skills, AI, Feedback; 10.5px, ink-2): icons alone didn't say where they go. The journey header shows the "Stat names" switch only on Character, Target and Plan, the pages whose numbers it renames; its copy button reads "Copy your PoB code".
 - **≤760px:** Plan goes to one column. The four compare bars become a compact sticky strip above the plan (2x2, short labels such as "Damage", the target number hidden because the outline shows it); resistances move below the plan. Above 760px the compare column stays sticky beside the plan.
 - **≤640px:** the whole main area scrolls so the build header scrolls away and only the compare strip stays; the journey bar wraps to its own row with short names (Character, Target, Plan); the brand collapses to its mark; resistance cells go 2x2; the tree's step card pins to the bottom edge. Nothing clips.
 - Container queries: a step body stacks under 600px of plan width; resistances go 2x2 under 420px.

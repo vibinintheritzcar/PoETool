@@ -1117,9 +1117,13 @@ a.example-tag:hover { border-color: var(--ink-2); }
 .compare-plate { display: flex; flex-direction: column; gap: var(--s5); }
 
 
+.navshort { display: none; }
 @media (max-width: 960px) {
   .navlist .navlabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-  .navlist .navlink { padding: 8px; }
+  /* Icons alone don't say where they go: a short word sits under each one. */
+  .navlist .navlink, .feedbacklink { flex-direction: column; gap: 2px; padding: 4px 6px; min-width: 44px; }
+  .navshort { display: block; font-size: 10.5px; line-height: 1.1; color: var(--ink-2); }
+  .navlink[aria-current="page"] .navshort { color: var(--ink); }
 }
 .pagehead .lede { flex-basis: 100%; max-width: none; padding-right: max(0px, calc(100% - 70ch)); }
 .support-flag { margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--line-strong); color: var(--mark-ink); font-weight: 650; text-underline-offset: 3px; }

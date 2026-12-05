@@ -133,12 +133,17 @@ export function CharacterPage() {
               <span>
                 {j.target
                   ? `Compared with ${j.target.name}, step by step.`
-                  : "Paste a guide's build and see how far away it is."}
+                  : "Paste a guide's build and see how far away it is. No guide? Your plan works without one."}
               </span>
             </p>
             <a className="btn btn-primary" href={href(j.target ? "plan" : "target")}>
               {j.target ? "See the plan" : "Choose a target"}
             </a>
+            {!j.target && (
+              <a className="btn btn-quiet" href={href("plan")}>
+                Skip to my plan
+              </a>
+            )}
           </div>
         </aside>
       </div>
