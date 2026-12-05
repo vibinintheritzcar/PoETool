@@ -676,6 +676,14 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .paste-status { margin: var(--s3) var(--s4) 0; }
 .paste-status .btn { margin-left: auto; }
 
+.profiles-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--s5); align-items: start; }
+.profiles-stack { display: grid; gap: var(--s3); }
+.profiles-stack .section-title { margin-bottom: 0; }
+.profiles-stack p { color: var(--ink-2); }
+.profile-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s3); padding: var(--s3) 0; border-top: 1px solid var(--line); }
+.profile-row > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.profile-row p { font-size: var(--fs-s); }
+
 .alt {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;

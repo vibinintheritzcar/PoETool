@@ -10,6 +10,7 @@ import { FeedbackPage } from "./pages/FeedbackPage.tsx";
 import { GearPage } from "./pages/GearPage.tsx";
 import { LabPage } from "./pages/LabPage.tsx";
 import { PlanPage } from "./pages/PlanPage.tsx";
+import { ProfilesPage } from "./pages/ProfilesPage.tsx";
 import { SkillsPage } from "./pages/SkillsPage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { TargetPage } from "./pages/TargetPage.tsx";
@@ -19,6 +20,7 @@ import { JourneyProvider, useJourney } from "./state/journey.tsx";
 const TITLES: Record<RoutePath, string> = {
   start: "Open your character",
   character: "Your character",
+  profiles: "Build profiles",
   target: "Target build",
   plan: "Upgrade plan",
   tree: "Passive tree",
@@ -63,8 +65,9 @@ function Shell() {
           <PasteCharacter />
         </div>
         <main id="content" className="content">
-          {current === "start" && <StartPage />}
+          {current === "start" && <StartPage showGuide={query.has("guide")} />}
           {current === "character" && <CharacterPage />}
+          {current === "profiles" && <ProfilesPage />}
           {current === "target" && <TargetPage />}
           {current === "plan" && <PlanPage focusStep={query.get("step")} />}
           {current === "tree" && <TreePage focus={focus} />}

@@ -61,6 +61,7 @@ export function CharacterPage() {
     <div className="page">
       <div className="pagehead">
         <h1>How {c.source === "example" ? c.name : "your character"} is doing</h1>
+        <a className="btn btn-small" href={href("profiles")}>Paste or switch build</a>
       </div>
       <p className="verdict">{j.verdict}</p>
 

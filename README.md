@@ -23,6 +23,11 @@ builds you paste are kept in that browser only (unless you ask for AI advice, be
    An AI model suggests changes, Path of Building measures each one on your build, and the
    ones that work become steps you can preview and tick off. You don't need a target for this.
 
+Use **Paste or switch build** on your character page to open another code. In **Build profiles**,
+you can name and save the current character and its pasted target, then reopen the pair later
+in the same browser. After copying a newer code from poe.ninja or Path of Building, paste it
+and choose **Update from current** on the saved profile.
+
 ### AI advice
 
 AI advice runs on [OpenRouter](https://openrouter.ai) with your own account. Set it up under

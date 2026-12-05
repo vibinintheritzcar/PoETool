@@ -68,6 +68,10 @@ the account page, refresh controls, and **Copy PoB code** button. Paste the code
 page, refresh the character on poe.ninja, then copy and paste it again to check the update.
 POETool links to poe.ninja and reads the pasted code locally. It makes no requests to poe.ninja.
 
+In **Build profiles**, save a character and its target, open another build, then reopen the saved
+profile. After pasting a refreshed code, choose **Update from current** and verify the profile
+still opens the refreshed build after reloading.
+
 ## Feedback triage
 
 Reports arrive as GitHub issues from three forms (wrong number, missing, adjust) or in Discord.

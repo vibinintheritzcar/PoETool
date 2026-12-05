@@ -1,9 +1,10 @@
 import { Sparkles } from "lucide-react";
+import { POE_NINJA_URL } from "../app/links.ts";
 import { navigate } from "../app/router.ts";
 import { ImportBox } from "../components/ImportBox.tsx";
 import { useJourney } from "../state/journey.tsx";
 
-export function StartPage() {
+export function StartPage({ showGuide = false }: { showGuide?: boolean }) {
   const j = useJourney();
 
   return (
@@ -25,13 +26,13 @@ export function StartPage() {
           />
 
           <div className="alt-options">
-            <details className="code-guide">
+            <details className="code-guide" open={showGuide || undefined}>
               <summary>Get your Path of Building code</summary>
               <h2>Quickest, no install</h2>
               <ol>
                 <li>
                   Open{" "}
-                  <a href="https://poe.ninja/poe2" target="_blank" rel="noreferrer">
+                  <a href={POE_NINJA_URL} target="_blank" rel="noreferrer">
                     poe.ninja for PoE 2
                   </a>
                   , click <strong>Log in</strong> at the top right, and connect your Path of Exile account.
