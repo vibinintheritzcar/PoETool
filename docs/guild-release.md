@@ -95,9 +95,22 @@ When PoB2 publishes its 1.0 release, update right away (below), usually the same
 
 ## Updating to a new PoB2 release
 
-The **Check for a PoB2 release** workflow runs daily and can be run manually from
-Actions. A higher stable upstream version appears in its summary and annotations.
-The workflow leaves the pin, build fixtures and deployment under owner review.
+The **Check for a PoB2 release** workflow runs daily, hourly on 11–13 December, and manually
+from Actions. When PoB2 has a newer stable release it proposes the update itself
+(`tools/pipeline/propose-pob2-update.mjs`):
+
+- it pushes a branch `pob2-<tag>` that changes only `pob2.version`, and starts CI on it
+  (engine rebuild, parity against native PoB2, site build);
+- it opens a pull request. This repository doesn't let workflows open pull requests (Settings →
+  Actions → General → "Allow GitHub Actions to create and approve pull requests" is off), so it
+  opens an **issue** instead, with a link that opens the pull request in one click.
+- The owner merges when parity passes. Nothing merges or deploys by itself, and an existing
+  `pob2-<tag>` branch is never proposed twice.
+
+If CI fails on the branch, follow the manual steps below on that branch. Remove the hourly
+schedule line after launch week.
+
+Manual update:
 
 1. Find the tag on https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases
    (PoE 2 releases are `v0.x.y`, or `v1.x.y` from 1.0; `v2.x` tags are PoE 1 and are refused).
