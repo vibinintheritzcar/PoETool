@@ -28,6 +28,19 @@ Baseline findings A01–A10 are defined in the [audit](findings.md#tracked-findi
    Measure cold worker boot and tree navigation on representative devices. For later economy
    work, check the supported dataset, freshness and permitted use before calling a new API.
 
+## Passive search follow-up
+
+- `codex/passive-search-keyboard` adds selectable main-tree results with modifiers and
+  allocation state. It uses the same catalogue matching as the canvas rings. `Tab`
+  reaches results, `Enter` selects and centers a passive, and `Escape` returns to search.
+  Browse more matches with **Show more passives**. The result list loads from the
+  catalogue independently of the canvas.
+- The next comparison task is to show the two builds' calculation context and measure
+  a single target item swap in PoB. Continue from the latest `main` after reviewing
+  the open audit and comparison PRs (#13 and #14).
+- Still open for tree usability are screen reader and iOS Safari checks, and testing
+  long pointer tooltips. Passive search covers the main tree.
+
 ## Rollback and known boundaries
 
 - A01–A03 had verified P0 failures and now have locally verified fixes. A04, A05 and the

@@ -55,6 +55,15 @@ documented in the baseline for a fresh checkout.
 - Four Node tests, the import smoke, TypeScript, the web build and 27/27 native parity passed.
   Next check A09 startup cost. A06 requires a live provider account. A08 remains separate.
 
+## 2026-12-05 · Keyboard passive search
+
+- The main tree now offers native search result buttons with a separate live match
+  count and inline modifier details. Selecting a result centers and marks it on the
+  canvas. Opening more results moves focus to the first new match.
+- Chromium verified keyboard selection, modifier text, loading more matches, Escape
+  focus return, a zero-result query, and canvas centering at 320, 390 and 1280 px.
+  Node tests, type checking and the production build also passed.
+
 ## 2026-12-05 · Pass 2, performance and stat presentation
 
 - A08 now uses PoB's reported resistance gaps for diagnostics, budgets and AI context.
