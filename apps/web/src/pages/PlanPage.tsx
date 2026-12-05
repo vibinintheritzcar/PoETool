@@ -4,6 +4,7 @@ import { href } from "../app/router.ts";
 import { AskPanel } from "../components/AskPanel.tsx";
 import { CompareBars, CompareLegend, ResistanceBudget } from "../components/Compare.tsx";
 import { DiffPlan } from "../components/DiffPlan.tsx";
+import { PassiveSuggestions } from "../components/PassiveSuggestions.tsx";
 import { StepPlate } from "../components/StepPlate.tsx";
 import { MAIN_STATS, addStats } from "../data/stats.ts";
 import { useJourney } from "../state/journey.tsx";
@@ -46,19 +47,23 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
   const target = j.target;
   const aiPlan = j.steps.length > 0 && j.steps[0]?.source === "ai";
 
-  // One fixed scale per stat across every stage: now, after each step, and the target.
-  const allApplied = addStats(character.stats, ...j.steps.map((s) => s.effects));
+  // Each real candidate is measured alone. Only the example has a scripted combined result.
+  const scenarios = j.planAvailable
+    ? [addStats(character.stats, ...j.steps.map((s) => s.effects))]
+    : j.steps.map((s) => s.measurement?.after ?? addStats(character.stats, s.effects));
   const scale = Object.fromEntries(
-    MAIN_STATS.map((k) => [k, Math.max(target?.stats[k] ?? 0, character.stats[k] ?? 0, allApplied[k] ?? 0)]),
+    MAIN_STATS.map((k) => [k, Math.max(target?.stats[k] ?? 0, character.stats[k] ?? 0, ...scenarios.map((scenario) => scenario[k] ?? 0))]),
   );
 
   const doneCount = j.done.filter((id) => j.steps.some((s) => s.id === id)).length;
   const allDone = j.steps.length > 0 && doneCount === j.steps.length;
 
-  // Each step's changes are described from the stats just before it, in plan order.
+  // Real changes use their original measurement. The example follows its scripted plan order.
   const doneSet = new Set(j.done);
   const beforeFor = (index: number) =>
-    addStats(character.stats, ...j.steps.slice(0, index).filter((s) => doneSet.has(s.id)).map((s) => s.effects));
+    j.planAvailable
+      ? addStats(character.stats, ...j.steps.slice(0, index).filter((s) => doneSet.has(s.id)).map((s) => s.effects))
+      : (j.steps[index]?.measurement?.before ?? character.stats);
 
   return (
     <div className="page">
@@ -74,7 +79,7 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
           <div className="plate compare-plate">
             <CompareBars you={j.current} target={target?.stats} preview={j.previewed} keys={MAIN_STATS} exact={j.exact} scale={scale} />
             <div className="wide-only">
-              <ResistanceBudget you={j.current} preview={j.previewed} exact={j.exact} />
+              <ResistanceBudget you={j.current} preview={j.previewed} gaps={character.resistanceGaps} previewGaps={j.previewGaps} exact={j.exact} />
             </div>
             <CompareLegend hasTarget={!!target} hasPreview={!!j.previewed} />
           </div>
@@ -93,7 +98,7 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
               )}
               {aiPlan && (
                 <p className="section-lede" style={{ margin: 0 }}>
-                  Suggested by AI, with every number measured by Path of Building. Start with the highlighted step.
+                  Each suggestion is measured on your imported build. Mark steps as done to track progress, then paste an updated build to refresh your stats.
                 </p>
               )}
             </div>
@@ -104,6 +109,7 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
             )}
           </div>
 
+          {real && character.code && <PassiveSuggestions key={character.id} code={character.code} />}
           {real && <AskPanel />}
 
           {allDone && (
@@ -183,7 +189,7 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
           )}
 
           <div className="narrow-only">
-            <ResistanceBudget you={j.current} preview={j.previewed} exact={j.exact} />
+            <ResistanceBudget you={j.current} preview={j.previewed} gaps={character.resistanceGaps} previewGaps={j.previewGaps} exact={j.exact} />
           </div>
         </section>
       </div>

@@ -1,6 +1,7 @@
 # Security and caching headers for Cloudflare Workers static assets (see docs/deploy.md).
-# connect-src allows only this site and OpenRouter, so a player's OpenRouter key can't be sent
-# anywhere else even if a script misbehaves. 'wasm-unsafe-eval' lets the engine run WebAssembly.
+# connect-src allows this site and OpenRouter, the AI provider on offer, so a player's key can't be
+# sent anywhere else. OpenCode Go is hidden until its API accepts browser requests (docs/decisions.md D17).
+# 'wasm-unsafe-eval' lets the engine run WebAssembly.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://openrouter.ai; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff

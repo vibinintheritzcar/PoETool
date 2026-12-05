@@ -1,4 +1,4 @@
-import { Check, FlaskConical, Gem, Info, MessageSquare, Network, Shirt, Sparkles } from "lucide-react";
+import { Check, FlaskConical, FolderOpen, Gem, Info, MessageSquare, Network, Shirt, Sparkles } from "lucide-react";
 import { href, type RoutePath } from "../app/router.ts";
 import { useJourney } from "../state/journey.tsx";
 
@@ -58,6 +58,7 @@ export function Rail({ current }: { current: RoutePath }) {
   ];
 
   const explore: { path: RoutePath; label: string; icon: typeof Network }[] = [
+    { path: "profiles", label: "Build profiles", icon: FolderOpen },
     { path: "tree", label: "Passive tree", icon: Network },
     { path: "gear", label: "Gear", icon: Shirt },
     { path: "skills", label: "Skills", icon: Gem },

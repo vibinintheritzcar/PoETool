@@ -5,6 +5,7 @@ export interface BuildSummary {
   ascendancy: string;
   level: number;
   mainSkill?: string;
+  treeVersion?: string;
   stats: Record<string, number | undefined>;
 }
 

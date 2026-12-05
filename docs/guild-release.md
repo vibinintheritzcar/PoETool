@@ -58,6 +58,10 @@ When PoB2 publishes its 1.0 release, update right away (below), usually the same
 
 ## Updating to a new PoB2 release
 
+The **Check for a PoB2 release** workflow runs daily and can be run manually from
+Actions. A higher stable upstream version appears in its summary and annotations.
+The workflow leaves the pin, build fixtures and deployment under owner review.
+
 1. Find the tag on https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases
    (PoE 2 releases are `v0.x.y`, or `v1.x.y` from 1.0; `v2.x` tags are PoE 1 and are refused).
 2. Put the tag in `pob2.version`, then locally:
@@ -73,6 +77,17 @@ When PoB2 publishes its 1.0 release, update right away (below), usually the same
    If it fails on a *difference* between WebAssembly and native, don't ship: that's a runtime bug.
 4. Commit `pob2.version` (and any regenerated corpus) and push. The deploy workflow rebuilds
    the engine, re-runs parity and publishes. The start page shows the new PoB version.
+
+## Verify the no-install import at 1.0
+
+With a real Path of Exile account, follow the start page's poe.ninja instructions and confirm
+the account page, refresh controls, and **Copy PoB code** button. Paste the code on a POETool
+page, refresh the character on poe.ninja, then copy and paste it again to check the update.
+POETool links to poe.ninja and reads the pasted code locally. It makes no requests to poe.ninja.
+
+In **Build profiles**, save a character and its target, open another build, then reopen the saved
+profile. After pasting a refreshed code, choose **Update from current** and verify the profile
+still opens the refreshed build after reloading.
 
 ## Feedback triage
 

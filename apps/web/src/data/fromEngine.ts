@@ -1,7 +1,7 @@
 // Turns the engine's build summary into the view model, and derives problems from it.
 import type { LoadResult } from "../engine/protocol.ts";
-import { RESIST_CAP } from "./stats.ts";
-import type { BuildView, GearItem, Problem, Rarity, SkillGroup, Stats } from "./types.ts";
+import { resistanceGap } from "./stats.ts";
+import type { BuildView, GearItem, Problem, Rarity, ResistanceGaps, SkillGroup, Stats } from "./types.ts";
 
 // PoB's slot names, in the words the game's character screen uses.
 export const SLOT_NAMES: Record<string, string> = {
@@ -59,6 +59,15 @@ export function statsFromEngine(s: Record<string, number | undefined>): Stats {
   };
 }
 
+export function resistanceGapsFromEngine(s: Record<string, number | undefined>): ResistanceGaps {
+  return {
+    fire: finite(s.MissingFireResist),
+    cold: finite(s.MissingColdResist),
+    lightning: finite(s.MissingLightningResist),
+    chaos: finite(s.MissingChaosResist),
+  };
+}
+
 export function buildFromEngine(result: LoadResult, code: string, role: "character" | "target"): BuildView {
   const { summary } = result;
   const s = summary.stats;
@@ -76,8 +85,10 @@ export function buildFromEngine(result: LoadResult, code: string, role: "charact
     className: summary.className,
     ascendancy,
     mainSkill: summary.mainSkill,
+    treeVersion: summary.treeVersion,
     origin: "Pasted Path of Building code",
     stats: statsFromEngine(s),
+    resistanceGaps: resistanceGapsFromEngine(s),
     allocated: result.nodes,
     gear: result.details ? gearFrom(result.details) : undefined,
     skills: result.details ? skillsFrom(result.details) : undefined,
@@ -91,12 +102,13 @@ export function problemsFor(build: BuildView): Problem[] {
   const names = { fire: "Fire", cold: "Cold", lightning: "Lightning" } as const;
   for (const key of ["cold", "fire", "lightning"] as const) {
     const v = build.stats[key];
-    if (v === undefined || v >= RESIST_CAP) continue;
-    const gap = Math.round(RESIST_CAP - v);
+    const missing = resistanceGap(key, v, build.resistanceGaps ?? (build.source === "engine" ? {} : undefined));
+    if (missing === undefined || missing <= 0) continue;
+    const gap = Math.round(missing);
     out.push({
       id: key,
       severity: gap >= 30 ? "high" : "medium",
-      title: `${names[key]} resistance is ${gap}% below the cap`,
+      title: `${names[key]} resistance is ${gap} percentage points below the cap`,
       detail:
         gap >= 30
           ? `${names[key]} hits deal far more damage than they should. Fix this before anything else.`

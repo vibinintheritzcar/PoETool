@@ -32,6 +32,7 @@ export interface RealDiff {
   skills: SkillChange[];
   gear: GearChange[];
   passives: PassiveChange | null;
+  treeVersionMismatch: boolean;
 }
 
 const norm = (s: string) => s.trim().toLowerCase();
@@ -97,11 +98,17 @@ function passiveChanges(you: BuildView, target: BuildView): PassiveChange | null
 export function diffBuilds(you: BuildView, target: BuildView): RealDiff | null {
   const comparable = (b: BuildView) => !!(b.gear?.length || b.skills?.length || b.allocated?.length);
   if (!comparable(you) || !comparable(target)) return null;
-  return { skills: skillChanges(you, target), gear: gearChanges(you, target), passives: passiveChanges(you, target) };
+  const treeVersionMismatch = !!you.treeVersion && !!target.treeVersion && you.treeVersion !== target.treeVersion;
+  return {
+    skills: skillChanges(you, target),
+    gear: gearChanges(you, target),
+    passives: treeVersionMismatch ? null : passiveChanges(you, target),
+    treeVersionMismatch,
+  };
 }
 
 export function diffIsEmpty(d: RealDiff): boolean {
-  return !d.skills.length && !d.gear.length && !d.passives?.missing.length;
+  return !d.skills.length && !d.gear.length && !!d.passives && !d.passives.missing.length && !d.passives.extra.length;
 }
 
 /** The target page's short "What's different" summary, from real differences. */
@@ -123,7 +130,13 @@ export function summarizeDiff(d: RealDiff, you: BuildView): BuildDiff {
       items: d.skills.map((c) => (c.kind === "missing" ? `Add ${c.skill}` : `New supports on ${c.skill}`)),
     },
     passives: {
-      summary: missing ? `The target has ${missing} passives you don't.` : "You have every passive the target has.",
+      summary: d.treeVersionMismatch
+        ? "These builds use different passive tree versions."
+        : !d.passives
+          ? "Passive comparison is unavailable for this pair."
+          : missing
+            ? `The target has ${missing} passives you don't.`
+            : "You have every passive the target has.",
       items: extra ? [`You have ${extra} the target doesn't`] : [],
     },
   };

@@ -162,7 +162,31 @@ function poetool.load_code(code)
 	code = code:gsub("%s", "")
 	local xml = Inflate(common.base64.decode(code:gsub("-", "+"):gsub("_", "/")))
 	if not xml or xml == "" then error("Not a valid Path of Building code") end
-	return poetool.load_xml(xml)
+	-- PoB reports invalid documents in a desktop popup rather than throwing.
+	-- Reject them here before they can replace a build in the headless app.
+	local document, parseError = common.xml.ParseXML(xml)
+	local root = document and document[1]
+	local hasBuild = false
+	if not parseError and root and root.elem == "PathOfBuilding2" then
+		for _, section in ipairs(root) do
+			if type(section) == "table" then
+				if section.elem == "Build" then
+					hasBuild = true
+				elseif section.elem == "Tree" then
+					for _, spec in ipairs(section) do
+						if type(spec) == "table" and spec.elem == "Spec" then
+							local version = spec.attrib.treeVersion
+							if version and not treeVersions[version] then
+								error("POETOOL_UNSUPPORTED_TREE", 0)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	if hasBuild then return poetool.load_xml(xml) end
+	error("Invalid Path of Building XML")
 end
 
 -- Output keys that hold references to game objects rather than calculated values.
@@ -190,7 +214,8 @@ function poetool.export_code()
 end
 
 local SUMMARY_KEYS = { "CombinedDPS", "TotalDPS", "FullDPS", "Life", "EnergyShield", "Mana", "Spirit", "TotalEHP",
-	"Armour", "Evasion", "FireResist", "ColdResist", "LightningResist", "ChaosResist" }
+	"Armour", "Evasion", "FireResist", "ColdResist", "LightningResist", "ChaosResist",
+	"MissingFireResist", "MissingColdResist", "MissingLightningResist", "MissingChaosResist" }
 
 local function headlineStats(out)
 	local stats = { }
@@ -208,6 +233,7 @@ function poetool.summary()
 		ascendancy = build.spec.curAscendClassName,
 		level = build.characterLevel,
 		mainSkill = skillName,
+		treeVersion = build.spec.treeVersion,
 		stats = headlineStats(out),
 	})
 end

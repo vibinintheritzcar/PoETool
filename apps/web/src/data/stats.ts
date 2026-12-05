@@ -1,5 +1,5 @@
 // Every stat the UI shows: its plain-language name, PoB's own name, and what it means.
-import type { StatKey, Stats } from "./types.ts";
+import type { Resistance, ResistanceGaps, StatKey, Stats } from "./types.ts";
 
 export interface StatDef {
   key: StatKey;
@@ -47,14 +47,20 @@ export const STATS: Record<StatKey, StatDef> = {
     explain:
       "How much damage you can take before dying. It counts life and energy shield, then stretches them by your resistances and other defences.",
   },
-  fire: { key: "fire", plain: "Fire resistance", pob: "Fire Resistance", percent: true, element: "fire", explain: "Reduces fire damage you take. The most it can be is 75%." },
-  cold: { key: "cold", plain: "Cold resistance", pob: "Cold Resistance", percent: true, element: "cold", explain: "Reduces cold damage you take. The most it can be is 75%." },
-  lightning: { key: "lightning", plain: "Lightning resistance", pob: "Lightning Resistance", percent: true, element: "lightning", explain: "Reduces lightning damage you take. The most it can be is 75%." },
+  fire: { key: "fire", plain: "Fire resistance", pob: "Fire Resistance", percent: true, element: "fire", explain: "Reduces fire damage you take up to your fire resistance cap." },
+  cold: { key: "cold", plain: "Cold resistance", pob: "Cold Resistance", percent: true, element: "cold", explain: "Reduces cold damage you take up to your cold resistance cap." },
+  lightning: { key: "lightning", plain: "Lightning resistance", pob: "Lightning Resistance", percent: true, element: "lightning", explain: "Reduces lightning damage you take up to your lightning resistance cap." },
   chaos: { key: "chaos", plain: "Chaos resistance", pob: "Chaos Resistance", percent: true, element: "chaos", explain: "Reduces chaos damage you take, from poison and some bosses. It starts at 0% and can go negative." },
 };
 
 export const MAIN_STATS: StatKey[] = ["dps", "life", "es", "toughness"];
-export const RESISTS: StatKey[] = ["fire", "cold", "lightning", "chaos"];
+export const RESISTS: Resistance[] = ["fire", "cold", "lightning", "chaos"];
+
+/** Real builds provide PoB's gap to the cap. The sample has a fixed cap. */
+export function resistanceGap(stat: Resistance, value: number | undefined, gaps?: ResistanceGaps): number | undefined {
+  if (value === undefined) return undefined;
+  return gaps ? gaps[stat] : Math.max(0, RESIST_CAP - value);
+}
 
 export const label = (key: StatKey, exact: boolean) => (exact ? STATS[key].pob : STATS[key].plain);
 

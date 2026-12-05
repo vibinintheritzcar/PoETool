@@ -15,7 +15,9 @@
     "ref:native": "node tools/ref/run-native.mjs",
     "ref:wasm": "node tools/ref/run-wasm.mjs",
     "ref:compare": "node tools/ref/compare.mjs",
+    "ref:imports": "node tools/ref/check-imports.mjs",
     "parity": "pnpm ref:native && pnpm ref:wasm && pnpm ref:compare",
+    "test": "node --test tests/*.test.mjs",
     "dev": "pnpm --filter @poetool/web dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck"

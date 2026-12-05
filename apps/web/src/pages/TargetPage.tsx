@@ -1,4 +1,5 @@
 import { Gem, Network, Shirt, TrendingUp } from "lucide-react";
+import { POE_NINJA_URL } from "../app/links.ts";
 import { href, navigate } from "../app/router.ts";
 import { ResistanceBudget } from "../components/Compare.tsx";
 import { ImportBox } from "../components/ImportBox.tsx";
@@ -20,20 +21,20 @@ function Mirror({ you, target, keys, exact }: { you: Stats; target: Stats; keys:
         <span role="columnheader">Target</span>
       </div>
       {keys.map((k) => {
-        const a = you[k] ?? 0;
-        const t = target[k] ?? 0;
-        const max = Math.max(Math.abs(a), Math.abs(t), 1);
+        const a = you[k];
+        const t = target[k];
+        const max = Math.max(Math.abs(a ?? 0), Math.abs(t ?? 0), 1);
         return (
           <div className="mirror-row" role="row" key={k}>
             <span className="mirror-side left" role="cell">
-              <i className="bar" style={{ width: `${(Math.max(a, 0) / max) * 70}%` }} aria-hidden="true" />
+              {a !== undefined && <i className="bar" style={{ width: `${(Math.max(a, 0) / max) * 70}%` }} aria-hidden="true" />}
               <b>{formatStat(k, a)}</b>
             </span>
             <span className="mirror-name" role="rowheader">
               {label(k, exact)}
             </span>
             <span className="mirror-side right" role="cell">
-              <i className="bar" style={{ width: `${(Math.max(t, 0) / max) * 70}%` }} aria-hidden="true" />
+              {t !== undefined && <i className="bar" style={{ width: `${(Math.max(t, 0) / max) * 70}%` }} aria-hidden="true" />}
               <b>{formatStat(k, t)}</b>
             </span>
           </div>
@@ -67,12 +68,10 @@ function TargetPicker() {
             <div className="alt">
               <TrendingUp aria-hidden="true" strokeWidth={1.75} />
               <span>
-                <strong>Browse popular builds</strong>
-                <span>Ladder builds from poe.ninja, filtered to your class. Coming in a later version.</span>
+                <strong>Find a target on poe.ninja</strong>
+                <span>Choose a build there, copy its Path of Building code and paste it above.</span>
               </span>
-              <button className="btn" disabled>
-                Browse
-              </button>
+              <a className="btn" href={POE_NINJA_URL} target="_blank" rel="noreferrer">Open poe.ninja</a>
             </div>
             <div className="alt">
               <Gem aria-hidden="true" strokeWidth={1.75} />
@@ -119,7 +118,7 @@ export function TargetPage() {
           <p className="section-lede">Your bars are filled; the target's are outlined.</p>
           <Mirror you={j.current} target={t.stats} keys={[...MAIN_STATS, "mana"]} exact={j.exact} />
           <div style={{ marginTop: "var(--s5)" }}>
-            <ResistanceBudget you={j.current} exact={j.exact} />
+            <ResistanceBudget you={j.current} gaps={j.character.resistanceGaps} exact={j.exact} />
           </div>
         </section>
 

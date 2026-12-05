@@ -1,14 +1,14 @@
 // Ask the model, then measure every suggestion with Path of Building before it reaches the plan.
 // A suggestion PoB can't apply (an unknown gem, an unreachable passive) is left out with the reason.
 import type { RealDiff } from "../data/diff.ts";
-import { SLOT_NAMES, statsFromEngine } from "../data/fromEngine.ts";
-import { RESIST_CAP, STATS } from "../data/stats.ts";
+import { SLOT_NAMES, resistanceGapsFromEngine, statsFromEngine } from "../data/fromEngine.ts";
+import { STATS } from "../data/stats.ts";
 import type { BuildView, Part, Problem, StatKey, Stats, UpgradeStep } from "../data/types.ts";
 import type { EngineClient } from "../engine/client.ts";
 import type { WhatIfChange, WhatIfResult } from "../engine/protocol.ts";
 import { loadTreeData } from "../tree/treeData.ts";
 import { ADVICE_SCHEMA, SYSTEM_PROMPT, buildBrief } from "./brief.ts";
-import { AiError, chatJson } from "./openrouter.ts";
+import { AiError, chatJson, type AiProvider } from "./openrouter.ts";
 
 interface Suggestion {
   kind: "gem" | "passive" | "gear";
@@ -70,7 +70,7 @@ function changeFor(s: Suggestion): WhatIfChange {
 }
 
 /** Stat changes worth showing: anything that moved by at least half a point. */
-function effectsOf(r: WhatIfResult): { before: Stats; effects: Stats } {
+function effectsOf(r: WhatIfResult): { before: Stats; after: Stats; effects: Stats } {
   const before = statsFromEngine(r.before);
   const after = statsFromEngine(r.after);
   const effects: Stats = {};
@@ -78,7 +78,7 @@ function effectsOf(r: WhatIfResult): { before: Stats; effects: Stats } {
     const d = (after[k] ?? 0) - (before[k] ?? 0);
     if (Math.abs(d) >= 0.5) effects[k] = d;
   }
-  return { before, effects };
+  return { before, after, effects };
 }
 
 const ELEMENT = { fire: "fire", cold: "cold", lightning: "lightning", chaos: "chaos" } as const;
@@ -87,8 +87,7 @@ const ELEMENT = { fire: "fire", cold: "cold", lightning: "lightning", chaos: "ch
 function headlineFor(before: Stats, effects: Stats): string {
   for (const k of ["fire", "cold", "lightning"] as const) {
     const d = effects[k] ?? 0;
-    const b = before[k] ?? 0;
-    if (d > 0 && b < RESIST_CAP) return `+${Math.round(Math.min(d, RESIST_CAP - b))}% ${ELEMENT[k]} res`;
+    if (d > 0) return `+${Math.round(d)}% ${ELEMENT[k]} res`;
   }
   const rel = (k: StatKey) => ((effects[k] ?? 0) / Math.max(before[k] ?? 0, 1)) * 100;
   const options = [
@@ -107,13 +106,14 @@ function headlineFor(before: Stats, effects: Stats): string {
 const PART_ICON: Record<string, Part["icon"]> = { "Ring 1": "ring", "Ring 2": "ring", "Ring 3": "ring", Amulet: "amulet" };
 
 function stepFrom(s: Suggestion, r: WhatIfResult, index: number, ctxStats: Map<string, string[]>): UpgradeStep {
-  const { before, effects } = effectsOf(r);
+  const { before, after, effects } = effectsOf(r);
   const base: Omit<UpgradeStep, "parts" | "checkNote"> = {
     id: `ai-${Date.now().toString(36)}-${index}`,
     kind: s.kind,
     title: s.title,
     why: s.why,
     effects,
+    measurement: { before, after, resistanceGaps: resistanceGapsFromEngine(r.after) },
     headline: headlineFor(before, effects),
     source: "ai",
   };
@@ -158,6 +158,7 @@ function stepFrom(s: Suggestion, r: WhatIfResult, index: number, ctxStats: Map<s
 }
 
 export interface AskInput {
+  provider: AiProvider;
   key: string;
   model: string;
   /** The model follows JSON schemas exactly (otherwise JSON mode). */
@@ -184,6 +185,7 @@ export async function askForAdvice(input: AskInput): Promise<AdviceResult> {
 
   input.onStage?.("model");
   const { json: raw, model: answeredBy } = await chatJson({
+    provider: input.provider,
     key: input.key,
     model: input.model,
     structured: input.structured,

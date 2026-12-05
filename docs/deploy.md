@@ -59,10 +59,11 @@ version. A rollback is instant. The next merge to `main` deploys again.
 ## Security headers
 
 [apps/web/public/_headers](../apps/web/public/_headers) sets a Content-Security-Policy. Scripts
-may connect only to this site and `https://openrouter.ai`, so a player's OpenRouter key can't be
-sent anywhere else. Adding a new outside service (prices, for example) means adding its address
-to `connect-src`, or the browser will block it. PixiJS loads `pixi.js/unsafe-eval` (its eval-free
-mode), because the policy doesn't allow eval.
+may connect only to this site and `https://openrouter.ai`, so a player's key can't be sent
+anywhere else. Adding a new outside service (prices, for example, or OpenCode Go once its API
+accepts browser requests: decision D17) means adding its address to `connect-src`, or the browser
+will block it. PixiJS loads `pixi.js/unsafe-eval` (its eval-free mode), because the policy doesn't
+allow eval.
 
 ## Local preview of the production build
 

@@ -12,29 +12,40 @@ builds you paste are kept in that browser only (unless you ask for AI advice, be
 
 ## How to use it
 
-1. **Open your character.** Paste a Path of Building code. To get one for your character,
-   use the *Import/Export* tab in Path of Building desktop, or a build site's
-   "Path of Building" export.
-2. **Pick a target build.** Paste the code from the guide you're following.
+1. **Open your character.** Open **Get your Path of Building code** on the start page. You can
+   copy a code from your character on poe.ninja without installing anything, or use
+   *Import/Export Build* in Path of Building desktop. To import or refresh your character,
+   paste the copied code outside a text field on any POETool page.
+2. **Pick a target build.** Paste the code from your guide, or use the poe.ninja link to find one.
 3. **Read the plan.** POETool lists the skill gems, passives and gear the target has that
-   you don't, and shows how far your numbers are from the target's.
+   you don't, and shows how far your numbers are from the target's. Use **Find your next
+   passive** to measure options for damage or toughness with your planned point budget.
 4. **Ask for advice (optional).** On the plan, ask "What should I do next to get stronger?".
    An AI model suggests changes, Path of Building measures each one on your build, and the
    ones that work become steps you can preview and tick off. You don't need a target for this.
 
+Use **Paste or switch build** on your character page to open another code. In **Build profiles**,
+you can name and save the current character and its pasted target, then reopen the pair later
+in the same browser. After copying a newer code from poe.ninja or Path of Building, paste it
+and choose **Update from current** on the saved profile.
+
 ### AI advice
 
 AI advice runs on [OpenRouter](https://openrouter.ai) with your own account. Set it up under
-**AI advice** in the app:
+**AI advice**.
 
 - **Free models:** a free OpenRouter account is enough, no credit needed. OpenRouter allows
   20 free questions a minute and 50 a day (1,000 a day once you've bought $10 of credit).
   Answers are simpler, and some free models need permission in your OpenRouter privacy settings.
-- **Paid models:** better answers for a few cents a question, from credit you add on OpenRouter.
+- **Low-cost models:** look just below the free models. DeepSeek and Muse Spark 1.3 Contributor
+  appear near the top when your provider offers them.
+- **OpenCode Go** is built in but hidden for now: OpenCode's API doesn't accept requests from
+  web pages yet, so questions would fail.
 
-"Connect with OpenRouter" makes a key just for POETool with a spending cap. The key stays in
-your browser and goes only to openrouter.ai. What's sent: your character's level, class,
-numbers, skills, gear mods and passives (and your target's), plus your question.
+"Connect with OpenRouter" makes a key just for POETool with a spending cap. Keys stay in
+tab memory until you reload or close the page, and go only to OpenRouter over HTTPS.
+When you ask, OpenRouter receives your
+question and a summary of your character and target. Contributor models can use that data for training.
 
 Want to look around first? Open the example: https://poe2.ritzcar.dev/#/plan?example=1
 

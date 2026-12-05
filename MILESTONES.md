@@ -1,5 +1,8 @@
 # POETool: Milestone Plan
 
+Codex's December audit proposes a new order in [docs/audit/roadmap.md](docs/audit/roadmap.md). This plan stays the plan of
+record until the owner adopts changes here.
+
 *A friendlier, modern build planner for Path of Exile 2, built on Path of Building PoE2's calculation engine.*
 
 Drafted 2026-12-04 from a 25-question planning session. "POETool" is a working name (see [Open questions](#9-open-questions)).

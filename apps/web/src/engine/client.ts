@@ -7,10 +7,13 @@ export class EngineClient {
   readonly #worker: Worker;
   readonly #pending = new Map<number, Pending>();
   #nextId = 1;
+  #closed = false;
   onParityProgress?: (row: ParityRow, done: number, of: number) => void;
 
   constructor() {
     this.#worker = new Worker(new URL("./engine.worker.ts", import.meta.url), { type: "module" });
+    this.#worker.onerror = () => this.terminate(new Error("The calculation engine stopped. Try opening your build again."));
+    this.#worker.onmessageerror = () => this.terminate(new Error("The calculation engine could not send its result. Try again."));
     this.#worker.onmessage = (event: MessageEvent<Response>) => {
       const msg = event.data;
       if ("progress" in msg) {
@@ -29,12 +32,28 @@ export class EngineClient {
     const id = this.#nextId++;
     const request: Request = { id, method, args };
     return new Promise<unknown>((resolve, reject) => {
+      if (this.#closed) {
+        reject(new Error("The calculation engine is closed."));
+        return;
+      }
       this.#pending.set(id, { resolve, reject });
-      this.#worker.postMessage(request);
+      try {
+        this.#worker.postMessage(request);
+      } catch (err) {
+        this.#pending.delete(id);
+        reject(err);
+      }
     }) as ReturnType<EngineMethods[K]>;
   }
 
-  terminate() {
+  get closed() {
+    return this.#closed;
+  }
+
+  terminate(reason = new Error("The calculation engine was closed.")) {
+    this.#closed = true;
     this.#worker.terminate();
+    for (const { reject } of this.#pending.values()) reject(reason);
+    this.#pending.clear();
   }
 }

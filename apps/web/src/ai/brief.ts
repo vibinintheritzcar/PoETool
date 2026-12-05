@@ -2,7 +2,7 @@
 // from Path of Building's engine or the passive tree catalogue; nothing is guessed.
 import type { RealDiff } from "../data/diff.ts";
 import { pobSlot } from "../data/fromEngine.ts";
-import { RESIST_CAP, formatStat } from "../data/stats.ts";
+import { RESISTS, formatStat, resistanceGap } from "../data/stats.ts";
 import type { BuildView, Problem, StatKey } from "../data/types.ts";
 import type { AdviceContext } from "../engine/protocol.ts";
 import type { TreeData } from "../tree/TreeView.tsx";
@@ -12,13 +12,17 @@ const MAX_SUPPORTS = 5;
 function statLine(b: BuildView): string {
   const s = b.stats;
   const n = (k: StatKey) => formatStat(k, s[k]);
+  const resistances = RESISTS.map((key) => {
+    const gap = resistanceGap(key, s[key], b.resistanceGaps);
+    return `${key} ${n(key)}${gap === undefined ? "" : ` (${gap} percentage points to cap)`}`;
+  });
   return [
     `Damage per second (PoB Combined DPS): ${n("dps")}`,
     `Life: ${n("life")}`,
     `Energy shield: ${n("es")}`,
     `Mana: ${n("mana")}`,
     `Toughness (PoB Effective Hit Pool): ${n("toughness")}`,
-    `Resistances (cap ${RESIST_CAP}%): fire ${n("fire")}, cold ${n("cold")}, lightning ${n("lightning")}, chaos ${n("chaos")}`,
+    `Resistances: ${resistances.join(", ")}`,
   ].join("\n");
 }
 
@@ -95,7 +99,7 @@ export function buildBrief({ character, target, problems, realDiff, ctx, tree, p
     out.push(`\n### Its skills\n${skillsBlock(target)}`);
     out.push(`\n### Its gear\n${gearBlock(target)}`);
     if (realDiff?.passives?.missing.length) {
-      const names = notableNames(realDiff.passives.missing, tree);
+      const names = notableNames(realDiff.passives.missing, tree?.version === target.treeVersion ? tree : null);
       out.push(`Passives it has that the player doesn't: ${realDiff.passives.missing.length} in total${names.length ? `, including ${names.join(", ")}` : ""}.`);
     }
   }

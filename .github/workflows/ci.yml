@@ -31,11 +31,15 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - run: pnpm test
+
       - name: Fetch pinned PoB2 release
         run: pnpm pob2:fetch
 
       - name: Build WebAssembly runtime
         run: pnpm engine:wasm
+
+      - run: pnpm ref:imports
 
       - name: Reference outputs (native LuaJIT)
         run: pnpm ref:native
