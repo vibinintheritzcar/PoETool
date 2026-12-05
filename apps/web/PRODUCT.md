@@ -14,7 +14,8 @@ web
 - **Two situations:** quick look-ups while playing (alt-tabbed or on a second monitor), and
   longer planning sessions between play. The key answer on any screen must be readable at a
   glance, with the depth one step away.
-- **First user:** the developer (personal use first). Public release comes later.
+- **First users:** the owner's guildmates, from the PoE 2 1.0 launch (11 December 2026), and the
+  main source of early feedback. The site and repository are public.
 
 ## Product Purpose
 
@@ -31,21 +32,28 @@ guided "compare with a target build, then upgrade" journey, which PoB doesn't of
 
 ## Operating Context
 
-- Builds arrive as PoB codes or links pasted from guide sites, poe.ninja and pobb.in, and
-  (planned) from the player's GGG account.
-- Upgrades lead to the official PoE 2 trade site (search links and price checks).
+- Live at https://poe2.ritzcar.dev. Nothing to install and no account.
+- Builds arrive as pasted PoB codes, from PoB desktop or guide sites. Account import isn't possible
+  for now, because GGG isn't accepting new OAuth applications. Many new players won't have PoB
+  desktop, so getting a code must be explained simply.
+- AI advice is optional and uses the player's own OpenRouter account (free models by default).
+  The player's question and a summary of the build go to OpenRouter only when they ask.
+- Upgrades will lead to the official PoE 2 trade site, by links only (planned), and to the
+  in-game Build Planner via a downloadable `.build` file (planned).
 - PoE 2 patches change the game often. POETool updates on the same day PoB2 does.
 - Workspace with panels plus an optional guided mode (decided in planning).
 
 ## Capabilities and Constraints
 
-- **Main journey (first design pass):** open your character, see the build, compare with a
-  target build, see the ranked upgrades.
-- **Later:** passive tree, item and gem editors, trade searches, visual item builder; crafting
-  simulator and desktop app (Tauri) after that.
+- **Main journey (v0.1):** open your character, see the build, compare it with a target build,
+  see the real differences, and ask for AI advice. Each suggestion is measured by PoB.
+- **Next (v0.2, the MVP):** ranked next steps measured by PoB with no AI needed; problems shown
+  as confirmed, likely or potential; a sandbox to try changes on a copy and export a PoB code.
+- **Later:** levelling stages and alternatives, a build library, prices and trade links, then
+  passive tree, item and gem editors. Crafting simulator and desktop app (Tauri) after that.
 - **Engine timing (M0, browser):** first boot 3–4 s; a build load plus full recalculation is
-  about 0.4 s. "What if" previews (hover deltas) are planned. Loading and recalculating
-  states are a real part of the experience.
+  about 0.4 s. A single "what if" takes 12–23 ms, so ranking about 85 changes takes 1–2 s.
+  Loading, recalculating and "asking AI" states are a real part of the experience.
 - **Desktop first**, still usable at tablet width. Phones get a read-only view later, if ever.
 - **Data:** builds are saved only in the browser (plus file export); sharing uses PoB codes.
   There are no accounts or server-side user data.
