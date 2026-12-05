@@ -45,7 +45,17 @@ export interface LoadResult {
   details?: BuildDetails;
   /** Missing when the check couldn't run. */
   newer?: NewerContent;
+  /** The character check-up. Missing when it couldn't run. */
+  checkup?: Check[];
 }
+
+/** One check-up finding, from PoB's own conditions (host.lua `checkup`). The app words it. */
+export type Check =
+  | { kind: "attribute"; attribute: string; need: number; have: number; from?: string }
+  | { kind: "reserved"; pool: string; over: number }
+  | { kind: "cost"; pool: string; skills: string[] }
+  | { kind: "movement"; speed: number }
+  | { kind: "gem"; skill: string; gemLevel: number; usable: number; main: boolean };
 
 /** Real options for AI suggestions, from PoB's data for the loaded build. */
 export interface AdviceContext {

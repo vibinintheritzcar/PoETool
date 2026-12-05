@@ -132,3 +132,19 @@ assert(fixes.options.length <= 1 && fixes.options.every((o) => o.line === "+10% 
 assert.throws(() => engine.call("rank", JSON.stringify({ kind: "nonsense" })), /Unknown rank kind/);
 assert.deepEqual(JSON.parse(engine.call("summary")), rankBase);
 console.log("Ranking measures supports, passives, items and resistance fixes without changing the build.");
+
+// The character check-up: PoB's own conditions, read-only. Lowering the main skill gem's level
+// makes the gem check fire with PoB's "character level" gem level.
+const checkupBase = engine.call("summary");
+const checkup = JSON.parse(engine.call("checkup"));
+assert(Array.isArray(checkup));
+for (const c of checkup) assert(["attribute", "reserved", "cost", "movement", "gem"].includes(c.kind), `Unknown check ${c.kind}`);
+assert.equal(engine.call("summary"), checkupBase);
+const lowGem = xml.replace(/(<Gem\b(?=[^>]*\bskillId="(?!Support)[^"]*")[^>]*\blevel=")(\d+)/, "$11");
+if (lowGem !== xml) {
+  engine.call("load_code", code(lowGem));
+  const lowered = JSON.parse(engine.call("checkup")).filter((c) => c.kind === "gem");
+  assert(lowered.some((c) => c.gemLevel === 1 && c.usable > 3), "A level 1 skill gem on a high-level character is flagged.");
+  engine.call("load_code", code(xml));
+}
+console.log("The check-up reports PoB's own warnings and under-levelled gems without changing the build.");

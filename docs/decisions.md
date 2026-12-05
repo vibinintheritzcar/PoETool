@@ -8,6 +8,26 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: ranked next steps
 
+### D24 · The character check-up uses only PoB's own conditions
+
+- **Decision:** "Things to fix" adds a check-up for mistakes no single upgrade fixes. host.lua's
+  `checkup` reports, read-only:
+  - unmet Strength, Dexterity or Intelligence requirements, and what sets them (PoB's sidebar
+    warning, with PoB's `Req*Item` source);
+  - Spirit or Mana reserved beyond the pool, or no unreserved Life;
+  - skills a single use of which costs more than the pool (PoB's cost warning lists);
+  - moving slower than normal (`EffectiveMovementSpeedMod` below 1);
+  - skill gems 3 or more levels below what the character's level allows (PoB's own "character
+    level" gem level, from the gem's level requirements).
+
+  The app words them (`checkupProblem` in `data/fromEngine.ts`). Urgent ones also show at the top
+  of the plan, because the ranked numbers assume they're fine.
+- **Rejected for now:** mana sustain (cost per second against regeneration) and "low life for
+  your level". On the 27-build corpus they fired on nearly every build, because flasks, leech and
+  real gear aren't modelled. Benchmarks we'd have to invent break principle 1. Unspent passive
+  points can't be known from a code (quest points depend on progress).
+- **Why:** new players can't see these in PoB, and they matter more than a +5% step.
+
 ### D23 · The plan is ranked by PoB, without an AI key
 
 - **Decision:** a real character's plan leads with "Your next steps": changes PoB measured on the

@@ -1,5 +1,5 @@
 // View models the UI renders. The engine (or the example scenario) fills them in.
-import type { NewerContent } from "../engine/protocol.ts";
+import type { Check, NewerContent } from "../engine/protocol.ts";
 
 export type StatKey =
   | "dps"
@@ -67,6 +67,8 @@ export interface BuildView {
   code?: string;
   /** Content newer than this PoB version, which the numbers leave out. Only when there is some. */
   newer?: NewerContent;
+  /** The character check-up: mistakes PoB's numbers show that no single upgrade fixes. */
+  checkup?: Check[];
 }
 
 export type StepKind = "gear" | "gem" | "passive";
