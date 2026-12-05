@@ -13,7 +13,7 @@ import { useJourney } from "../state/journey.tsx";
 import { EmptyCharacter } from "./EmptyCharacter.tsx";
 
 /** You on the left, the target on the right, the stat names on the centre line. */
-function Mirror({ you, target, keys, exact }: { you: Stats; target: Stats; keys: StatKey[]; exact: boolean }) {
+function Mirror({ you, target, keys }: { you: Stats; target: Stats; keys: StatKey[] }) {
   return (
     <div className="mirror" role="table" aria-label="You compared with the target build">
       <div className="mirror-head" role="row">
@@ -34,7 +34,7 @@ function Mirror({ you, target, keys, exact }: { you: Stats; target: Stats; keys:
               <b>{formatStat(k, a)}</b>
             </span>
             <span className="mirror-name" role="rowheader">
-              {label(k, exact)}
+              {label(k)}
             </span>
             <span className="mirror-side right" role="cell">
               {t !== undefined && <i className="bar" style={{ width: `${(Math.max(t, 0) / max) * 70}%` }} aria-hidden="true" />}
@@ -131,9 +131,9 @@ export function TargetPage() {
             Side by side
           </h2>
           <p className="section-lede">Your bars are filled; the target's are outlined.</p>
-          <Mirror you={j.current} target={t.stats} keys={[...MAIN_STATS, "mana"]} exact={j.exact} />
+          <Mirror you={j.current} target={t.stats} keys={[...MAIN_STATS, "mana"]} />
           <div style={{ marginTop: "var(--s5)" }}>
-            <ResistanceBudget you={j.current} gaps={j.character.resistanceGaps} exact={j.exact} />
+            <ResistanceBudget you={j.current} gaps={j.character.resistanceGaps} />
           </div>
         </section>
 

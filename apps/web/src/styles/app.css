@@ -1089,7 +1089,6 @@ a.example-tag:hover { border-color: var(--ink-2); }
   .main:has(.treepage) .jheader { padding: 8px var(--s4); column-gap: var(--s3); }
   .main:has(.treepage) .buildchip { flex: 1 1 40%; min-width: 0; }
   .main:has(.treepage) .buildchip-name { font-size: var(--fs-s); }
-  .main:has(.treepage) .jheader .names-toggle,
   .main:has(.treepage) .jheader > .btn,
   .main:has(.treepage) .jheader > .spacer { display: none; }
 }
@@ -1100,7 +1099,6 @@ a.example-tag:hover { border-color: var(--ink-2); }
 
 /* Content area below the journey header. */
 .content { display: grid; min-height: 0; min-width: 0; }
-.names-toggle { display: flex; align-items: center; gap: 8px; }
 .res-head + .res { margin-top: var(--s2); }
 .rescell-name svg { color: var(--el); }
 .part-lines span { display: block; }

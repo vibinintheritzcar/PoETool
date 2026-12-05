@@ -1,6 +1,6 @@
 import { Copy, Info } from "lucide-react";
 import { useState } from "react";
-import { href, type RoutePath } from "../app/router.ts";
+import { href } from "../app/router.ts";
 import { buildLine, useJourney } from "../state/journey.tsx";
 import { NewerContentTag } from "./NewerContent.tsx";
 
@@ -13,23 +13,7 @@ function Arrow() {
   );
 }
 
-export function PlainExactToggle() {
-  const { exact, setExact } = useJourney();
-  return (
-    <div className="names-toggle">
-      <span className="segmented-label" id="names-label">Stat names</span>
-      <div className="segmented" role="radiogroup" aria-labelledby="names-label">
-        <button role="radio" aria-checked={!exact} onClick={() => setExact(false)}>Plain</button>
-        <button role="radio" aria-checked={exact} onClick={() => setExact(true)}>Path of Building</button>
-      </div>
-    </div>
-  );
-}
-
-/** Pages whose numbers have plain and Path of Building names; elsewhere the switch would do nothing. */
-const NAMED_STATS: RoutePath[] = ["character", "target", "plan"];
-
-export function JourneyHeader({ current }: { current: RoutePath }) {
+export function JourneyHeader() {
   const j = useJourney();
   const [copied, setCopied] = useState(false);
   const code = j.character?.code;
@@ -76,7 +60,6 @@ export function JourneyHeader({ current }: { current: RoutePath }) {
       )}
       <NewerContentTag />
       <span className="spacer" />
-      {NAMED_STATS.includes(current) && <PlainExactToggle />}
       {code && (
         <button className="btn btn-small" onClick={copy}>
           <Copy aria-hidden="true" />

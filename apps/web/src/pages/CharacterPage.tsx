@@ -3,14 +3,14 @@ import { useState } from "react";
 import { href } from "../app/router.ts";
 import { ResistanceBudget, SpiritBudget } from "../components/Compare.tsx";
 import { NewerContentNote } from "../components/NewerContent.tsx";
-import { STATS, formatStat, label, resistanceGap } from "../data/stats.ts";
+import { STATS, formatStat, label, pobName, resistanceGap } from "../data/stats.ts";
 import type { BuildView, StatKey, Stats } from "../data/types.ts";
 import { buildLine, useJourney } from "../state/journey.tsx";
 import { EmptyCharacter } from "./EmptyCharacter.tsx";
 
 const LIST: StatKey[] = ["dps", "toughness", "life", "es", "mana", "fire", "cold", "lightning", "chaos"];
 
-function StatRow({ k, build, stats, exact }: { k: StatKey; build: BuildView; stats: Stats; exact: boolean }) {
+function StatRow({ k, build, stats }: { k: StatKey; build: BuildView; stats: Stats }) {
   const [open, setOpen] = useState(false);
   const def = STATS[k];
   const v = stats[k];
@@ -22,8 +22,8 @@ function StatRow({ k, build, stats, exact }: { k: StatKey; build: BuildView; sta
     <li className="stat">
       <button className="stat-row" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
         <span className="stat-name">
-          {label(k, exact)}
-          {exact && <small>{def.plain}</small>}
+          {label(k)}
+          {pobName(k) && <small>Path of Building: {pobName(k)}</small>}
         </span>
         <span className={`stat-value ${low ? "is-low" : ""}`}>{formatStat(k, v)}</span>
         <ChevronDown aria-hidden="true" />
@@ -44,9 +44,6 @@ function StatRow({ k, build, stats, exact }: { k: StatKey; build: BuildView; sta
           {!breakdown && (
             <p className="explain-exact">Full breakdowns from Path of Building arrive in a later version.</p>
           )}
-          <p className="explain-exact">
-            Path of Building calls this <code>{def.pob}</code>.
-          </p>
         </div>
       )}
     </li>
@@ -104,7 +101,7 @@ export function CharacterPage() {
             <p className="section-lede">Open any number to see what it means and where it comes from.</p>
             <ul className="statlist">
               {LIST.map((k) => (
-                <StatRow key={k} k={k} build={c} stats={j.current} exact={j.exact} />
+                <StatRow key={k} k={k} build={c} stats={j.current} />
               ))}
             </ul>
           </section>
@@ -119,7 +116,7 @@ export function CharacterPage() {
             <p style={{ fontWeight: 700, fontSize: "var(--fs-l)", marginBottom: "var(--s4)" }}>
               {c.name}, {buildLine(c)}
             </p>
-            <ResistanceBudget you={j.current} gaps={c.resistanceGaps} exact={j.exact} />
+            <ResistanceBudget you={j.current} gaps={c.resistanceGaps} />
             {c.spirit && (
               <div style={{ marginTop: "var(--s5)" }}>
                 <SpiritBudget used={c.spirit.used} total={c.spirit.total} />

@@ -19,7 +19,6 @@ interface Persisted {
   character: Saved;
   target: Saved;
   done: string[];
-  exact: boolean;
   goal?: Goal;
 }
 
@@ -45,11 +44,11 @@ function withExampleLink(p: Persisted): Persisted {
 function readPersisted(): Persisted {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { character: null, target: null, done: [], exact: false, ...JSON.parse(raw) };
+    if (raw) return { character: null, target: null, done: [], ...JSON.parse(raw) };
   } catch {
     // Unreadable storage starts fresh.
   }
-  return { character: null, target: null, done: [], exact: false };
+  return { character: null, target: null, done: [] };
 }
 
 export interface RankingState {
@@ -92,7 +91,6 @@ interface JourneyValue {
   done: string[];
   nextStepId: string | null;
   preview: string | null;
-  exact: boolean;
   problems: Problem[];
   verdict: string;
   /** Part-by-part differences between the character and the target. */
@@ -121,7 +119,6 @@ interface JourneyValue {
   clear(role: Role): void;
   toggleDone(id: string): void;
   setPreview(id: string | null): void;
-  setExact(exact: boolean): void;
   setAdvice(advice: AdviceResult | null): void;
   /** Takes one AI step out of the plan. */
   removeStep(id: string): void;
@@ -145,7 +142,6 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   const [engine, setEngine] = useState<EngineStatus>("off");
   const [done, setDone] = useState<string[]>(initial.done);
   const [preview, setPreview] = useState<string | null>(null);
-  const [exact, setExact] = useState(initial.exact);
   const [bootInfo, setBootInfo] = useState<BootInfo | null>(null);
   const [advice, setAdviceState] = useState<AdviceResult | null>(readAdvice);
   const [goal, setGoalState] = useState<Goal>(initial.goal ?? "balanced");
@@ -158,14 +154,14 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   const requests = useRef<Partial<Record<Role, symbol>>>({});
 
   useEffect(() => {
-    const data: Persisted = { character: saved.character, target: saved.target, done, exact, goal };
+    const data: Persisted = { character: saved.character, target: saved.target, done, goal };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       setStorageError(false);
     } catch {
       setStorageError(true);
     }
-  }, [saved, done, exact, goal]);
+  }, [saved, done, goal]);
 
   useEffect(() => {
     try {
@@ -388,7 +384,6 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       done,
       nextStepId: steps.find((s) => !done.includes(s.id))?.id ?? null,
       preview: previewStep ? previewStep.id : null,
-      exact,
       problems,
       verdict,
       realDiff,
@@ -416,11 +411,10 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       clear,
       toggleDone,
       setPreview,
-      setExact,
       setAdvice,
       removeStep,
     };
-  }, [builds, loading, restoreErrors, storageError, engine, done, preview, exact, bootInfo, advice, ranking, rankStage, pairs, goal, setGoal, getEngine, loadExample, importCode, openProfile, retrySavedBuilds, clear, toggleDone, setAdvice, removeStep]);
+  }, [builds, loading, restoreErrors, storageError, engine, done, preview, bootInfo, advice, ranking, rankStage, pairs, goal, setGoal, getEngine, loadExample, importCode, openProfile, retrySavedBuilds, clear, toggleDone, setAdvice, removeStep]);
 
   return <JourneyContext.Provider value={value}>{children}</JourneyContext.Provider>;
 }

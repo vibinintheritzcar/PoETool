@@ -101,12 +101,11 @@ interface StepPlateProps {
   onDone(): void;
   /** Stats before this step, to describe its changes. */
   before: Stats;
-  exact: boolean;
   /** AI steps can be taken out of the plan. */
   onRemove?(): void;
 }
 
-export function StepPlate({ step, index, state, open, onToggle, previewing, onPreview, onDone, before, exact, onRemove }: StepPlateProps) {
+export function StepPlate({ step, index, state, open, onToggle, previewing, onPreview, onDone, before, onRemove }: StepPlateProps) {
   const [note, setNote] = useState(false);
   const Kind = KIND[step.kind];
   const bodyId = `step-${step.id}-body`;
@@ -156,7 +155,7 @@ export function StepPlate({ step, index, state, open, onToggle, previewing, onPr
             <div className="chips" aria-label="What changes">
               {changes.map(({ k, b, a, big }) => (
                 <span key={k} className={`chip ${big ? "is-new" : ""}`}>
-                  {label(k, exact)}{" "}
+                  {label(k)}{" "}
                   {STATS[k].percent ? (
                     <>
                       {formatStat(k, b)} → {formatStat(k, a)}

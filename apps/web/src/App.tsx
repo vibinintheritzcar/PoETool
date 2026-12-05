@@ -73,7 +73,7 @@ function Shell() {
       <Rail current={current} />
       <div className="main">
         <div>
-          {current !== "start" && current !== "lab" && current !== "feedback" && current !== "ai" && <JourneyHeader current={current} />}
+          {current !== "start" && current !== "lab" && current !== "feedback" && current !== "ai" && <JourneyHeader />}
           <PasteCharacter />
           {(j.restoreErrors.character || j.restoreErrors.target) && (
             <div className="paste-status openbox-actions">

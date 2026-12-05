@@ -62,7 +62,9 @@ export function resistanceGap(stat: Resistance, value: number | undefined, gaps?
   return gaps ? gaps[stat] : Math.max(0, RESIST_CAP - value);
 }
 
-export const label = (key: StatKey, exact: boolean) => (exact ? STATS[key].pob : STATS[key].plain);
+export const label = (key: StatKey) => STATS[key].plain;
+/** Path of Building's own name, when it's more than a change of capitals ("Combined DPS"). */
+export const pobName = (key: StatKey) => (STATS[key].pob.toLowerCase() === STATS[key].plain.toLowerCase() ? null : STATS[key].pob);
 
 export function formatStat(key: StatKey, value: number | undefined): string {
   if (value === undefined || !Number.isFinite(value)) return "–";
