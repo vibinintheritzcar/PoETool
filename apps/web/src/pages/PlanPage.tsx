@@ -6,6 +6,7 @@ import { CompareBars, CompareLegend, ResistanceBudget } from "../components/Comp
 import { DiffPlan } from "../components/DiffPlan.tsx";
 import { NewerContentNote } from "../components/NewerContent.tsx";
 import { StepPlate } from "../components/StepPlate.tsx";
+import { TogetherPanel } from "../components/TogetherPanel.tsx";
 import { GOALS, STAGE_LABEL, type RankStage } from "../data/ranking.ts";
 import { MAIN_STATS, addStats } from "../data/stats.ts";
 import type { UpgradeStep } from "../data/types.ts";
@@ -101,13 +102,11 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
               <h2 className="section-title" id="plan-title" style={{ fontSize: "var(--fs-xl)" }}>
                 Your next steps
               </h2>
-              {(
-                <p className="section-lede" style={{ margin: 0 }}>
-                  {rank.status === "busy"
-                    ? "Path of Building is measuring changes on your character, one at a time. It takes a few seconds."
-                    : `Path of Building measured ${rank.measured} changes on your character, one at a time. Best first; mark steps done as you go.`}
-                </p>
-              )}
+              <p className="section-lede" style={{ margin: 0 }}>
+                {rank.status === "busy"
+                  ? "Path of Building is measuring changes on your character, one at a time. It takes a few seconds."
+                  : `Path of Building measured ${rank.measured} changes on your character, one at a time. Best first; mark steps done as you go.`}
+              </p>
             </div>
             {j.steps.length > 0 && (
               <p className="planhead-progress">
@@ -137,20 +136,18 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
               </div>
             </section>
           )}
-          {(
-            <div className="goal-toggle">
-              <span className="segmented-label" id="goal-label">
-                Rank for
-              </span>
-              <div className="segmented" role="radiogroup" aria-labelledby="goal-label">
-                {GOALS.map((g) => (
-                  <button key={g.id} role="radio" aria-checked={j.goal === g.id} onClick={() => j.setGoal(g.id)}>
-                    {g.label}
-                  </button>
-                ))}
-              </div>
+          <div className="goal-toggle">
+            <span className="segmented-label" id="goal-label">
+              Rank for
+            </span>
+            <div className="segmented" role="radiogroup" aria-labelledby="goal-label">
+              {GOALS.map((g) => (
+                <button key={g.id} role="radio" aria-checked={j.goal === g.id} onClick={() => j.setGoal(g.id)}>
+                  {g.label}
+                </button>
+              ))}
             </div>
-          )}
+          </div>
 
           {allDone && (
             <div className="next-step" role="status" style={{ marginTop: 0 }}>
@@ -200,7 +197,8 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
             </p>
           )}
 
-          {<AskPanel />}
+          {rank.status === "done" && <TogetherPanel steps={j.steps} />}
+          <AskPanel />
           {aiSteps.map((step) => renderStep(step, j.steps.indexOf(step)))}
 
           {target && j.realDiff && (

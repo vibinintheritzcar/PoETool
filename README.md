@@ -59,6 +59,8 @@ Want to look around first? Open the example: https://poe2.ritzcar.dev/#/plan?exa
 | Every stat, from PoB2's engine | Measuring several changes together (the sandbox) |
 | Resistance gaps and other problems | Account import (waiting on GGG's approval) |
 | Your next steps, ranked: supports, passives, your target's items and resistance fixes, each measured by PoB2's engine | Browsing popular builds, trade searches |
+| A character check-up for mistakes no single upgrade fixes (attributes, reservations, gem levels) | |
+| Steps tried together in PoB2's engine, and the changed build as a PoB code | |
 | Gem, passive and gear differences from your target | |
 | AI-suggested steps, each measured by PoB2's engine | |
 | Path of Building's hover details for passives, gear and gems, with what each adds or costs you | |

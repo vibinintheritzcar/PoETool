@@ -8,6 +8,20 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: ranked next steps
 
+### D26 · Steps apply together and export as a PoB code
+
+- **Decision:** host.lua's `apply` applies chosen steps to the build as PoB's own tabs would
+  (`AllocNode` with its path, a support added to the skill's group, an item equipped, a mod line
+  added for a resistance fix), recalculates with PoB's normal rebuild, exports the PoB code, then
+  reloads the build as it was loaded. A change that can't be applied (an unknown gem, a sixth
+  support, an item that doesn't fit) is reported in `skipped` with PoB's reason, and the rest
+  still apply. Ranked steps and measured AI gem and passive steps carry their `change`.
+- **The plan** gets "Try them together" (DESIGN.md): every step chosen by default, one combined
+  measurement, and "Copy PoB code with these changes". Combined numbers are measured, never summed.
+- **Why:** players keep using PoB, so we hand the plan back to it instead of building editors
+  (the plan's X1). `ref:imports` checks that one applied step equals its ranked measurement,
+  that the exported code reloads with the combined numbers, and that the build is unchanged.
+
 ### D25 · The example is real builds, not scripted data
 
 - **Decision:** "Try the example" (and `#/…?example=1` links) loads two bundled PoB codes,

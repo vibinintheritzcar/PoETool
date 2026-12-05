@@ -3,6 +3,7 @@
 import { PobEngine, fetchBundle, compareOutputs, type CreatePobLua } from "@poetool/engine";
 import type {
   AdviceContext,
+  ApplyResult,
   BootInfo,
   EngineMethods,
   LoadResult,
@@ -121,6 +122,16 @@ const methods: EngineMethods = {
       return JSON.parse(requireEngine().call("whatif", JSON.stringify(change))) as WhatIfResult;
     } catch (err) {
       // host.lua raises plain sentences; drop Lua's location prefix and traceback.
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(msg.replace(/\nstack traceback:[\s\S]*$/, "").replace(/^[^\n]*?\.lua:\d+: /, ""));
+    }
+  },
+
+  async apply(code, changes) {
+    ensureLoaded(code);
+    try {
+      return JSON.parse(requireEngine().call("apply", JSON.stringify({ changes }))) as ApplyResult;
+    } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       throw new Error(msg.replace(/\nstack traceback:[\s\S]*$/, "").replace(/^[^\n]*?\.lua:\d+: /, ""));
     }
