@@ -8,6 +8,17 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: ranked next steps
 
+### D35 · Previews stay on the poetool Worker, with the one deploy token
+
+- **Decision:** PR previews are unpublished versions of the `poetool` Worker, uploaded with the
+  existing `CLOUDFLARE_API_TOKEN`. PR #34's separate `poetool-preview` Worker and preview token
+  are not used. The owner chose this on 6 December 2026.
+- **Why:** one token and one Worker for a solo repository. Only the owner and the agents push
+  branches, previews never run for forks, and the preview job publishes with the base branch's
+  config and locked CLI, so a PR can't change how it deploys.
+- **Cost:** PR checks hold a token that could also deploy production. **Revisit** if anyone
+  else gets push access, by giving previews their own Worker and token again (see PR #34).
+
 ### D34 · The example is a practice view, one click from the import page
 
 - **Decision:** "Try the example" opens `?practice=1` in the same tab: the bundled builds (D25),

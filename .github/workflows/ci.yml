@@ -107,7 +107,6 @@ jobs:
     needs: parity
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    environment: preview
     permissions:
       contents: read
       pull-requests: write
@@ -134,25 +133,27 @@ jobs:
         if: steps.publisher.outputs.available == 'true'
         with:
           name: preview-site
-          path: preview-site
-      - name: Publish static assets to the preview Worker
+          path: apps/web/dist
+      - name: Upload a preview version of the poetool Worker
         id: preview
         if: steps.publisher.outputs.available == 'true'
+        # A failed upload never fails the PR's checks.
+        continue-on-error: true
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_PREVIEW_ACCOUNT_ID }}
+          # The owner chose one Worker and one token (D35): a preview is an unpublished version of
+          # poetool with its own workers.dev link. Only deploy.yml, on main, makes a version live.
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: "false"
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "Configure the preview environment to publish this build."
+            echo "No CLOUDFLARE_API_TOKEN secret, so no preview."
             exit 0
           fi
-          cat > wrangler.preview.json <<'JSON'
-          {"name":"poetool-preview","compatibility_date":"2026-11-01","assets":{"directory":"./preview-site","not_found_handling":"single-page-application"},"workers_dev":false,"preview_urls":true}
-          JSON
-          tools/deploy/node_modules/.bin/wrangler versions upload --config wrangler.preview.json --preview-alias "pr-${PR_NUMBER}"
+          # wrangler.jsonc comes from the base branch (trusted); the built site is this PR's.
+          tools/deploy/node_modules/.bin/wrangler versions upload --preview-alias "pr-${PR_NUMBER}" --message "PR #${PR_NUMBER}"
           node -e '
             const fs = require("node:fs");
             const rows = fs.readFileSync(process.env.WRANGLER_OUTPUT_FILE_PATH, "utf8").trim().split("\n").map(JSON.parse);

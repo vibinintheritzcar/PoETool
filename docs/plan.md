@@ -27,10 +27,10 @@ Claude's review follow-up (branch `polish-after-codex`, on top of #34, #35 and #
   now; the owner decides whether they count as fixes.
 
 The branch also separates CI builds from publishing, pins dependencies, scans
-for secrets and sets import limits. **PR preview links stop after this merges** until the
-owner creates the `poetool-preview` Worker's token as `CLOUDFLARE_PREVIEW_API_TOKEN` in a
-`preview` environment (see [the deploy runbook](deploy.md)). GitHub returned HTTP 403 for
-administrative changes: the owner still needs to protect main and production, and enable
+for secrets and sets import limits. Previews stay on the `poetool` Worker with the existing
+token (D35), so nothing new needs setting up; the first preview link appears on the PR after
+this one, because the preview job uses the base branch's publishing tool. GitHub returned HTTP 403 for
+administrative changes: the owner can still protect main and enable
 alerts and private reporting.
 
 ## Before the guild release
