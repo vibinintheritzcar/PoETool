@@ -7,7 +7,8 @@ const STORE_KEY = "poetool.ai.v1";
 const KEY_KEY = "poetool.ai.key";
 const PKCE_KEY = "poetool.ai.pkce";
 
-export const DEFAULT_PAID_MODEL = "anthropic/claude-sonnet-5.5";
+/** The cheapest strong paid pick (see RECOMMENDED_PAID): under a tenth of a cent a question. */
+export const DEFAULT_PAID_MODEL = "~deepseek/deepseek-flash-latest";
 /** OpenRouter's free router: picks an available free model that can answer in the requested format. */
 export const DEFAULT_FREE_MODEL = "openrouter/free";
 /** Free mode's connect flow caps the key at $1: with no credit nothing is charged, and if credit is added later the cap still holds. */
@@ -307,15 +308,33 @@ export const FREE_ROUTER: ModelInfo = {
   reasoning: true,
 };
 
-/** What the pickers show when the player hasn't chosen: the recommended free models and the one in use. */
-export function shownModels(
-  all: ModelInfo[],
-  ai: Pick<AiState, "shown" | "model">,
-  recommendedPaid: (m: ModelInfo) => boolean = () => false,
-) {
-  const ids = new Set(ai.shown ?? [...RECOMMENDED_FREE.map((r) => r.id), ...all.filter(recommendedPaid).map((m) => m.id)]);
+/**
+ * Recommended low-cost paid picks, checked against OpenRouter's list on 6 December 2026. All answer
+ * in the exact format. Prices are per million tokens in / out; a question sends about 8,000 tokens.
+ * The "~…-latest" ids are OpenRouter's aliases, which move to the newest version by themselves.
+ */
+export const RECOMMENDED_PAID: { id: string; why: string }[] = [
+  {
+    id: "~deepseek/deepseek-flash-latest",
+    why: "DeepSeek Flash: the cheapest strong model ($0.02 / $0.20), well under a tenth of a cent a question. The recommended paid pick.",
+  },
+  {
+    id: "meta/muse-spark-1.3-contributor",
+    why: "Muse Spark 1.3 Contributor: a little dearer to read builds ($0.10 / $0.20), still under a cent.",
+  },
+  { id: "~anthropic/claude-haiku-latest", why: "Claude Haiku: careful and quick ($0.10 / $0.50), about a cent a question." },
+];
+
+/** What the pickers show when the player hasn't chosen: the recommended free and low-cost models, and the one in use. */
+export function shownModels(all: ModelInfo[], ai: Pick<AiState, "shown" | "model">) {
+  const ids = new Set(ai.shown ?? [...RECOMMENDED_FREE, ...RECOMMENDED_PAID].map((r) => r.id));
   ids.add(ai.model);
   return [FREE_ROUTER, ...all].filter((m) => ids.has(m.id));
+}
+
+/** Why a recommended model is recommended, if it is. */
+export function recommendation(id: string): string | undefined {
+  return [...RECOMMENDED_FREE, ...RECOMMENDED_PAID].find((r) => r.id === id)?.why;
 }
 
 // What happened the last time each model was asked, on this device (no build data). -----------
@@ -402,7 +421,7 @@ export function rateLimitMessage(body: ErrorBody | null, model: string, free: bo
 }
 
 function statusMessage(status: number, fallback: string, free = false): string {
-  if (status === 401) return "OpenRouter didn't accept the key. Check it on the AI advice page, or connect again.";
+  if (status === 401) return "OpenRouter didn't accept the key. Check it in AI settings, or connect again.";
   if (status === 402)
     return free
       ? "OpenRouter refused the free request; this happens when an account's balance is below zero. Check your account on openrouter.ai."
@@ -411,9 +430,8 @@ function statusMessage(status: number, fallback: string, free = false): string {
   if (status === 404)
     return free
       ? "No free model could take this question. Some free models need permission in your OpenRouter privacy settings (openrouter.ai/settings/privacy); allow them there, or pick another free model."
-      : "No provider for that model could take this question. Pick another model on the AI advice page.";
-  if (status === 502 || status === 503)
-    return "That model isn't answering right now. Ask again, or pick another model on the AI advice page.";
+      : "No provider for that model could take this question. Pick another model in AI settings.";
+  if (status === 502 || status === 503) return "That model isn't answering right now. Ask again, or pick another model in AI settings.";
   return fallback;
 }
 

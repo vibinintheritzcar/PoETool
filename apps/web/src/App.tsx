@@ -1,6 +1,8 @@
 // POETool app shell: the side rail, the journey header and the current page.
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { useChat } from "./ai/chat.ts";
 import { href, useRoute, navigate, type RoutePath } from "./app/router.ts";
+import { ChatDock } from "./components/ChatDock.tsx";
 import { JourneyHeader } from "./components/JourneyHeader.tsx";
 import { PasteCharacter } from "./components/PasteCharacter.tsx";
 import { Rail } from "./components/Rail.tsx";
@@ -61,7 +63,7 @@ const TITLES: Record<RoutePath, string> = {
   tree: "Passive tree",
   gear: "Gear",
   skills: "Skills",
-  ai: "AI advice",
+  ai: "AI settings",
   feedback: "Send feedback",
   settings: "Settings",
   lab: "Engine lab",
@@ -70,6 +72,7 @@ const TITLES: Record<RoutePath, string> = {
 const WALKTHROUGH_KEY = "poetool.walkthrough.v1";
 
 function Shell({ practice }: { practice: boolean }) {
+  const chat = useChat();
   const { path, query } = useRoute();
   const j = useJourney();
   const hasBuild = !!j.character || !!j.loading.character;
@@ -110,7 +113,7 @@ function Shell({ practice }: { practice: boolean }) {
   const focus = Number(query.get("focus")) || null;
 
   return (
-    <div className="shell">
+    <div className={chat.open ? "shell chat-open" : "shell"}>
       <Rail current={current} />
       <div className="main">
         <div>
@@ -211,6 +214,7 @@ function Shell({ practice }: { practice: boolean }) {
           )}
         </main>
       </div>
+      <ChatDock />
     </div>
   );
 }

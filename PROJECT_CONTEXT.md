@@ -1,16 +1,23 @@
 # POETool project brief
 
-POETool helps a newer Path of Exile 2 player answer “what should I change next?”
-Paste a character, read the most important issue and a measured recommendation,
-make a change in the game or Path of Building, then refresh the character to see
-what improved. A guide target and AI advice are optional.
+POETool is a PoE2 helper built around the player's own character (D40). Its first
+job is to answer “what should I change next?”: paste a character, read the most
+important issue and a measured recommendation, make a change in the game or Path
+of Building, then refresh the character to see what improved. A guide target and
+the AI chat are optional. Next come tools that use the character or PoB2's game
+data: an item checker, a map mod check, a crafting helper and a levelling guide.
+The freeze is lifted (D42); fixes from the guild test come first.
 
 ## Product boundaries
 
 - **poe.ninja** helps players discover builds and copy character snapshots.
 - **POETool** diagnoses the player's build and ranks a bounded list of upgrades
   using Path of Building's calculations. The app should explain the trade-offs
-  and help players complete the first action.
+  and help players complete the first action. Its other tools also measure with
+  PoB or use PoB2's game data; questions that need neither go to the AI chat.
+- **Data:** pasted PoB codes, PoB2's game data, game data and art exported from the
+  game files (D41), GGG's documented APIs, links to the trade site, and OpenRouter
+  with the player's key. No scraping, trade automation or reading the running game.
 - **Path of Building and the game** are where players edit or apply changes.
   POETool hands back PoB codes, official trade links and supported in-game exports.
 - The site is free and local-first, with no account requirement or telemetry.

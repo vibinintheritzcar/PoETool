@@ -6,7 +6,88 @@ and when to revisit it. To change one, add a new entry that supersedes it; don't
 The 25 decisions from the original planning session are in [MILESTONES.md §2](https://github.com/vibinintheritzcar/PoETool/blob/4b4c87fa05a8c2194a790a82cb9d68ba40af0dab/MILESTONES.md#2-decisions).
 Where an entry below conflicts with one of them, the entry below wins, and the conflict is noted.
 
+## 2026-12-06: the guild test
+
+### D42 · Guild test from 9 December; the feature freeze is lifted
+
+- **Decision:** 3–5 guildmates get https://poe2.ritzcar.dev on 9 December 2026, with #43, #44
+  and #45 merged. They play freely with their own characters, desktop first; AI is optional.
+  Feedback goes through the site: GitHub issue links plus a built-in form that needs no account.
+  Discord links are removed. The owner decided this on 6 December 2026.
+- **Supersedes D33:** the feature freeze is lifted now, not after five guildmates. Fixes from the
+  test still come before new tools, and D40's order (item checker first) stands.
+- **Why:** the owner wants feature work to continue alongside the test, and players shouldn't
+  need a GitHub or Discord account to say something is wrong.
+- **Revisit** after the 1.0 launch week.
+
+## 2026-12-06: a full PoE2 helper
+
+### D41 · Datamined game data is allowed; scraping other sites still isn't
+
+- **Decision:** POETool may use game data exported from the game's files by open tools, such as
+  PoB2's own exporter (`vendor/pob2/src/Export`) or RePoE's PoE2 export, and art extracted from a
+  local game install at build time. It still may not scrape other sites (poe2db pages or their
+  image servers), automate trade, or touch the running game. The owner decided this on
+  6 December 2026.
+- **Why:** PoB2's data, which every number here already comes from, is itself exported from the
+  game files, and datamining sites like poe2db operate openly. GGG's objections are to client
+  tampering, automation and trade abuse, not to showing game data.
+- **Supersedes** D8's rejection of reverse-engineering, for exported game data and art only.
+  D8's other rules stand (no undocumented web endpoints, no scraping, no trade automation).
+- **First use:** item pictures (D39). GGG's image server only serves links its API signs, but
+  RePoE also hosts the pictures it exported, as WebP. `tools/pipeline/item-art.mjs` copies the
+  ones PoB2 knows (every unique, all but five PoB-only base variants; about 1,000 files, 12.5 MB)
+  into `apps/web/public/item-art/`, committed and served by POETool, so players' browsers never
+  contact RePoE or GGG and the CSP is unchanged. Rerun it on patch day (`pnpm catalog:items`).
+  The owner chose RePoE on 6 December 2026, as an exception to the D33 freeze.
+
+### D40 · POETool becomes a full PoE2 helper, centred on your character
+
+- **Decision:** POETool grows from a build planner into a PoE2 helper. Every tool uses the
+  player's character or PoB2's game data; a question that needs neither goes to the AI chat
+  (D37, D38). The owner chose this on 6 December 2026.
+- **First tools, in order:**
+  1. **Is this item an upgrade?** Paste an item copied in game; PoB measures it against what
+     you wear, including resistances you'd lose.
+  2. **Map mod check:** paste a map's mods and see which are dangerous for your build.
+  3. **Crafting helper:** what can roll on a base, possible tiers, and what an essence or rune adds.
+  4. **Campaign and levelling guide:** quest rewards and where to get them, with a checklist.
+  5. Later, with permission or extraction: poe.ninja prices, item pictures, build discovery.
+- **Out of scope:** anything D8 still rules out (scraping, trade automation, overlays that read
+  the game), and reference pages copied from other sites.
+- **Timing:** the D33 freeze holds until the guild has used the site after the 1.0 launch; the
+  item checker comes first after that. Each tool leads with its answer (principle 3).
+- **Supersedes** D33's "one job" scope, but not its freeze. The name stays POETool.
+
 ## 2026-12-06: ranked next steps
+
+### D39 · Items are drawn as Path of Building's tooltip, with the game's pictures
+
+- **Decision:** the gear page and gear steps show each item as the game does: a header in the
+  rarity's colour, then PoB's own tooltip text (properties, requirements, modifiers, corruption,
+  flavour text). A gear step shows the item it would leave in the slot, with the new modifier
+  highlighted, from `host.lua`'s `tooltip` kind `change` (which never adds the item to the build).
+  The owner asked for this on 6 December 2026, during the D33 freeze.
+- **Why:** players recognise items by their tooltip; a grey box with one line didn't say what to
+  get. Everything shown comes from PoB, so it matches desktop PoB (principle 1).
+- **Item level and "Requires:"** are shown as the game shows them: `host.lua` adds PoB's item
+  level under the properties (PoB's tooltip leaves it out), and the card adds the colon.
+- **Pictures** sit under the text, as poe.ninja shows them: a unique's own picture, otherwise its
+  base type's. They first looked blocked (no documented poe.ninja API; GGG's image server only
+  serves signed links); D41 allowed exported game data, and RePoE hosts the pictures.
+
+### D38 · One AI chat beside every page, with follow-ups
+
+- **Decision:** the AI is a chat panel that opens from an **Ask AI** button on any page: a third
+  column on wide screens, a sheet from the right otherwise. Its header has the model picker. The
+  AI advice page becomes **AI settings** (key, model list, what gets sent) and leaves the rail.
+  Each question is still one request (D3); the last three questions and answers about the same
+  character go with it, so follow-ups work. Questions work with no character open (general only).
+  The conversation stays in the tab (sessionStorage). The owner asked for this on 6 December 2026,
+  during the D33 freeze.
+- **Why:** the owner found the AI hidden on one tab and duplicated by the settings page.
+- **Supersedes** the AI panel on the plan from D30's UI; D30's rules (explain ranked steps,
+  measure new suggestions) are unchanged. The default paid model is now DeepSeek Flash (D36).
 
 ### D37 · The AI answers general game questions, labelled as unchecked
 

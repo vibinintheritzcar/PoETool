@@ -1,7 +1,7 @@
 import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { href } from "../app/router.ts";
-import { AskPanel } from "../components/AskPanel.tsx";
+import { setChatOpen, useChat } from "../ai/chat.ts";
 import { CalculationContext } from "../components/CalculationContext.tsx";
 import { CompareBars, CompareLegend, ResistanceBudget } from "../components/Compare.tsx";
 import { DiffPlan } from "../components/DiffPlan.tsx";
@@ -14,14 +14,23 @@ import type { UpgradeStep } from "../data/types.ts";
 import { useJourney } from "../state/journey.tsx";
 import { EmptyCharacter } from "./EmptyCharacter.tsx";
 
-// Wide enough for the steps and a side column (the rail takes 228px).
-const WIDE = "(min-width: 1180px)";
-const subscribeWide = (onChange: () => void) => {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
+// Wide enough for the steps and a side column (the rail takes 228px, an open chat 400px more).
+const media = (query: string) => ({
+  subscribe: (onChange: () => void) => {
+    const list = window.matchMedia(query);
+    list.addEventListener("change", onChange);
+    return () => list.removeEventListener("change", onChange);
+  },
+  matches: () => window.matchMedia(query).matches,
+});
+const WIDE = media("(min-width: 1180px)");
+const WIDE_WITH_CHAT = media("(min-width: 1600px)");
+const useWide = () => {
+  const chat = useChat();
+  const wide = useSyncExternalStore(WIDE.subscribe, WIDE.matches);
+  const wideWithChat = useSyncExternalStore(WIDE_WITH_CHAT.subscribe, WIDE_WITH_CHAT.matches);
+  return chat.open ? wideWithChat : wide;
 };
-const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches);
 
 export function PlanPage({ focusStep }: { focusStep: string | null }) {
   const j = useJourney();
@@ -175,9 +184,17 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
 
       {/* On desktop this is a second column, open; on a phone it follows the steps, folded. */}
       <aside className="plan-side" aria-label="Ask and compare">
-        <details className="plan-disclosure" open={wide || !!j.advice}>
-          <summary>AI advice</summary>
-          <AskPanel />
+        <details className="plan-disclosure" open={wide || aiSteps.length > 0}>
+          <summary>AI advice{aiSteps.length > 0 ? ` · ${aiSteps.length} suggested` : ""}</summary>
+          <div className="plan-ask">
+            <p>
+              Ask the AI which of these steps to do first, or anything about the game. The chat stays open beside every page; anything it
+              suggests is measured by Path of Building and appears here.
+            </p>
+            <button type="button" className="btn" onClick={() => setChatOpen(true)}>
+              Open the AI chat
+            </button>
+          </div>
           {aiSteps.map((step) => renderStep(step, j.steps.indexOf(step)))}
         </details>
 

@@ -774,6 +774,28 @@ a.example-tag:hover { border-color: var(--ink-2); }
 .item-name { font-weight: 700; }
 .item-base { color: var(--ink-2); font-size: var(--fs-s); }
 .item-mods { margin-top: 6px; font-size: var(--fs-s); line-height: 1.45; color: var(--rarity-magic); }
+/* An item as the game draws it (components/ItemCard.tsx): rarity-coloured frame and header, centred text. */
+.item-card { --tone: var(--rarity-normal); display: flex; flex-direction: column; min-width: 0; background: var(--ground); border: var(--stroke) solid color-mix(in srgb, var(--tone) 55%, var(--line)); border-radius: var(--r-box); overflow: hidden; text-align: center; }
+.item-card.tone-magic { --tone: var(--rarity-magic); }
+.item-card.tone-rare { --tone: var(--rarity-rare); }
+.item-card.tone-unique, .item-card.tone-relic { --tone: var(--rarity-unique); }
+.item-card-label { display: flex; justify-content: space-between; gap: var(--s2); padding: var(--s2) var(--s3); color: var(--dim); font-size: var(--fs-xs); text-align: left; background: var(--plate); }
+.item-card-label b { color: var(--mark-ink); font-weight: 650; }
+.item-card-head { padding: var(--s3) var(--s4); background: linear-gradient(color-mix(in srgb, var(--tone) 22%, var(--plate-2)), color-mix(in srgb, var(--tone) 10%, var(--plate))); border-bottom: 1px solid color-mix(in srgb, var(--tone) 45%, transparent); }
+.item-card-head .pob-title { font-size: var(--fs-l); line-height: 1.25; }
+.item-card-body { padding: var(--s3) var(--s4) var(--s4); }
+.item-card-body .pob-line { line-height: 1.5; }
+.item-card-body .pob-sep { width: 70%; margin: var(--s2) auto; border: 0; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tone) 60%, transparent), transparent); }
+.item-card-body .pob-flavour { color: var(--rarity-unique); }
+/* The game's picture under the text, as poe.ninja shows it; inventory art is 78px a cell. */
+.item-card-art { display: block; max-width: min(100%, 156px); max-height: 180px; width: auto; height: auto; margin: var(--s4) auto 0; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.55)); }
+.pob-mark { margin-inline: calc(-1 * var(--s2)); padding-inline: var(--s2); border-radius: var(--r-control); background: color-mix(in srgb, var(--gain) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gain) 45%, transparent); }
+.item-card-compare { margin-top: auto; padding: var(--s2) var(--s4) var(--s3); border-top: 1px solid var(--line); text-align: left; }
+.item-card-compare summary { color: var(--dim); font-size: var(--fs-xs); cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.item-card-compare .pob-tooltip { margin-top: var(--s2); }
+.gearlist > li > .item-card { flex: 1; }
+.item-card.is-flagged { border: 2px solid var(--mark); }
+.parts-card { display: flex; flex-direction: column; gap: var(--s2); max-width: 420px; }
 .r-normal { color: var(--rarity-normal); }
 .r-magic { color: var(--rarity-magic); }
 .r-rare { color: var(--rarity-rare); }
@@ -1229,6 +1251,45 @@ a.example-tag:hover { border-color: var(--ink-2); }
 .ask-leftout ul { list-style: disc; padding-left: 18px; margin-top: var(--s2); display: flex; flex-direction: column; gap: 4px; color: var(--dim); font-size: var(--fs-s); max-width: 68ch; }
 .ask-after { display: flex; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s1); }
 @media (max-width: 640px) { .ask-cost { margin-left: 0; flex-basis: 100%; } }
+
+/* ---------- AI chat (components/ChatDock.tsx): a third column on wide screens, a sheet otherwise ---------- */
+.chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100vh; height: 100dvh; background: var(--rail); border-left: 1px solid var(--line); }
+.chat[hidden] { display: none; }
+.shell.chat-open { grid-template-columns: var(--rail-width) minmax(0, 1fr) 400px; }
+.chat-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: var(--s3) var(--s3) var(--s2) var(--s4); }
+.chat-title { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-m); font-weight: 750; }
+.chat-title svg { width: 18px; height: 18px; color: var(--mark); }
+.chat-head-actions { display: flex; gap: 2px; }
+.btn-icon { min-height: 36px; min-width: 36px; padding: 0; justify-content: center; }
+.btn-icon svg { width: 18px; height: 18px; }
+.chat-model { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s4) var(--s3); border-bottom: 1px solid var(--line); color: var(--dim); font-size: var(--fs-xs); }
+.chat-model .field-select { flex: 1; min-width: 0; width: auto; font-size: var(--fs-xs); padding-block: 6px; }
+.chat-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--s5); padding: var(--s4); }
+.chat-intro { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); color: var(--ink-2); line-height: 1.55; }
+.chat-quick { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.chat-quick .btn { text-align: left; }
+.chat-turn { display: flex; flex-direction: column; gap: var(--s3); }
+.chat-q { align-self: flex-end; max-width: 88%; padding: var(--s2) var(--s3); background: var(--plate-2); border: 1px solid var(--line); border-radius: var(--r-box) var(--r-box) 4px var(--r-box); line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.chat-a { display: flex; flex-direction: column; gap: var(--s3); }
+.chat-a .ask-answer { max-width: none; }
+.chat-by { color: var(--dim); font-size: var(--fs-xs); }
+.chat-compose { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3) var(--s4) var(--s4); border-top: 1px solid var(--line); }
+.chat-compose textarea { resize: none; }
+.chat-compose-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.chat-compose-row .ask-suggest { font-size: var(--fs-xs); }
+.chat-compose-row .btn:last-child { margin-left: auto; }
+.chat-launch { position: fixed; right: var(--s5); bottom: var(--s5); z-index: 45; border-radius: 999px; padding-inline: var(--s4); box-shadow: 0 6px 24px rgb(0 0 0 / 0.45); }
+.chat-launch svg { width: 18px; height: 18px; }
+.plan-ask { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); margin-bottom: var(--s4); color: var(--ink-2); line-height: 1.55; }
+/* Narrower than the three columns: the chat slides over the page from the right. */
+@media (max-width: 1179px) {
+  .shell.chat-open { grid-template-columns: var(--rail-width) minmax(0, 1fr); }
+  .chat { position: fixed; top: 0; right: 0; bottom: 0; z-index: 50; width: min(420px, 100vw); box-shadow: -12px 0 40px rgb(0 0 0 / 0.5); }
+}
+@media (max-width: 960px) {
+  .shell.chat-open { grid-template-columns: minmax(0, 1fr); }
+  .chat-launch { right: var(--s4); bottom: var(--s4); }
+}
 
 .ai-tag { margin-left: var(--s2); vertical-align: 2px; color: var(--ink-2); border-color: var(--line-strong); font-weight: 650; }
 .step-check { display: flex; gap: 6px; margin-top: var(--s2); color: var(--dim); font-size: var(--fs-xs); max-width: 64ch; }

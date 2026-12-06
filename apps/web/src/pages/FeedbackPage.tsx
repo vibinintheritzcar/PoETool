@@ -32,7 +32,7 @@ const PAGE_NAMES: Record<string, string> = {
   tree: "Passive tree",
   gear: "Gear",
   skills: "Skills",
-  ai: "AI advice",
+  ai: "AI settings",
 };
 
 export function FeedbackPage({ from }: { from: string | null }) {
