@@ -1175,6 +1175,15 @@ a.example-tag:hover { border-color: var(--ink-2); }
 .itemcheck-num { color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .itemcheck-delta { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
 @media (max-width: 960px) { .itemcheck-result { grid-template-columns: minmax(0, 1fr); } }
+
+/* Map check (pages/MapCheckPage.tsx): one column of the item checker's parts */
+.mapcheck-result { display: flex; flex-direction: column; gap: var(--s3); max-width: 760px; margin-top: var(--s6); }
+.mapcheck-name { color: var(--ink-2); font-size: var(--fs-s); font-weight: 600; }
+.mapcheck-h { margin-top: var(--s4); color: var(--ink-2); font-size: var(--fs-s); font-weight: 650; }
+.mapcheck-notes { display: flex; flex-direction: column; gap: var(--s2); }
+.mapcheck-notes li { display: flex; flex-direction: column; gap: 2px; padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-box); font-size: var(--fs-s); }
+.mapcheck-notes li span { color: var(--ink-2); }
+.mapcheck-fine { margin-top: var(--s4); color: var(--dim); font-size: var(--fs-xs); max-width: 66ch; }
 @media (prefers-reduced-motion: reduce) { .itemcheck-actions .spin { animation: none; } }
 .feedback-facts ul { list-style: disc; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; margin: var(--s3) 0 var(--s4); color: var(--ink-2); }
 .feedback-facts li::marker { color: var(--line-strong); }

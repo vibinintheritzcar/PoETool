@@ -1,6 +1,6 @@
 // Every tool, grouped by activity (D44). The header, the phone menu and the home page all read this
 // list, so a new tool is added here once. Only working tools are listed; a group with none is hidden.
-import { ClipboardList, ScanSearch, UserRound, type LucideIcon } from "lucide-react";
+import { ClipboardList, Map as MapIcon, ScanSearch, UserRound, type LucideIcon } from "lucide-react";
 import type { RoutePath } from "./router.ts";
 
 export interface Tool {
@@ -57,7 +57,19 @@ export const TOOL_GROUPS: ToolGroup[] = [
       },
     ],
   },
-  { id: "maps", label: "Maps & farming", tools: [] },
+  {
+    id: "maps",
+    label: "Maps & farming",
+    tools: [
+      {
+        path: "maps",
+        label: "Map check",
+        description: "Paste a waystone and see what each of its mods does to your character before you run it.",
+        icon: MapIcon,
+        needsBuild: true,
+      },
+    ],
+  },
   { id: "levelling", label: "Levelling", tools: [] },
 ];
 

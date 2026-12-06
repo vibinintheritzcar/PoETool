@@ -169,6 +169,46 @@ await step("item checker", async () => {
   await page.screenshot({ path: `${shots}/item-checker.png`, fullPage: true });
 });
 
+// Runs after the item checker, with the same character open.
+await step("map check", async () => {
+  await page.getByRole("link", { name: "Map check" }).first().click();
+  const box = page.getByRole("textbox", { name: "The waystone, copied from the game" });
+  await box.fill("Item Class: Rings\nRarity: Rare\nDoom Loop\nLazuli Ring");
+  await page.getByRole("button", { name: "Check waystone" }).click();
+  await page.getByText(/not a waystone/).waitFor({ timeout: 60000 });
+  await box.fill(
+    [
+      "Item Class: Waystones",
+      "Rarity: Rare",
+      "Grim Haven",
+      "Waystone (Tier 15)",
+      "--------",
+      "Waystone Tier: 15",
+      "--------",
+      "Item Level: 79",
+      "--------",
+      "Monsters deal 30% of Damage as Extra Cold",
+      "-10% maximum Player Resistances",
+      "Players are periodically Cursed with Elemental Weakness",
+      "+30% Monster Elemental Resistances",
+      "40% more Monster Life",
+      "Area has patches of Ignited Ground",
+      "25% increased Quantity of Waystones found in Map",
+      "Some line nobody knows",
+    ].join("\n"),
+  );
+  await page.getByRole("button", { name: "Check waystone" }).click();
+  await page.locator("#verdict").waitFor({ timeout: 60000 });
+  await page.getByText("Grim Haven, tier 15").waitFor();
+  await page.getByText("All the measured mods together").waitFor();
+  // Each measured mod gets its own plate; the curse comes with its caveat.
+  assert.equal(await page.locator(".itemcheck-slot").count(), 5, "expected the total plus four measured mods");
+  await page.getByText(/counts a map's curse at its lowest level/).waitFor();
+  await page.getByText(/about 40% longer to kill/).waitFor();
+  await page.getByText(/doesn't know this line yet/).waitFor();
+  await page.screenshot({ path: `${shots}/map-check.png`, fullPage: true });
+});
+
 await step("ai optional", async () => {
   await page.goto(base + "/#/ai");
   await page

@@ -56,11 +56,16 @@ alerts and private reporting.
   (switch, copy code, open another), Ask AI and Settings. On phones the groups move into a menu.
 - **Tools by activity:** `apps/web/src/app/tools.ts`. Build has Character (tabs: Overview, Passive
   tree, Gear, Skills) and Planner (tabs: Upgrades, Compare with a target). Items, Maps & farming
-  and Levelling appear once a tool lands in them. Items has the item checker (`#/items`).
+  and Levelling appear once a tool lands in them. Items has the item checker (`#/items`). Maps & farming has the map check (`#/maps`).
 - **Home** leads with the current character (top issue, next upgrade, Resume the planner), then
   the tools. With no character it is the paste box and the example. `#/start?new=1` opens another build.
 - **Ask AI** lives in the header; the floating chat button is gone.
-- **Next:** the backlog tools before 1.0 on 11 December: crafting helper, map mod check, levelling guide.
+- **Map check:** paste a waystone; PoB measures each mod alone and together (toughness, damage,
+  resistances, the biggest hit of each type, life regeneration). The verdict is dangerous at a 40% fall in
+  toughness or the biggest hit, harder from 15%. Speed, ground effects, poison and the like are notes.
+  Curses are measured at the curse's lowest level, and the page says so.
+- **Next:** crafting helper before 1.0 on 11 December; the levelling guide after launch, once the 1.0
+  campaign is known.
 
 ## AI chat and item cards (branch `ai-chat-items`, on top of `gemini-followup`)
 
