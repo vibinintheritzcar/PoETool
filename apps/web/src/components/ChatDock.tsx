@@ -237,7 +237,10 @@ export function ChatDock() {
                 Ask about your build, like “{DEFAULT_QUESTION}”, or about the game, like where to farm or what to craft. For your build, the
                 AI explains which of Path of Building's measured steps to do first.
               </p>
-              <p className="ai-credit">It uses your own OpenRouter key. Free models work; cheap ones cost under a cent a question.</p>
+              <p className="ai-credit">
+                AI is optional: everything else in POETool works without it. It needs your own OpenRouter account and key; free models work,
+                and cheap ones cost under a cent a question.
+              </p>
               <a className="btn btn-primary" href={href("ai")}>
                 Set up AI
               </a>

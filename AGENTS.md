@@ -49,7 +49,10 @@ editing `packages/engine/lua/host.lua`, run `pnpm engine:bundle` or copy it to
 Before a PR, run `pnpm test`, `pnpm typecheck` and `pnpm --filter @poetool/web build`.
 When engine code changes, also run `pnpm ref:imports` and `pnpm parity`. For browser
 journeys, run the production preview on port 4173, then `node tools/browser/journey.mjs`
-and `pnpm sweep`. Use `SWEEP_ONLY=3` for a quick corpus pass. Format touched code with
+and `pnpm sweep`, then `node tools/browser/features.mjs` (badge, feedback form, item
+cards, AI chat; OpenRouter and the feedback endpoint are stubbed). Use `SWEEP_ONLY=3` for a quick
+corpus pass. `tools/browser/smoke.mjs` checks the live site after each deploy. The feedback
+Worker (`worker/index.js`) can be run with `tools/deploy/node_modules/.bin/wrangler dev`. Format touched code with
 Prettier at width 140. Use a file-edit tool for CSS and regex changes.
 
 To see which OpenRouter free models exist and answer right now, run `node tools/ai/models.mjs`

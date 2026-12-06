@@ -141,6 +141,7 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
           every page: about your build, or anything about the game. Build suggestions are measured by Path of Building first; general
           answers are marked as unchecked.
         </p>
+        <p className="lede">AI is optional. Your character, plan, tree, gear and skills all work without an OpenRouter account.</p>
       </div>
 
       {busy && code && (

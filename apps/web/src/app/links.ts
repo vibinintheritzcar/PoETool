@@ -1,9 +1,9 @@
-// Where feedback goes. Edit these two lines; nothing else needs to change.
+// Where feedback goes.
 export const REPO_URL = "https://github.com/vibinintheritzcar/PoETool";
 export const POE_NINJA_URL = "https://poe.ninja/poe2";
 
-/** The guild's Discord invite or feedback channel link. Null hides the Discord option. */
-export const DISCORD_URL: string | null = null;
+/** The no-account feedback form's endpoint (worker/index.js, D42). It files a GitHub issue. */
+export const FEEDBACK_ENDPOINT = "/api/feedback";
 
 export type FeedbackKind = "wrong-number" | "missing" | "adjust";
 

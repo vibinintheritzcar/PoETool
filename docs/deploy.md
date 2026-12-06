@@ -1,12 +1,14 @@
 # Deploying POETool
 
 The site is **https://poe2.ritzcar.dev**, served as static files by Cloudflare Workers
-(free plan, no Worker code). [wrangler.jsonc](../wrangler.jsonc) holds the configuration.
+(free plan). The only Worker code is the no-account feedback form,
+[worker/index.js](../worker/index.js), which runs for `/api/*` alone (D42).
+[wrangler.jsonc](../wrangler.jsonc) holds the configuration.
 
 | Event | What happens | Workflow |
 |---|---|---|
 | Pull request opened or updated | Parity, typecheck and build run. After the browser sweep, a separate job uploads static assets and posts the preview link: `https://pr-<number>-poetool.<account>.workers.dev`. A preview is an unpublished version of the `poetool` Worker; only a merge to `main` puts a version live | [ci.yml](../.github/workflows/ci.yml) |
-| Merge (push) to `main` | Engine parity and build checks run, then the site is deployed to poe2.ritzcar.dev | [deploy.yml](../.github/workflows/deploy.yml) |
+| Merge (push) to `main` | Engine parity and build checks run, then the site is deployed to poe2.ritzcar.dev. A smoke test then checks the live site (`tools/browser/smoke.mjs`); if it fails, roll back | [deploy.yml](../.github/workflows/deploy.yml) |
 | Run by hand from the Actions tab | One preset AI question about a committed fixture, with the `OPENROUTER_API_KEY` secret; the answer is on the run's summary page, which is public | [ask-ai.yml](../.github/workflows/ask-ai.yml) |
 | Something broke | Roll back (below) | — |
 
@@ -37,6 +39,29 @@ repository secret `CLOUDFLARE_API_TOKEN`.*
   HTTP 403 when asked to enable those settings.
 - Install the locked CLI with `npm ci --prefix tools/deploy` and run it from `tools/deploy/node_modules/.bin/wrangler`. Automated dependency updates
   propose new CLI versions and action pins for review.
+
+### The feedback form's GitHub token
+
+The form on the feedback page files each report as a public issue, using a GitHub token that
+only the Worker holds. Until the token is set, the form says it isn't working and points players
+at the GitHub links. To set it up (about five minutes, after the guild-test PR is deployed):
+
+1. On GitHub: *Settings → Developer settings → Personal access tokens → Fine-grained tokens →
+   Generate new token*. Name it "POETool feedback form", give it an expiry (90 days is fine),
+   choose *Only select repositories → PoETool*, and under *Repository permissions* set
+   **Issues: Read and write**. Leave everything else at *No access*. Generate and copy it.
+2. In Cloudflare: *Workers & Pages → poetool → Settings → Variables and Secrets → Add*, type
+   **Secret**, name `GITHUB_TOKEN`, paste the token, and deploy. (Or, signed in with wrangler:
+   `tools/deploy/node_modules/.bin/wrangler secret put GITHUB_TOKEN` and paste it there.)
+3. Send a test report from https://poe2.ritzcar.dev/#/feedback, check it appears in Issues, and
+   close it.
+
+The token can only create and edit issues on this one repository. If it leaks, delete it on
+GitHub and make another. When it expires, the form falls back to the GitHub links until it's
+replaced. The Worker stores nothing: no IP addresses, no cookies. It limits each address to five
+reports a minute, ignores bots that fill a hidden field, accepts posts only from the site's own
+pages, and breaks `@mentions` so a report can't notify anyone. For local testing, put
+`GITHUB_TOKEN=...` in a `.dev.vars` file (gitignored) and run `wrangler dev`.
 
 The first deploy creates the `poetool` Worker and attaches `poe2.ritzcar.dev`. Cloudflare adds
 the DNS record and certificate itself, and no other DNS record is touched. Previews start

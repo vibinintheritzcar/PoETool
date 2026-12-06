@@ -70,10 +70,12 @@ summary of your character and target; the model's provider terms apply.
 - No accounts, analytics or ads. The site sets no tracking cookies.
 - Builds, profiles and settings are stored in your browser.
 - The only outside service the app talks to is OpenRouter, and only when you ask the AI.
+- If you send a report with the feedback form, it's posted as a public GitHub issue with the page and
+  version (and your build code only if you tick the box). The site keeps no copy.
 
 ## Feedback
 
-Something wrong, missing or confusing? Use **Send feedback** in the app, or
+Something wrong, missing or confusing? Use **Send feedback** in the app (no account needed), or
 [open an issue](https://github.com/vibinintheritzcar/PoETool/issues/new/choose). The forms ask for
 the details that make a report quick to act on. Security issues: see [SECURITY.md](SECURITY.md).
 
