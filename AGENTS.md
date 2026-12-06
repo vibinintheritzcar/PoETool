@@ -34,6 +34,11 @@ Claude Code reads this file through [CLAUDE.md](CLAUDE.md).
   every page. To run it locally, build the web app, serve it with
   `pnpm --filter @poetool/web exec vite preview --port 4173`, then `pnpm sweep` (add
   `SWEEP_CHANNEL=msedge` or `chrome` to use an installed browser; `SWEEP_ONLY=3` for a quick run).
+- To test the AI advice without a browser: `node tools/ai/ask.mjs` (env `BUILD`, `QUESTION`, `GOAL`,
+  `MODEL`, `OPENROUTER_API_KEY`). It loads and ranks a build in PoB and asks OpenRouter the way the AI
+  panel does. Without a key it stops before the AI call. The owner runs it from GitHub with the
+  "Ask the AI about a build" workflow (`ask-ai.yml`), which reads the `OPENROUTER_API_KEY` repository
+  secret. Agents never see, set or ask for that key.
 - Format with Prettier, `--print-width 140`.
 - Edit CSS and regex escapes with a file-edit tool, not shell heredocs, which mangle backslashes.
 

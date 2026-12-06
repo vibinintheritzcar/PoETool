@@ -43,6 +43,8 @@ Not in this release: account import (GGG approval), build browsing and indexing 
 - [ ] Paste a real character (one of ours, not a test build) on the live site.
 - [ ] AI advice with a real key: connect a free OpenRouter account, ask on the plan, check the steps
       and that "Connect with OpenRouter" returns to the site. The owner does this with their own account.
+      Away from a computer, the owner can add a capped key as the `OPENROUTER_API_KEY` Actions secret and
+      run "Ask the AI about a build" from the Actions tab: it tests the model's answer, not the site's connect flow.
 - [x] "Get your PoB code" guide on the start page, replacing the account sign-in (#4).
 - [x] Passive tree node icons and frames from PoB2's tree art, with PoB's orbit arcs.
 - [x] PoB-style hover details for passives, items and gems: PoB's own tooltips, stat differences included.

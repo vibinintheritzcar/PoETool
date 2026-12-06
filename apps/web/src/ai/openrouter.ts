@@ -97,8 +97,11 @@ export function useAi(): AiState {
   return useSyncExternalStore(subscribe, () => state);
 }
 
+// Outside a browser (tools/ai/ask.mjs in a GitHub workflow) there is no page to secure.
+const inBrowser = typeof window !== "undefined";
+
 function requireSecureContext() {
-  if (!window.isSecureContext) throw new AiError("Open POETool over HTTPS to use an API key.");
+  if (inBrowser && !window.isSecureContext) throw new AiError("Open POETool over HTTPS to use an API key.");
 }
 
 export function saveKey(next: string) {
@@ -128,7 +131,7 @@ const base64url = (bytes: Uint8Array) =>
     .replace(/=+$/, "");
 
 /** Where OpenRouter sends the player back: the app's own address, without the hash route. */
-const callbackUrl = () => new URL(import.meta.env.BASE_URL, window.location.origin).href;
+const callbackUrl = () => (inBrowser ? new URL(import.meta.env.BASE_URL, window.location.origin).href : "https://poe2.ritzcar.dev/");
 
 export async function startConnect(limitUsd: number) {
   requireSecureContext();
