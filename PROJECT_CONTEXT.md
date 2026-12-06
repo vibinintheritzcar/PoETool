@@ -1,12 +1,12 @@
 # POETool project brief
 
-POETool is a PoE2 helper built around the player's own character (D40). Its first
-job is to answer “what should I change next?”: paste a character, read the most
-important issue and a measured recommendation, make a change in the game or Path
-of Building, then refresh the character to see what improved. A guide target and
-the AI chat are optional. Next come tools that use the character or PoB2's game
-data: an item checker, a map mod check, a crafting helper and a levelling guide.
-The freeze is lifted (D42); fixes from the guild test come first.
+POETool is a toolbox for every PoE2 player, new and experienced, with an AI
+assistant that helps with anything (builds, farming, trading, crafting, mapping)
+and can use the tools to answer (D43). Each tool is useful on its own. Today's
+tools centre on a character: paste it and the planner ranks measured upgrades,
+alongside the tree, gear and skills pages. More tools come from what the guild
+asks for (backlog: item checker, map mod check, crafting helper, levelling guide).
+No freeze; build freely.
 
 ## Product boundaries
 
@@ -24,8 +24,9 @@ The freeze is lifted (D42); fixes from the guild test come first.
   Builds and profiles stay in browser storage. Players opt into sending a summary
   to OpenRouter when they ask for AI advice.
 
-New players are the primary audience. Keep the first screen short, bring details
-forward when they support a decision and keep an action near each result. The
+All players are the audience (D43). Use plain language by default and put depth
+one click away, so new players aren't lost and experienced ones aren't slowed down.
+Keep an action near each result. The
 product milestone is an understood next upgrade within one minute of paste,
 followed by a successful return after the change.
 

@@ -2,15 +2,19 @@
 
 The goal is a player who can paste a character, understand a useful upgrade
 within one minute and return with a refreshed build. The guild test starts on
-9 December and the feature freeze is lifted (D42, superseding D33).
+9 December. There is no freeze; the direction is D43.
 
-## Direction: a full PoE2 helper (D40, D41)
+## Direction: a toolbox with an AI assistant (D43)
 
-POETool grows into a PoE2 helper centred on the player's character. The freeze is
-lifted (D42); after fixes from the guild test, build in this order: item checker (paste an item from
-the game), map mod check, crafting helper, levelling guide. Item pictures need an
-extraction tool that reads a local game install at build time (D41); GGG's image server
-only serves signed links, so they can't be linked by path.
+POETool is a toolbox of separate tools for every PoE2 player, plus an AI assistant that
+helps with anything and uses the tools for its numbers. No freeze: what to build next
+comes from the guild's requests after 1.0 week. Backlog, in no fixed order: item checker
+(paste an item from the game), map mod check, crafting helper, levelling guide, the
+toolkit home page, and letting the AI call tools. Item pictures come from RePoE (D41).
+
+**Open questions:** the home page and navigation (hub spec under review); where the
+character → target → plan journey lives (likely inside the planner); how the AI calls
+tools. Decide each in docs/decisions.md before building it.
 
 ## Current review
 

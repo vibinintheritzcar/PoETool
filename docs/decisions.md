@@ -6,6 +6,33 @@ and when to revisit it. To change one, add a new entry that supersedes it; don't
 The 25 decisions from the original planning session are in [MILESTONES.md §2](https://github.com/vibinintheritzcar/PoETool/blob/4b4c87fa05a8c2194a790a82cb9d68ba40af0dab/MILESTONES.md#2-decisions).
 Where an entry below conflicts with one of them, the entry below wins, and the conflict is noted.
 
+## 2026-12-06: the direction, settled
+
+### D43 · A toolbox for every PoE2 player, with an AI assistant that uses the tools
+
+- **Decision:** POETool is a **toolbox of separate tools**, each useful on its own, plus an **AI
+  assistant** that helps with anything a player needs (builds, farming, trading, crafting,
+  mapping, levelling) and can **use the tools** to answer. It is for **all PoE2 players, new and
+  experienced**. The owner decided this on 6 December 2026.
+- **What that means:**
+  - The character tools (planner, tree, gear, skills) are some of the tools, not the frame of the
+    whole site. New tools don't need a character unless their job does.
+  - The AI's numbers come from the tools and PoB, never its own estimates (principle 2). Answers
+    no tool can check stay labelled as unchecked (D37). Trading help means explaining and linking
+    to the official trade site, never automating it (D41).
+  - Plain language by default and depth on demand (principle 3), so a new player isn't lost and an
+    experienced one isn't slowed down.
+- **Pace:** build freely; no freeze. What comes next is decided from the guild's requests after
+  1.0 week, not from a fixed list.
+- **Supersedes:** D40's "centred on your character" and its ordered list of tools (the item
+  checker, map mod check, crafting helper and levelling guide become a backlog, not an order);
+  PRODUCT.md's newer-player audience; the remaining freeze wording in D33 and D42.
+- **Open, decided later:** the home page and navigation (the toolkit hub spec is under review,
+  not scheduled); what happens to the character → target → plan journey (likely moves inside the
+  planner); how the AI calls tools (OpenRouter tool calls that run PoB measurements).
+- **Keeping it tidy:** one topic per pull request, each based on `main` (no stacked PRs); every
+  direction change gets an entry here before work starts.
+
 ## 2026-12-06: the guild test
 
 ### D42 · Guild test from 9 December; the feature freeze is lifted
