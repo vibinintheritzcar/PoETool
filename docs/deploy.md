@@ -87,6 +87,13 @@ anywhere else. Adding a new outside service (prices, for example) means adding i
 `connect-src`, or the browser will block it. PixiJS loads `pixi.js/unsafe-eval` (its eval-free mode), because the policy doesn't
 allow eval.
 
+The page (`/` and `/index.html`) is sent with `Cache-Control: ... no-transform`, so Cloudflare's edge
+doesn't rewrite it. Without it, Cloudflare injected its Web Analytics beacon
+(`static.cloudflareinsights.com/beacon.min.js`) into the HTML. The dashboard has no Web Analytics
+site to turn off, and the zone's RUM setting is off. The CSP blocked the beacon, but the browser's
+CSP error failed the smoke test on every deploy from #47 to #51. If the smoke test reports
+`cloudflareinsights` again, check this header first.
+
 ## Local preview of the production build
 
 ```powershell
