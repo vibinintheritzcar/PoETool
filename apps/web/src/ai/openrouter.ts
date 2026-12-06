@@ -14,12 +14,15 @@ export const DEFAULT_FREE_MODEL = "openrouter/free";
 export const FREE_KEY_LIMIT = 1;
 /** Rough size of one question with a full build summary, for the cost estimate. */
 const TYPICAL_TOKENS = { prompt: 6000, completion: 1500 };
+const ANSWER_TIMEOUT_MS = 120_000;
 
 /** Model preferences, kept on the device. Never the key. */
 interface Stored {
   free?: boolean;
   freeModel?: string;
   paidModel?: string;
+  /** Model ids the player ticked to show in the model pickers; unset means the recommended set. */
+  shown?: string[];
 }
 
 export interface AiState {
@@ -27,12 +30,15 @@ export interface AiState {
   /** Free models only. */
   free: boolean;
   model: string;
+  /** Model ids ticked for the pickers, or null for the recommended set. */
+  shown: string[] | null;
 }
 
 function readStored(): Stored {
   try {
     const saved = (JSON.parse(localStorage.getItem(STORE_KEY) ?? "{}") as Stored | null) ?? {};
-    return { free: saved.free, freeModel: saved.freeModel, paidModel: saved.paidModel };
+    const shown = Array.isArray(saved.shown) ? saved.shown.filter((id): id is string => typeof id === "string").slice(0, 200) : undefined;
+    return { free: saved.free, freeModel: saved.freeModel, paidModel: saved.paidModel, shown };
   } catch {
     return {};
   }
@@ -48,14 +54,15 @@ function readKey(): string | null {
 
 const stored = readStored();
 let key = readKey();
-const router = {
+const router: { free: boolean; freeModel: string; paidModel: string; shown?: string[] } = {
   free: stored.free ?? true,
   freeModel: stored.freeModel || DEFAULT_FREE_MODEL,
   paidModel: stored.paidModel || DEFAULT_PAID_MODEL,
+  shown: stored.shown,
 };
 
 function snapshot(): AiState {
-  return { key, free: router.free, model: router.free ? router.freeModel : router.paidModel };
+  return { key, free: router.free, model: router.free ? router.freeModel : router.paidModel, shown: router.shown ?? null };
 }
 
 let state = snapshot();
@@ -114,6 +121,12 @@ export function setModel(model: Pick<ModelInfo, "id" | "free">) {
   router.free = model.free;
   if (model.free) router.freeModel = model.id;
   else router.paidModel = model.id;
+  publish();
+}
+
+/** Sets which models the pickers show. The model in use always stays available. */
+export function setShownModels(ids: string[] | null) {
+  router.shown = ids ? [...new Set(ids)] : undefined;
   publish();
 }
 
@@ -209,6 +222,8 @@ export interface ModelInfo {
   free: boolean;
   /** Follows a JSON schema exactly; otherwise it gets JSON mode and the shape in the prompt. */
   structured: boolean;
+  /** Thinks before answering. Its thinking counts against the reply's length, so it's asked to keep it short. */
+  reasoning?: boolean;
 }
 
 interface RawModel {
@@ -254,6 +269,7 @@ export function listModels(): Promise<ModelInfo[]> {
             completion,
             free: prompt === 0 && completion === 0,
             structured: (m.supported_parameters ?? []).includes("structured_outputs"),
+            reasoning: (m.supported_parameters ?? []).includes("reasoning"),
           };
         })
         .sort((a, b) => b.created - a.created),
@@ -265,12 +281,18 @@ export function listModels(): Promise<ModelInfo[]> {
   return modelsCache;
 }
 
-/** Recommended free picks. Free models change often; the router always finds one that's up. */
+/**
+ * Recommended free picks, checked against OpenRouter's list on 6 December 2026. Free models change
+ * often and are shared by everyone, so any of them can be busy; `tools/ai/models.mjs` re-checks them.
+ */
 export const RECOMMENDED_FREE: { id: string; why: string }[] = [
-  { id: "openrouter/free", why: "Recommended: OpenRouter picks a free model that's available right now." },
+  { id: "openrouter/free", why: "OpenRouter picks a free model that's available right now." },
+  {
+    id: "baidu/ernie-5.5-flash-preview:free",
+    why: "Fast, answers in the exact format, and thinks only briefly. The most reliable free pick.",
+  },
   { id: "nvidia/nemotron-3.5-super-vl:free", why: "A strong free model that answers in the exact format." },
-  { id: "google/gemma-4-31b-it:free", why: "Google's free Gemma model." },
-  { id: "baidu/ernie-5.5-flash-preview:free", why: "A fast free model that answers in the exact format." },
+  { id: "google/gemma-4-31b-it:free", why: "Google's free Gemma. Popular, so its free provider is often busy." },
 ];
 
 /** The free router isn't in the model list; it's always offered in free mode. */
@@ -282,7 +304,49 @@ export const FREE_ROUTER: ModelInfo = {
   completion: 0,
   free: true,
   structured: true,
+  reasoning: true,
 };
+
+/** What the pickers show when the player hasn't chosen: the recommended free models and the one in use. */
+export function shownModels(
+  all: ModelInfo[],
+  ai: Pick<AiState, "shown" | "model">,
+  recommendedPaid: (m: ModelInfo) => boolean = () => false,
+) {
+  const ids = new Set(ai.shown ?? [...RECOMMENDED_FREE.map((r) => r.id), ...all.filter(recommendedPaid).map((m) => m.id)]);
+  ids.add(ai.model);
+  return [FREE_ROUTER, ...all].filter((m) => ids.has(m.id));
+}
+
+// What happened the last time each model was asked, on this device (no build data). -----------
+
+const RESULTS_KEY = "poetool.ai.results.v1";
+
+export interface ModelResult {
+  ok: boolean;
+  /** Short reason when it failed: "busy", "empty", "format", "limit", "error". */
+  note?: string;
+  at: number;
+}
+
+export function readModelResults(): Record<string, ModelResult> {
+  try {
+    return (JSON.parse(localStorage.getItem(RESULTS_KEY) ?? "{}") as Record<string, ModelResult>) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function recordResult(model: string, result: Omit<ModelResult, "at">) {
+  if (!inBrowser) return;
+  try {
+    const all = readModelResults();
+    all[model] = { ...result, at: Date.now() };
+    localStorage.setItem(RESULTS_KEY, JSON.stringify(all));
+  } catch {
+    // Not being able to remember a result never stops a question.
+  }
+}
 
 export const questionCost = (m: ModelInfo) => m.prompt * TYPICAL_TOKENS.prompt + m.completion * TYPICAL_TOKENS.completion;
 
@@ -316,16 +380,34 @@ export class AiError extends Error {
   }
 }
 
+/** OpenRouter's own reason for a refusal: its message and, for provider errors, the provider's raw text. */
+interface ErrorBody {
+  error?: { message?: string; metadata?: { raw?: unknown; provider_name?: string } };
+}
+
+/**
+ * A 429 on a free model is usually the model's provider limiting everyone ("rate-limited upstream"),
+ * not the player's own allowance. OpenRouter says which in the error, so the message says which too.
+ */
+export function rateLimitMessage(body: ErrorBody | null, model: string, free: boolean): string {
+  const text =
+    `${body?.error?.message ?? ""} ${typeof body?.error?.metadata?.raw === "string" ? body.error.metadata.raw : ""}`.toLowerCase();
+  const name = model === DEFAULT_FREE_MODEL ? "Every free model OpenRouter tried" : model.replace(/:free$/, "");
+  if (/per-day|per day|daily/.test(text))
+    return "You've used today's free questions on OpenRouter (50 a day, or 1,000 once you've bought $10 of credit). Come back tomorrow, or switch to a paid model.";
+  if (/per-min|per minute/.test(text)) return "That's more than 20 free questions in a minute. Wait a minute, then ask again.";
+  if (free || /upstream|temporarily|provider/.test(text))
+    return `${name} is busy for everyone right now: its free provider is limiting requests. This isn't your limit. Try another free model, or wait a few minutes.`;
+  return "OpenRouter is limiting how often this key can ask. Wait a minute, then ask again.";
+}
+
 function statusMessage(status: number, fallback: string, free = false): string {
   if (status === 401) return "OpenRouter didn't accept the key. Check it on the AI advice page, or connect again.";
   if (status === 402)
     return free
       ? "OpenRouter refused the free request; this happens when an account's balance is below zero. Check your account on openrouter.ai."
       : "The OpenRouter key is out of credit. Add credit at openrouter.ai, or raise the key's limit.";
-  if (status === 429)
-    return free
-      ? "You've reached OpenRouter's free limit: 20 questions a minute, and 50 a day until you've bought $10 of credit. Wait a minute or come back tomorrow, or switch to paid models."
-      : "OpenRouter is limiting how often this key can ask. Wait a minute, then ask again.";
+  if (status === 429) return rateLimitMessage(null, "", free);
   if (status === 404)
     return free
       ? "No free model could take this question. Some free models need permission in your OpenRouter privacy settings (openrouter.ai/settings/privacy); allow them there, or pick another free model."
@@ -350,23 +432,50 @@ export async function chatJson(opts: {
   model: string;
   structured: boolean;
   free: boolean;
+  /** The model thinks first; unknown means ask for short thinking only where it's supported. */
+  reasoning?: boolean;
   messages: ChatMessage[];
   schema: object;
   signal?: AbortSignal;
 }): Promise<{ json: unknown; model: string }> {
   requireSecureContext();
+  const messages = opts.messages.map((message) => ({
+    ...message,
+    content: (opts.key ? message.content.replaceAll(opts.key, "[REDACTED]") : message.content).replace(
+      /\bsk-or-v1-[a-z0-9]{24,}\b/gi,
+      "[REDACTED]",
+    ),
+  }));
+  // Every free model today thinks before it answers, and its thinking counts against max_tokens: with
+  // 4,000 they often ran out before writing anything. Short thinking and more room fix that; free
+  // tokens cost nothing. An empty reply is asked once more (the free router may pick another model).
+  let last: AiError | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await chatOnce(opts, messages);
+    if ("json" in result) {
+      recordResult(result.model, { ok: true });
+      if (result.model !== opts.model) recordResult(opts.model, { ok: true });
+      return result;
+    }
+    last = result.error;
+    if (result.note !== "empty") {
+      recordResult(opts.model, { ok: false, note: result.note });
+      throw result.error;
+    }
+  }
+  recordResult(opts.model, { ok: false, note: "empty" });
+  throw last!;
+}
+
+type Attempt = { json: unknown; model: string } | { error: AiError; note: string };
+
+async function chatOnce(opts: Parameters<typeof chatJson>[0], messages: { role: string; content: string }[]): Promise<Attempt> {
   let res: Response;
   try {
-    const messages = opts.messages.map((message) => ({
-      ...message,
-      content: (opts.key ? message.content.replaceAll(opts.key, "[REDACTED]") : message.content).replace(
-        /\bsk-or-v1-[a-z0-9]{24,}\b/gi,
-        "[REDACTED]",
-      ),
-    }));
     res = await fetch(`${API}/chat/completions`, {
       method: "POST",
-      signal: opts.signal,
+      // Two minutes is generous for one answer; a stuck request otherwise spins forever.
+      signal: opts.signal ? AbortSignal.any([opts.signal, AbortSignal.timeout(ANSWER_TIMEOUT_MS)]) : AbortSignal.timeout(ANSWER_TIMEOUT_MS),
       redirect: "error",
       headers: {
         Authorization: `Bearer ${opts.key}`,
@@ -377,7 +486,9 @@ export async function chatJson(opts: {
       body: JSON.stringify({
         model: opts.model,
         messages,
-        max_tokens: 4000,
+        max_tokens: opts.free ? 16000 : 8000,
+        // Only where supported: with require_parameters, an unsupported parameter rules a model out.
+        ...(opts.reasoning ? { reasoning: { effort: "low", exclude: true } } : {}),
         response_format: opts.structured
           ? { type: "json_schema", json_schema: { name: "advice", strict: true, schema: opts.schema } }
           : { type: "json_object" },
@@ -385,32 +496,64 @@ export async function chatJson(opts: {
       }),
     });
   } catch (err) {
+    if (err instanceof DOMException && err.name === "TimeoutError")
+      return { error: new AiError("The model took more than two minutes to answer. Ask again, or pick a faster model."), note: "busy" };
     if (err instanceof DOMException && err.name === "AbortError") throw err;
-    throw new AiError("Couldn't reach OpenRouter. Check your connection, then ask again.");
+    return { error: new AiError("Couldn't reach OpenRouter. Check your connection, then ask again."), note: "error" };
   }
   if (!res.ok) {
     const fix = [401, 402, 403, 404].includes(res.status) ? "settings" : undefined;
-    throw new AiError(statusMessage(res.status, `OpenRouter answered with status ${res.status}.`, opts.free), fix);
+    if (res.status === 429) {
+      const body = (await res.json().catch(() => null)) as ErrorBody | null;
+      const message = rateLimitMessage(body, opts.model, opts.free);
+      return { error: new AiError(message), note: /today|minute/.test(message) ? "limit" : "busy" };
+    }
+    return {
+      error: new AiError(statusMessage(res.status, `OpenRouter answered with status ${res.status}.`, opts.free), fix),
+      note: res.status === 502 || res.status === 503 ? "busy" : "error",
+    };
   }
   const body = (await res.json()) as {
     model?: string;
-    error?: { message?: string };
-    choices?: { message?: { content?: string }; finish_reason?: string; error?: { message?: string } }[];
+    error?: { message?: string; code?: number };
+    choices?: { message?: { content?: string | null }; finish_reason?: string; error?: { message?: string } }[];
   };
   const choice = body.choices?.[0];
-  const failure = body.error?.message ?? choice?.error?.message;
-  if (failure) throw new AiError("The model stopped before it could finish. Try again or choose another model.");
+  const failure = body.error ?? choice?.error;
+  if (failure) {
+    const busy = body.error?.code === 429 || /rate|limit|busy|overload/i.test(failure.message ?? "");
+    return {
+      error: new AiError(
+        busy
+          ? rateLimitMessage({ error: { message: failure.message } }, opts.model, opts.free)
+          : "The model stopped before it could finish. Try again or choose another model.",
+      ),
+      note: busy ? "busy" : "error",
+    };
+  }
   const content = choice?.message?.content;
-  if (!content) throw new AiError("The model sent an empty answer. Ask again.");
+  if (!content?.trim()) {
+    return {
+      error: new AiError(
+        choice?.finish_reason === "length"
+          ? "The model spent its whole reply thinking and wrote no answer. Ask again, or pick another model (ERNIE thinks briefly)."
+          : "The model sent an empty answer. Ask again, or pick another model.",
+      ),
+      note: "empty",
+    };
+  }
   try {
     // JSON mode can still wrap the object in a code fence or a sentence; take the outermost braces.
     const text = content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1);
     return { json: JSON.parse(text), model: body.model ?? opts.model };
   } catch {
-    throw new AiError(
-      choice?.finish_reason === "length"
-        ? "The answer was cut off before it finished. Ask a narrower question."
-        : "The model's answer wasn't in the expected format. Ask again, or try another model.",
-    );
+    return {
+      error: new AiError(
+        choice?.finish_reason === "length"
+          ? "The answer was cut off before it finished. Ask a narrower question."
+          : "The model's answer wasn't in the expected format. Ask again, or try another model.",
+      ),
+      note: "format",
+    };
   }
 }

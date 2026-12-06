@@ -13,12 +13,14 @@ import {
   questionCost,
   saveKey,
   setModel,
+  shownModels,
   startConnect,
   useAi,
   type KeyInfo,
   type ModelInfo,
 } from "../ai/openrouter.ts";
 import { href } from "../app/router.ts";
+import { ModelChecklist } from "../components/ModelChecklist.tsx";
 import { useJourney } from "../state/journey.tsx";
 
 const LIMITS = [2, 5, 10, 20];
@@ -88,7 +90,8 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
   }, []);
 
   const { free, budget, paid, current } = useMemo(() => {
-    const all = models ?? [];
+    // The picker shows the models ticked in the checklist below (the recommended free ones by default).
+    const all = shownModels(models ?? [], ai).filter((m) => m.id !== FREE_ROUTER.id);
     const freeModels = all.filter((m) => m.free && m.id !== FREE_ROUTER.id);
     const recommended = RECOMMENDED_FREE.slice(1).flatMap(({ id }) => freeModels.filter((model) => model.id === id));
     const free = [FREE_ROUTER, ...recommended, ...freeModels.filter((model) => !recommended.includes(model))];
@@ -98,7 +101,7 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
     const budget = [...featured, ...other.filter((m) => questionCost(m) < 0.01)];
     const paid = other.filter((m) => questionCost(m) >= 0.01);
     return { free, budget, paid, current: [...free, ...byCost].find((m) => m.id === ai.model) };
-  }, [models, ai.model]);
+  }, [models, ai]);
 
   const connect = async () => {
     setError(null);
@@ -135,8 +138,8 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
       <div className="pagehead">
         <h1>AI advice</h1>
         <p className="lede">
-          Ask what to do next and get steps for your upgrade plan. AI suggests the changes, and Path of Building measures each one before
-          it's added. Use your own OpenRouter key.
+          Ask what to do next for your build, or anything about the game, like where to farm. Build suggestions are measured by Path of
+          Building before they're added to your plan; general answers are marked as unchecked. Use your own OpenRouter key.
         </p>
       </div>
 
@@ -199,6 +202,7 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
           )}
         </select>
         {current && <p className="ai-credit">{why ?? `${current.name}, ${costPerQuestion(current)}.`}</p>}
+        {models && <ModelChecklist models={models} ai={ai} />}
       </section>
 
       <section className="plate ai-section" aria-labelledby="ai-key-title">

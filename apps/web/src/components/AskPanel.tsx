@@ -3,7 +3,17 @@
 import { Check, Circle, LoaderCircle, Sparkles, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { askForAdvice, type AdviceStage } from "../ai/advice.ts";
-import { AiError, FREE_ROUTER, costPerQuestion, listModels, useAi, type ModelInfo } from "../ai/openrouter.ts";
+import {
+  AiError,
+  FREE_ROUTER,
+  costPerQuestion,
+  listModels,
+  readModelResults,
+  setModel,
+  shownModels,
+  useAi,
+  type ModelInfo,
+} from "../ai/openrouter.ts";
 import { href } from "../app/router.ts";
 import { useJourney } from "../state/journey.tsx";
 
@@ -16,24 +26,31 @@ function stageText(stage: AdviceStage, model: string) {
   return "Measuring each suggestion in Path of Building";
 }
 
-function useModelInfo(id: string, key: string | null): ModelInfo | null {
-  const [info, setInfo] = useState<ModelInfo | null>(null);
+/** OpenRouter's live model list, once there's a key. */
+function useModels(key: string | null): ModelInfo[] {
+  const [models, setModels] = useState<ModelInfo[]>([]);
   useEffect(() => {
-    if (!key || id === FREE_ROUTER.id) return;
+    if (!key) return;
     let live = true;
     listModels().then(
       (list) => {
-        if (live) setInfo(list.find((m) => m.id === id) ?? null);
+        if (live) setModels(list);
       },
       () => undefined,
     );
     return () => {
       live = false;
     };
-  }, [id, key]);
-  if (id === FREE_ROUTER.id) return FREE_ROUTER;
-  return info?.id === id ? info : null;
+  }, [key]);
+  return models;
 }
+
+const RESULT_NOTE: Record<string, string> = {
+  busy: "busy last time",
+  empty: "empty last time",
+  limit: "limit reached",
+  format: "bad format last time",
+};
 
 export function AskPanel() {
   const j = useJourney();
@@ -48,7 +65,10 @@ export function AskPanel() {
   // With an answer on screen the form folds away, so the steps it added sit close below.
   const [asking, setAsking] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  const model = useModelInfo(ai.model, ai.key);
+  const models = useModels(ai.key);
+  const model = ai.model === FREE_ROUTER.id ? FREE_ROUTER : (models.find((m) => m.id === ai.model) ?? null);
+  const choices = shownModels(models, ai);
+  const results = readModelResults();
   const modelName = model?.name.replace(/^[^:]+:\s*/, "") ?? ai.model;
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -76,8 +96,8 @@ export function AskPanel() {
           Ask for advice
         </h2>
         <p className="ask-text">
-          Ask what to do next, like “{DEFAULT_QUESTION}” AI explains which of Path of Building's ranked steps to do first, and why, for
-          your question. Use your own OpenRouter key.
+          Ask about your build, like “{DEFAULT_QUESTION}”, or about the game, like where to farm at your level. For your build, AI explains
+          which of Path of Building's ranked steps to do first. Use your own OpenRouter key; free models work.
         </p>
         <a className="btn btn-primary" href={href("ai")}>
           Set up AI advice
@@ -92,6 +112,8 @@ export function AskPanel() {
     "How do I get more damage?",
     "How do I survive longer?",
     ...(j.target ? [`How do I get closer to ${j.target.name}?`] : []),
+    "Where should I farm at my level?",
+    "What should I craft or buy next?",
   ];
 
   const busy = stage !== null;
@@ -111,8 +133,10 @@ export function AskPanel() {
       const result = await askForAdvice({
         key: ai.key!,
         model: ai.model,
-        structured: model?.structured ?? true,
+        // Until the model list loads, JSON mode: every model accepts it, and a schema rules out JSON-only ones like Gemma.
+        structured: model?.structured ?? false,
         free: ai.free,
+        reasoning: model?.reasoning ?? ai.model === FREE_ROUTER.id,
         question: q,
         character: c,
         target: j.target,
@@ -201,10 +225,34 @@ export function AskPanel() {
                 Cancel
               </button>
             )}
-            <span className="ask-cost">
-              {modelName}
-              {model ? `, ${costPerQuestion(model)}` : ""}. <a href={href("ai")}>Change</a>
-            </span>
+            <label className="ask-model">
+              <span className="sr-only">Model</span>
+              <select
+                className="field field-select"
+                value={ai.model}
+                disabled={busy}
+                onChange={(e) => {
+                  const next = choices.find((m) => m.id === e.target.value);
+                  if (next) setModel(next);
+                }}
+              >
+                {!choices.some((m) => m.id === ai.model) && <option value={ai.model}>{modelName}</option>}
+                {choices.map((m) => {
+                  const last = results[m.id];
+                  const note = last ? (last.ok ? "worked last time" : (RESULT_NOTE[last.note ?? ""] ?? "failed last time")) : "";
+                  return (
+                    <option key={m.id} value={m.id}>
+                      {m.name.replace(/^[^:]+:\s*/, "")}
+                      {m.free ? "" : `, ${costPerQuestion(m)}`}
+                      {note ? ` (${note})` : ""}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+            <a className="ask-cost" href={href("ai")}>
+              More models
+            </a>
           </div>
         </form>
       )}
@@ -248,6 +296,12 @@ export function AskPanel() {
         <div className="ask-result">
           <p className="ask-asked">You asked: {advice.question}</p>
           {advice.answer && <p className="ask-answer">{advice.answer}</p>}
+          {advice.general && (
+            <p className="ask-general">
+              General game advice from the AI. Path of Building can't check it, and game details change with patches, so double-check
+              anything important in game.
+            </p>
+          )}
           {!!advice.explained?.length && (
             <ol className="ask-order" aria-label="Ranked steps in the suggested order">
               {advice.explained.map((e) => (

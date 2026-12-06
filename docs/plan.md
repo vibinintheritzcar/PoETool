@@ -33,6 +33,22 @@ this one, because the preview job uses the base branch's publishing tool. GitHub
 administrative changes: the owner can still protect main and enable
 alerts and private reporting.
 
+## AI models, wider plan, Gemini audit (branch `gemini-followup`)
+
+- **Free models:** a 429 on a free model was shown as "you've used your 50 a day" even when the
+  provider was busy for everyone. The message now says whose limit it was. Free models all think
+  before answering and used up the reply budget, so `openrouter/free` returned nothing; they now
+  get room to think and one retry. The picker shows a recommended handful plus the player's own
+  choices from a checklist on the AI page, each with its last result on this device (D36).
+  `node tools/ai/models.mjs` and the manual "Check which free AI models answer" workflow list
+  and probe OpenRouter's free models; it needs the `OPENROUTER_API_KEY` repository secret.
+- **General questions:** the AI also answers farming, crafting and buying questions, labelled as
+  unchecked by PoB (D37). The ask panel has a model picker and two new quick questions.
+- **Plan on desktop (≥1180 px):** two columns. The upgrade list on the left; AI advice, compare
+  builds and the full difference on the right, open by default.
+- **Gemini's audit** is triaged in [docs/audits/gemini-2026-12-05](audits/gemini-2026-12-05/README.md):
+  what was already fixed, fixed here, won't fix, and deferred by D33.
+
 ## Before the guild release
 
 - [ ] Try a real character import from signed-in poe.ninja and PoB desktop.

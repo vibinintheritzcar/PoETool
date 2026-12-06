@@ -47,6 +47,11 @@ journeys, run the production preview on port 4173, then `node tools/browser/jour
 and `pnpm sweep`. Use `SWEEP_ONLY=3` for a quick corpus pass. Format touched code with
 Prettier at width 140. Use a file-edit tool for CSS and regex changes.
 
+To see which OpenRouter free models exist and answer right now, run `node tools/ai/models.mjs`
+(with `OPENROUTER_API_KEY` set, it also probes each one), or the manual "Check which free AI
+models answer" workflow on `main`. Update `RECOMMENDED_FREE` in `apps/web/src/ai/openrouter.ts`
+from it (D36).
+
 Update the closest source of truth in the same PR. Player instructions go in the README,
 status and handoff in the release plan, operations in the deploy runbook, and durable
 decisions in the decision log. Keep the oldest audits in [the history index](docs/history.md).

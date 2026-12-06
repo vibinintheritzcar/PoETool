@@ -1,5 +1,5 @@
 import { CircleAlert, LoaderCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { href } from "../app/router.ts";
 import { AskPanel } from "../components/AskPanel.tsx";
 import { CalculationContext } from "../components/CalculationContext.tsx";
@@ -14,8 +14,18 @@ import type { UpgradeStep } from "../data/types.ts";
 import { useJourney } from "../state/journey.tsx";
 import { EmptyCharacter } from "./EmptyCharacter.tsx";
 
+// Wide enough for the steps and a side column (the rail takes 228px).
+const WIDE = "(min-width: 1180px)";
+const subscribeWide = (onChange: () => void) => {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches);
+
 export function PlanPage({ focusStep }: { focusStep: string | null }) {
   const j = useJourney();
+  const wide = useWide();
   // undefined means "the next step", so it follows the plan as steps get done.
   const [chosen, setOpen] = useState<string | null | undefined>(focusStep ?? undefined);
   const open = chosen === undefined ? j.nextStepId : chosen;
@@ -26,8 +36,11 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
     if (focusStep) setOpen(focusStep);
   }, [focusStep]);
 
-  // New advice opens on its first step again.
+  // New advice opens on its first step again. Not on arrival, which would close a #/plan?step= link.
+  const adviceAt = useRef(j.advice?.at);
   useEffect(() => {
+    if (adviceAt.current === j.advice?.at) return;
+    adviceAt.current = j.advice?.at;
     setOpen(undefined);
   }, [j.advice?.at]);
 
@@ -81,7 +94,7 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
   const goalLabel = j.goal === "balanced" ? "damage and toughness" : (GOALS.find((g) => g.id === j.goal)?.label.toLowerCase() ?? "");
 
   return (
-    <div className="page page-narrow">
+    <div className={wide ? "page plan-layout" : "page page-narrow"}>
       <section className="plan plan-simple" aria-labelledby="plan-title">
         <h1 id="plan-title">Your next steps</h1>
         <p className="sr-only" role="status">
@@ -139,7 +152,7 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
           </div>
         )}
 
-        <details className="plan-disclosure" open={!!focusStep}>
+        <details className="plan-disclosure" open={!!focusStep && focusStep !== firstVisible?.id}>
           <summary>
             {alternatives.length
               ? `${alternatives.length} more ${alternatives.length === 1 ? "upgrade" : "upgrades"} · ranked for ${goalLabel}`
@@ -158,8 +171,17 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
           </fieldset>
           {alternatives.map((step) => renderStep(step, j.steps.indexOf(step)))}
         </details>
+      </section>
 
-        <details className="plan-disclosure" open={!!j.previewed}>
+      {/* On desktop this is a second column, open; on a phone it follows the steps, folded. */}
+      <aside className="plan-side" aria-label="Ask and compare">
+        <details className="plan-disclosure" open={wide || !!j.advice}>
+          <summary>AI advice</summary>
+          <AskPanel />
+          {aiSteps.map((step) => renderStep(step, j.steps.indexOf(step)))}
+        </details>
+
+        <details className="plan-disclosure" open={wide || !!j.previewed}>
           <summary>
             {target ? "Compare builds" : "Character stats"}
             {j.previewed ? " · preview" : ""}
@@ -169,18 +191,18 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
             <CompareLegend hasTarget={!!target} hasPreview={!!j.previewed} />
             <ResistanceBudget you={j.current} preview={j.previewed} gaps={character.resistanceGaps} previewGaps={j.previewGaps} />
           </div>
-          {target && j.realDiff && <DiffPlan diff={j.realDiff} you={character} target={target} />}
           <CalculationContext character={character} target={target} />
           <a className="btn btn-small" href={href("target")}>
             {target ? "Open target comparison" : "Compare with a guide"}
           </a>
         </details>
 
-        <details className="plan-disclosure">
-          <summary>AI advice</summary>
-          <AskPanel />
-          {aiSteps.map((step) => renderStep(step, j.steps.indexOf(step)))}
-        </details>
+        {target && j.realDiff && (
+          <details className="plan-disclosure">
+            <summary>Everything {target.name} has that you don't</summary>
+            <DiffPlan diff={j.realDiff} you={character} target={target} />
+          </details>
+        )}
 
         {rank.status === "done" && j.steps.filter((s) => s.change).length >= 2 && (
           <details className="plan-disclosure pob-tools">
@@ -188,7 +210,7 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
             <TogetherPanel key={`${character.id}|${target?.id ?? ""}`} steps={j.steps} />
           </details>
         )}
-      </section>
+      </aside>
     </div>
   );
 }

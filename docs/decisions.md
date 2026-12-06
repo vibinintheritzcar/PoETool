@@ -8,6 +8,29 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: ranked next steps
 
+### D37 · The AI answers general game questions, labelled as unchecked
+
+- **Decision:** the AI panel also answers questions that aren't about changing the build (where
+  to farm, what to craft or buy). The model marks each answer `"topic": "build"` or
+  `"general"`; a general answer says plainly that Path of Building can't check it and that game
+  details change between patches. Build suggestions are still measured with `whatif` (D30).
+- **Why:** players asked the AI about maps and materials and got nothing useful. Refusing helps
+  no one; labelling keeps principle 1 (never show an estimate as exact).
+- **Revisit** if general answers are often wrong: a patch-synced game-data layer (Gemini's
+  AI-005) would ground them, but it's a new feature under D33.
+
+### D36 · The model picker shows a short, checked list the player can change
+
+- **Decision:** pickers show a recommended handful of free models (verified against OpenRouter's
+  live catalogue) plus the player's choices from a checklist on the AI page. Each model shows
+  how it did the last time it was asked on this device. `tools/ai/models.mjs` and the manual
+  "Check which free AI models answer" workflow list OpenRouter's free models and probe them.
+- **Why:** free models come and go and are often busy upstream; 300 entries in a picker didn't
+  help a new player choose. The rate-limit message now says whose limit was hit, because an
+  upstream 429 read as "you used your 50 a day" when the player hadn't asked anything.
+- **Revisit** when the recommended list goes stale: run the workflow and update
+  `RECOMMENDED_FREE` in `apps/web/src/ai/openrouter.ts`.
+
 ### D35 · Previews stay on the poetool Worker, with the one deploy token
 
 - **Decision:** PR previews are unpublished versions of the `poetool` Worker, uploaded with the

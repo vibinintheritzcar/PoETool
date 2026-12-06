@@ -29,6 +29,8 @@ export interface AdviceResult {
   characterId: string;
   question: string;
   answer: string;
+  /** A question about the game rather than this build: general knowledge, not measured by PoB. */
+  general?: boolean;
   /** The model asked for, and the one that answered (they differ with the free router). */
   model: string;
   answeredBy?: string;
@@ -44,9 +46,13 @@ export type AdviceStage = "context" | "model" | "check";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
-export function readSuggestions(raw: unknown, ranked: UpgradeStep[]): { answer: string; explained: NonNullable<AdviceResult["explained"]>; steps: Suggestion[] } {
-  const obj = (raw ?? {}) as { answer?: unknown; order?: unknown; steps?: unknown };
+export function readSuggestions(
+  raw: unknown,
+  ranked: UpgradeStep[],
+): { answer: string; general: boolean; explained: NonNullable<AdviceResult["explained"]>; steps: Suggestion[] } {
+  const obj = (raw ?? {}) as { topic?: unknown; answer?: unknown; order?: unknown; steps?: unknown };
   const answer = str(obj.answer);
+  const general = obj.topic === "general";
   const seen = new Set<string>();
   const explained = (Array.isArray(obj.order) ? obj.order : [])
     .map((o: Record<string, unknown>) => ({ step: ranked[Number(o.step) - 1], why: str(o.why) }))
@@ -69,7 +75,7 @@ export function readSuggestions(raw: unknown, ranked: UpgradeStep[]): { answer: 
     .filter((s) => ["gem", "passive", "gear"].includes(s.kind) && s.title)
     .slice(0, 5);
   if (!answer && !steps.length && !explained.length) throw new AiError("The model's answer was empty. Ask again, or try another model.");
-  return { answer, explained, steps };
+  return { answer, general, explained, steps };
 }
 
 function changeFor(s: Suggestion): WhatIfChange {
@@ -153,6 +159,8 @@ export interface AskInput {
   /** The model follows JSON schemas exactly (otherwise JSON mode). */
   structured: boolean;
   free: boolean;
+  /** The model thinks before answering (ask it to keep that short). */
+  reasoning?: boolean;
   question: string;
   character: BuildView;
   target: BuildView | null;
@@ -193,6 +201,7 @@ export async function askForAdvice(input: AskInput): Promise<AdviceResult> {
     model: input.model,
     structured: input.structured,
     free: input.free,
+    reasoning: input.reasoning,
     signal: input.signal,
     schema: ADVICE_SCHEMA,
     messages: [
@@ -200,7 +209,7 @@ export async function askForAdvice(input: AskInput): Promise<AdviceResult> {
       { role: "user", content: `${brief}\n\n## The player's question\n${input.question}` },
     ],
   });
-  const { answer, explained, steps: found } = readSuggestions(raw, input.ranked);
+  const { answer, general, explained, steps: found } = readSuggestions(raw, input.ranked);
   const suggestions = suggest ? found.slice(0, 3) : [];
 
   input.onStage?.("check");
@@ -215,5 +224,16 @@ export async function askForAdvice(input: AskInput): Promise<AdviceResult> {
       leftOut.push({ title: s.title, reason: err instanceof Error ? err.message : String(err) });
     }
   }
-  return { characterId: character.id, question: input.question, answer, model: input.model, answeredBy, at: Date.now(), steps, explained, leftOut };
+  return {
+    characterId: character.id,
+    question: input.question,
+    answer,
+    general,
+    model: input.model,
+    answeredBy,
+    at: Date.now(),
+    steps,
+    explained,
+    leftOut,
+  };
 }
