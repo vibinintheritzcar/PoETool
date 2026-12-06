@@ -49,7 +49,7 @@ Prettier at width 140. Use a file-edit tool for CSS and regex changes.
 
 To see which OpenRouter free models exist and answer right now, run `node tools/ai/models.mjs`
 (with `OPENROUTER_API_KEY` set, it also probes each one), or the manual "Check which free AI
-models answer" workflow on `main`. Update `RECOMMENDED_FREE` in `apps/web/src/ai/openrouter.ts`
+models answer" workflow on `main`. Update `RECOMMENDED_FREE` (and `RECOMMENDED_PAID`) in `apps/web/src/ai/openrouter.ts`
 from it (D36).
 
 Update the closest source of truth in the same PR. Player instructions go in the README,

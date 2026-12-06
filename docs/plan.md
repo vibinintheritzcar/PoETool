@@ -33,6 +33,16 @@ this one, because the preview job uses the base branch's publishing tool. GitHub
 administrative changes: the owner can still protect main and enable
 alerts and private reporting.
 
+## AI chat and item cards (branch `ai-chat-items`, on top of `gemini-followup`)
+
+- **Ask AI chat** on every page (D38): model picker in its header, follow-up questions, works with
+  no character open for game questions. The plan's AI column now just opens it and lists the
+  steps it added. The AI advice page is now **AI settings** and left the rail.
+- **Low-cost models are back in the picker:** DeepSeek Flash (the new paid default), Muse Spark
+  1.3 Contributor and Claude Haiku, all under a cent a question (D36).
+- **Item cards** (D39): the gear page and gear steps show items as PoB's full tooltip, in the
+  rarity's colours. No item pictures yet: that needs the owner to pick a data source.
+
 ## AI models, wider plan, Gemini audit (branch `gemini-followup`)
 
 - **Free models:** a 429 on a free model was shown as "you've used your 50 a day" even when the

@@ -162,6 +162,8 @@ export interface AskInput {
   /** The model thinks before answering (ask it to keep that short). */
   reasoning?: boolean;
   question: string;
+  /** Earlier questions and answers in this chat about the same character, oldest first (D38). */
+  history?: { question: string; answer: string }[];
   character: BuildView;
   target: BuildView | null;
   problems: Problem[];
@@ -174,6 +176,50 @@ export interface AskInput {
   pobVersion?: string;
   signal?: AbortSignal;
   onStage?(stage: AdviceStage): void;
+}
+
+/** Earlier turns of the chat, so "and what about my gloves?" makes sense. Answers only, never steps. */
+function historyText(history: AskInput["history"]): string {
+  if (!history?.length) return "";
+  const turns = history.map((h) => `Player: ${h.question}\nYou: ${h.answer}`).join("\n\n");
+  return `\n\n## Earlier in this conversation\n${turns}`;
+}
+
+/**
+ * A question with no character open: general game advice only, labelled as unchecked (D37). The
+ * model gets no build facts, so it can't explain or suggest steps.
+ */
+export async function askGeneral(
+  input: Pick<AskInput, "key" | "model" | "structured" | "free" | "reasoning" | "question" | "history" | "signal">,
+): Promise<AdviceResult> {
+  const { json: raw, model: answeredBy } = await chatJson({
+    key: input.key,
+    model: input.model,
+    structured: input.structured,
+    free: input.free,
+    reasoning: input.reasoning,
+    signal: input.signal,
+    schema: ADVICE_SCHEMA,
+    messages: [
+      { role: "system", content: systemPrompt(false) },
+      {
+        role: "user",
+        content: `No character is open, so there are no build facts and no ranked steps. Answer as a "general" question with an empty "order".${historyText(input.history)}\n\n## The player's question\n${input.question}`,
+      },
+    ],
+  });
+  const { answer } = readSuggestions(raw, []);
+  return {
+    characterId: "",
+    question: input.question,
+    answer,
+    general: true,
+    model: input.model,
+    answeredBy,
+    at: Date.now(),
+    steps: [],
+    leftOut: [],
+  };
 }
 
 export async function askForAdvice(input: AskInput): Promise<AdviceResult> {
@@ -206,7 +252,7 @@ export async function askForAdvice(input: AskInput): Promise<AdviceResult> {
     schema: ADVICE_SCHEMA,
     messages: [
       { role: "system", content: systemPrompt(suggest) },
-      { role: "user", content: `${brief}\n\n## The player's question\n${input.question}` },
+      { role: "user", content: `${brief}${historyText(input.history)}\n\n## The player's question\n${input.question}` },
     ],
   });
   const { answer, general, explained, steps: found } = readSuggestions(raw, input.ranked);

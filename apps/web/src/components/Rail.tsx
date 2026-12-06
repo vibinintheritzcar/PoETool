@@ -1,4 +1,4 @@
-import { Check, FolderOpen, Gem, MessageSquare, Network, Settings, Shirt, Sparkles } from "lucide-react";
+import { Check, FolderOpen, Gem, MessageSquare, Network, Settings, Shirt } from "lucide-react";
 import { href, type RoutePath } from "../app/router.ts";
 import { useJourney } from "../state/journey.tsx";
 
@@ -62,7 +62,6 @@ export function Rail({ current }: { current: RoutePath }) {
     { path: "tree", label: "Passive tree", short: "Tree", icon: Network },
     { path: "gear", label: "Gear", short: "Gear", icon: Shirt },
     { path: "skills", label: "Skills", short: "Skills", icon: Gem },
-    { path: "ai", label: "AI advice", short: "AI", icon: Sparkles },
     { path: "settings", label: "Settings", short: "Settings", icon: Settings },
   ];
 

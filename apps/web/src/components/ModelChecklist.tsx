@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   FREE_ROUTER,
   RECOMMENDED_FREE,
+  RECOMMENDED_PAID,
   costPerQuestion,
   questionCost,
   readModelResults,
@@ -31,12 +32,12 @@ function ago(at: number): string {
 
 export function ModelChecklist({ models, ai }: { models: ModelInfo[]; ai: AiState }) {
   const [filter, setFilter] = useState("");
-  const [freeOnly, setFreeOnly] = useState(true);
+  const [freeOnly, setFreeOnly] = useState(false);
   const results = readModelResults();
   const shown = new Set(shownModels(models, ai).map((m) => m.id));
 
   const list = useMemo(() => {
-    const recommended = new Set(RECOMMENDED_FREE.map((r) => r.id));
+    const recommended = new Set([...RECOMMENDED_FREE, ...RECOMMENDED_PAID].map((r) => r.id));
     const all = [FREE_ROUTER, ...models.filter((m) => m.id !== FREE_ROUTER.id)];
     const q = filter.trim().toLowerCase();
     return all

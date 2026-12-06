@@ -172,7 +172,12 @@ export interface ApplyResult {
 }
 
 /** Which hover tooltip to build: a passive, the item in a PoB slot, or a gem in a socket group. */
-export type TooltipRequest = { kind: "node"; id: number } | { kind: "item"; slot: string } | { kind: "gem"; group: number; name: string };
+export type TooltipRequest =
+  | { kind: "node"; id: number }
+  | { kind: "item"; slot: string }
+  | { kind: "gem"; group: number; name: string }
+  /** The item a gear step would leave in its slot, compared with what's equipped. */
+  | { kind: "change"; change: { kind: "item"; slot: string; raw: string } | { kind: "fix"; slot: string; line: string } };
 
 /** One line of a PoB tooltip: text with PoB's colour codes (^7, ^xRRGGBB), or a separator. */
 export interface TooltipLine {

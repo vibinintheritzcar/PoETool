@@ -8,6 +8,31 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: ranked next steps
 
+### D39 · Items are drawn as Path of Building's tooltip, without item art
+
+- **Decision:** the gear page and gear steps show each item as the game does: a header in the
+  rarity's colour, then PoB's own tooltip text (properties, requirements, modifiers, corruption,
+  flavour text). A gear step shows the item it would leave in the slot, with the new modifier
+  highlighted, from `host.lua`'s `tooltip` kind `change` (which never adds the item to the build).
+  The owner asked for this on 6 December 2026, during the D33 freeze.
+- **Why:** players recognise items by their tooltip; a grey box with one line didn't say what to
+  get. Everything shown comes from PoB, so it matches desktop PoB (principle 1).
+- **Not done:** item pictures. PoB2 has no item art, and none of our permitted data sources maps
+  an item base to its picture. **Revisit** when the owner picks a source (see PR for options).
+
+### D38 · One AI chat beside every page, with follow-ups
+
+- **Decision:** the AI is a chat panel that opens from an **Ask AI** button on any page: a third
+  column on wide screens, a sheet from the right otherwise. Its header has the model picker. The
+  AI advice page becomes **AI settings** (key, model list, what gets sent) and leaves the rail.
+  Each question is still one request (D3); the last three questions and answers about the same
+  character go with it, so follow-ups work. Questions work with no character open (general only).
+  The conversation stays in the tab (sessionStorage). The owner asked for this on 6 December 2026,
+  during the D33 freeze.
+- **Why:** the owner found the AI hidden on one tab and duplicated by the settings page.
+- **Supersedes** the AI panel on the plan from D30's UI; D30's rules (explain ranked steps,
+  measure new suggestions) are unchanged. The default paid model is now DeepSeek Flash (D36).
+
 ### D37 · The AI answers general game questions, labelled as unchecked
 
 - **Decision:** the AI panel also answers questions that aren't about changing the build (where

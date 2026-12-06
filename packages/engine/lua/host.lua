@@ -1040,6 +1040,35 @@ local function itemTooltip(slotName)
 	return { lines = tooltipLines(tooltip), header = tooltip.tooltipHeader or nil }
 end
 
+-- The item a gear step would leave in its slot, with PoB's comparison against what's equipped:
+-- { kind = "item", slot, raw } (a new item) or { kind = "fix", slot, line } (a mod line added to
+-- the equipped item), as in apply. The item is never added to the build.
+local function changeTooltip(change)
+	local itemsTab = build.itemsTab
+	local slotName = trim(tostring(change and change.slot or ""))
+	local slot = itemsTab.slots[slotName]
+	if not slot then error("There's no gear slot called \"" .. slotName .. "\".") end
+	local raw
+	if change.kind == "item" then
+		raw = change.raw or ""
+	elseif change.kind == "fix" then
+		local current = equipped(slotName)
+		if not current then error("Nothing is equipped in the " .. slotName .. " slot.") end
+		raw = (current:BuildRaw():gsub("%s+$", "")) .. "\n" .. trim(change.line or "")
+	else
+		error("Unknown change kind: " .. tostring(change.kind))
+	end
+	local ok, item = pcall(new, "Item", raw)
+	if not ok or not item or not item.base then error("Path of Building couldn't read that item.") end
+	local tooltip = new("Tooltip")
+	local slotOnly = main.slotOnlyTooltips
+	main.slotOnlyTooltips = true
+	local shown, err = pcall(itemsTab.AddItemTooltip, itemsTab, tooltip, item, slot)
+	main.slotOnlyTooltips = slotOnly
+	if not shown then error(err, 0) end
+	return { lines = tooltipLines(tooltip), header = tooltip.tooltipHeader or nil }
+end
+
 local function gemTooltipFor(groupIndex, name)
 	local group = build.skillsTab.socketGroupList[tonumber(groupIndex)]
 	for _, gem in ipairs(group and group.gemList or { }) do
@@ -1053,7 +1082,8 @@ local function gemTooltipFor(groupIndex, name)
 	error("No gem called " .. tostring(name) .. " in that skill")
 end
 
--- { kind = "node", id } | { kind = "item", slot } | { kind = "gem", group, name } as JSON.
+-- { kind = "node", id } | { kind = "item", slot } | { kind = "gem", group, name } |
+-- { kind = "change", change = { kind = "item", slot, raw } | { kind = "fix", slot, line } } as JSON.
 function poetool.tooltip(json)
 	local request = dkjson.decode(json)
 	if type(request) ~= "table" then error("tooltip expects a JSON object") end
@@ -1061,6 +1091,7 @@ function poetool.tooltip(json)
 	if request.kind == "node" then result = nodeTooltip(request.id)
 	elseif request.kind == "item" then result = itemTooltip(request.slot)
 	elseif request.kind == "gem" then result = gemTooltipFor(request.group, request.name)
+	elseif request.kind == "change" then result = changeTooltip(request.change)
 	else error("Unknown tooltip kind: " .. tostring(request.kind)) end
 	return toJson(result)
 end
