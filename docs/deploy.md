@@ -7,6 +7,7 @@ The site is **https://poe2.ritzcar.dev**, served as static files by Cloudflare W
 |---|---|---|
 | Pull request opened or updated | Parity, typecheck and build run. Then a preview is uploaded, and its link is posted on the PR, and the browser sweep runs (every golden build on every page, about 6 minutes): `https://pr-<number>-poetool.<account>.workers.dev` | [ci.yml](../.github/workflows/ci.yml) |
 | Merge (push) to `main` | The same checks run, then the site is deployed to poe2.ritzcar.dev | [deploy.yml](../.github/workflows/deploy.yml) |
+| Run by hand from the Actions tab | One AI question about a build, with the `OPENROUTER_API_KEY` secret; the answer is on the run's summary page, which is public | [ask-ai.yml](../.github/workflows/ask-ai.yml) |
 | Something broke | Roll back (below) | — |
 
 The build runs on GitHub Actions rather than Cloudflare's own Git builds, because it needs Docker
