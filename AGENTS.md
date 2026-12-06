@@ -20,6 +20,7 @@ Use [the deploy runbook](docs/deploy.md) for CI, Cloudflare and rollback.
 - Branch, commit, push and open a PR. Never push to main. The owner merges unless they
   assign that step. Merging deploys production. Ask for credentials to be configured
   by the owner when necessary. Keep paid services and DNS changes outside routine PRs.
+  Include the session’s co-author trailer in commits.
 
 ## Local commands
 
