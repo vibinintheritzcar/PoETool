@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 
 export type RoutePath =
-  "start" | "character" | "profiles" | "target" | "plan" | "tree" | "gear" | "skills" | "ai" | "feedback" | "settings" | "lab";
+  "start" | "character" | "profiles" | "target" | "plan" | "tree" | "gear" | "skills" | "items" | "ai" | "feedback" | "settings" | "lab";
 
 const PATHS: RoutePath[] = [
   "start",
@@ -13,6 +13,7 @@ const PATHS: RoutePath[] = [
   "tree",
   "gear",
   "skills",
+  "items",
   "ai",
   "feedback",
   "settings",

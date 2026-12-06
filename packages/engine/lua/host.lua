@@ -594,7 +594,56 @@ local function whatifGear(change)
 	}
 end
 
--- One change, measured: { kind = "gem" | "passive" | "gear", ... } as JSON.
+-- The item checker (D44): an item as the game copies it (Ctrl+C on an item), measured in place of
+-- each piece it could replace. PoB reads the game's text itself, "Item Class:" line included.
+local CHECK_SLOTS = { "Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Belt" }
+
+local function whatifItem(change)
+	local raw = tostring(change.raw or ""):gsub("\r\n?", "\n")
+	if trim(raw) == "" then error("Paste an item first.") end
+	local ok, item = pcall(new, "Item", raw)
+	if not ok or not item or not item.base then
+		error("Path of Building couldn't read that as an item. In the game, hover the item and press Ctrl+C, then paste here.")
+	end
+	local unknown = { }
+	for _, list in ipairs({ item.implicitModLines or { }, item.explicitModLines or { } }) do
+		for _, modLine in ipairs(list) do
+			if modLine.extra or not modLine.modList or #modLine.modList == 0 then unknown[#unknown + 1] = modLine.line end
+		end
+	end
+	local before = calculate()
+	local slots = { }
+	for _, slotName in ipairs(CHECK_SLOTS) do
+		if build.itemsTab.slots[slotName] and build.itemsTab:IsItemValidForSlot(item, slotName) then
+			-- (equipped() is defined further down, after this function.)
+			local slot = build.itemsTab.slots[slotName]
+			local current = slot.selItemId and slot.selItemId ~= 0 and build.itemsTab.items[slot.selItemId] or nil
+			slots[#slots + 1] = {
+				slot = slotName,
+				after = calculate({ repSlotName = slotName, repItem = item }),
+				replaces = current and (current.title or current.name) or nil,
+			}
+		end
+	end
+	if #slots == 0 then
+		error((item.title or item.name or "That item") .. " doesn't go in a gear slot the checker measures (weapons, armour, jewellery and belts).")
+	end
+	return {
+		before = before,
+		slots = slots,
+		item = {
+			name = item.title or item.name,
+			base = item.baseName,
+			rarity = item.rarity,
+			type = item.type,
+			corrupted = item.corrupted or nil,
+			unidentified = (raw:find("\nUnidentified") ~= nil) or nil,
+		},
+		unknown = unknown,
+	}
+end
+
+-- One change, measured: { kind = "gem" | "passive" | "gear" | "item", ... } as JSON.
 function poetool.whatif(json)
 	local change = dkjson.decode(json)
 	if type(change) ~= "table" then error("whatif expects a JSON object") end
@@ -602,6 +651,7 @@ function poetool.whatif(json)
 	if change.kind == "gem" then result = whatifGem(change)
 	elseif change.kind == "passive" then result = whatifPassive(change)
 	elseif change.kind == "gear" then result = whatifGear(change)
+	elseif change.kind == "item" then result = whatifItem(change)
 	else error("Unknown change kind: " .. tostring(change.kind)) end
 	return toJson(result)
 end
