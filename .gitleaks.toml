@@ -1,0 +1,10 @@
+title = "POETool secret scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "poetool-openrouter-key"
+description = "OpenRouter API key"
+regex = '''\bsk-or-v1-[A-Za-z0-9]{24,}\b'''
+keywords = ["sk-or-v1-"]

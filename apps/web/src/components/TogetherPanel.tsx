@@ -18,24 +18,34 @@ export function TogetherPanel({ steps }: { steps: UpgradeStep[] }) {
   const j = useJourney();
   const code = j.character?.code;
   const appliable = useMemo(() => steps.filter((s) => s.change), [steps]);
-  const [chosen, setChosen] = useState<Set<string>>(() => new Set(appliable.map((s) => s.id)));
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set());
   const [result, setResult] = useState<{ ids: string; r: ApplyResult } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [showCode, setShowCode] = useState(false);
 
-  // A new plan (another goal, character or target) starts with every step chosen.
+  // A new plan starts with a fresh selection.
   const planKey = appliable.map((s) => s.id).join("|");
   useEffect(() => {
-    setChosen(new Set(planKey ? planKey.split("|") : []));
+    setChosen(new Set());
     setResult(null);
     setError(null);
+    setShowCode(false);
   }, [planKey]);
 
   if (!code || appliable.length < 2) return null;
   const picked = appliable.filter((s) => chosen.has(s.id));
   const ids = picked.map((s) => s.id).join("|");
   const current = result && result.ids === ids ? result.r : null;
+  const changes = picked.flatMap((step) => (step.change ? [step.change] : []));
+  const slots = changes.flatMap((change) => ("slot" in change ? [change.slot] : []));
+  const gems = changes.filter((change) => change.kind === "gem");
+  const tooManySupports = (j.character?.skills ?? []).some(
+    (group) => group.supports.length + gems.filter((change) => change.skill === group.skill && !change.remove).length > 5,
+  );
+  const swaps = gems.flatMap((change) => (change.remove ? [`${change.skill}|${change.remove}`] : []));
+  const conflict = new Set(slots).size !== slots.length || new Set(swaps).size !== swaps.length || tooManySupports;
 
   const toggle = (id: string) => {
     setChosen((c) => {
@@ -66,9 +76,13 @@ export function TogetherPanel({ steps }: { steps: UpgradeStep[] }) {
 
   const copy = async () => {
     if (!current) return;
-    await navigator.clipboard.writeText(current.code);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    try {
+      await navigator.clipboard.writeText(current.code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setShowCode(true);
+    }
   };
 
   const summary = current ? effectsOf(current) : null;
@@ -128,11 +142,12 @@ export function TogetherPanel({ steps }: { steps: UpgradeStep[] }) {
         ))}
       </fieldset>
       <div className="ask-actions">
-        <button className="btn" onClick={measure} disabled={busy || picked.length === 0}>
+        <button className="btn" onClick={measure} disabled={busy || picked.length === 0 || conflict}>
           {busy ? <LoaderCircle className="together-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
           {busy ? "Measuring…" : `Measure ${picked.length} together`}
         </button>
       </div>
+      {conflict && <p role="status">Choose changes that fit in separate slots or available support sockets.</p>}
       {error && (
         <p className="together-error" role="alert">
           Path of Building couldn't apply these together: {error}
@@ -158,6 +173,11 @@ export function TogetherPanel({ steps }: { steps: UpgradeStep[] }) {
               {copied ? "Copied" : "Copy PoB code with these changes"}
             </button>
           </div>
+          {showCode && (
+            <label>
+              Path of Building code <textarea className="field" readOnly value={current.code} onFocus={(e) => e.target.select()} />
+            </label>
+          )}
           <p className="foot-note together-howto">
             In Path of Building, open <strong>Import/Export Build</strong>, paste the code under Build Sharing, and import it as a new
             build. Your own build stays as it was.

@@ -23,8 +23,12 @@ const code = (file) => deflateSync(readFileSync(join(buildsDir, file))).toString
 const BAD_TEXT = /\bNaN\b|\bInfinity\b|\bundefined\b|\[object Object\]/;
 const PAGES = ["character", "plan", "tree", "gear", "skills", "profiles", "ai"];
 
-const browser = await chromium.launch(process.env.SWEEP_CHANNEL ? { channel: process.env.SWEEP_CHANNEL } : {});
+const browser = await chromium.launch({
+  channel: process.env.SWEEP_CHANNEL,
+  executablePath: process.env.PLAYWRIGHT_EXECUTABLE,
+});
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+await page.route("https://openrouter.ai/api/v1/models", (route) => route.fulfill({ json: { data: [] } }));
 const problems = [];
 let current = "boot";
 page.on("console", (m) => {
@@ -59,6 +63,7 @@ async function paste(route, label, submit, heading, value) {
   await page.getByRole("textbox", { name: label }).fill(value);
   await page.getByRole("button", { name: submit }).click();
   await page.getByRole("heading", { name: heading }).waitFor({ timeout: 60000 });
+  if (route === "target") await page.getByRole("textbox", { name: label }).waitFor({ state: "hidden", timeout: 60000 });
 }
 
 await page.goto(BASE + "#/start");

@@ -208,7 +208,9 @@ export function HoverDetails({ request, children, className }: { request: Toolti
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    const onScroll = () => setOpen(false);
+    const onScroll = (event: Event) => {
+      if (!(event.target instanceof Node) || !tipRef.current?.contains(event.target)) setOpen(false);
+    };
     window.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, true);
     return () => {
@@ -242,6 +244,10 @@ export function HoverDetails({ request, children, className }: { request: Toolti
     setOpen(false);
     setPos(null);
   };
+  const leave = () => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(hide, 180);
+  };
 
   return (
     <div
@@ -252,12 +258,14 @@ export function HoverDetails({ request, children, className }: { request: Toolti
       // A mouse shows it on hover; the keyboard on focus (focus from a click or tap isn't
       // focus-visible); touch, which has no hover, toggles it with a tap.
       onPointerEnter={(e) => e.pointerType === "mouse" && show(120)}
-      onPointerLeave={(e) => e.pointerType === "mouse" && hide()}
+      onPointerLeave={(e) => e.pointerType === "mouse" && leave()}
       onPointerDown={(e) => {
         pointer.current = e.pointerType;
       }}
       onFocus={(e) => e.currentTarget.matches(":focus-visible") && show(0)}
-      onBlur={hide}
+      onBlur={(e) => {
+        if (!tipRef.current?.contains(e.relatedTarget)) hide();
+      }}
       onClick={(e) => {
         if (pointer.current === "mouse" || (e.target as HTMLElement).closest("a")) return;
         if (open) hide();
@@ -272,7 +280,13 @@ export function HoverDetails({ request, children, className }: { request: Toolti
             ref={tipRef}
             id={id}
             role="tooltip"
+            tabIndex={0}
             className="tooltip tooltip-float"
+            onPointerEnter={() => window.clearTimeout(timer.current)}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") leave();
+            }}
+            onBlur={hide}
             style={pos ? { left: pos.left, top: pos.top } : { left: -9999, top: 0, visibility: "hidden" }}
           >
             <PobTooltipBody tooltip={tooltip} />

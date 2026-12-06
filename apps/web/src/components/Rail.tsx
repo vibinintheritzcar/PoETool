@@ -1,4 +1,4 @@
-import { Check, FolderOpen, Gem, Info, MessageSquare, Network, Shirt, Sparkles } from "lucide-react";
+import { Check, FolderOpen, Gem, MessageSquare, Network, Settings, Shirt, Sparkles } from "lucide-react";
 import { href, type RoutePath } from "../app/router.ts";
 import { useJourney } from "../state/journey.tsx";
 
@@ -16,9 +16,7 @@ export function Rail({ current }: { current: RoutePath }) {
   const j = useJourney();
   const stepsLeft = j.steps.filter((st) => !j.done.includes(st.id)).length;
 
-  const diffCount = j.realDiff
-    ? j.realDiff.skills.length + j.realDiff.gear.length + (j.realDiff.passives?.missing.length ? 1 : 0)
-    : 0;
+  const diffCount = j.realDiff ? j.realDiff.skills.length + j.realDiff.gear.length + (j.realDiff.passives?.missing.length ? 1 : 0) : 0;
   const planSub = !j.character
     ? "Not started"
     : j.steps.length > 0
@@ -53,7 +51,8 @@ export function Rail({ current }: { current: RoutePath }) {
       label: "Upgrade plan",
       short: "Plan",
       sub: planSub,
-      state: j.steps.length > 0 && stepsLeft === 0 ? "done" : j.character && (j.target || j.character.source === "engine") ? "next" : "todo",
+      state:
+        j.steps.length > 0 && stepsLeft === 0 ? "done" : j.character && (j.target || j.character.source === "engine") ? "next" : "todo",
     },
   ];
 
@@ -64,6 +63,7 @@ export function Rail({ current }: { current: RoutePath }) {
     { path: "gear", label: "Gear", short: "Gear", icon: Shirt },
     { path: "skills", label: "Skills", short: "Skills", icon: Gem },
     { path: "ai", label: "AI advice", short: "AI", icon: Sparkles },
+    { path: "settings", label: "Settings", short: "Settings", icon: Settings },
   ];
 
   return (
@@ -73,7 +73,9 @@ export function Rail({ current }: { current: RoutePath }) {
         POETool
       </a>
 
-      <p className="rail-group" id="journey-label">Your journey</p>
+      <p className="rail-group" id="journey-label">
+        Your journey
+      </p>
       <ol className="journey" aria-labelledby="journey-label">
         {journey.map((s, i) => (
           <li key={s.path}>
@@ -94,7 +96,9 @@ export function Rail({ current }: { current: RoutePath }) {
         ))}
       </ol>
 
-      <p className="rail-group" id="explore-label">Explore</p>
+      <p className="rail-group" id="explore-label">
+        Explore
+      </p>
       <ul className="navlist" aria-labelledby="explore-label">
         {explore.map(({ path, label, short, icon: Icon }) => (
           <li key={path}>
@@ -109,15 +113,28 @@ export function Rail({ current }: { current: RoutePath }) {
         ))}
       </ul>
 
+      <details
+        className="rail-more"
+        onClick={(e) => {
+          if (e.target instanceof Element && e.target.closest("a")) e.currentTarget.open = false;
+        }}
+      >
+        <summary>More</summary>
+        <ul>
+          {explore.map(({ path, label }) => (
+            <li key={path}>
+              <a href={href(path)} aria-current={current === path ? "page" : undefined}>
+                {label}
+              </a>
+            </li>
+          ))}
+          <li>
+            <a href={href("feedback", { from: current })}>Send feedback</a>
+          </li>
+        </ul>
+      </details>
+
       <div className="rail-foot">
-        {(j.character?.example || j.target?.example) && (
-          <p className="example-note">
-            <Info aria-hidden="true" />
-            <span>
-              <strong>Example builds.</strong> Sample builds with real Path of Building numbers. Paste your own to see yours.
-            </span>
-          </p>
-        )}
         <a
           className="navlink feedbacklink"
           href={href("feedback", current === "feedback" || current === "lab" ? undefined : { from: current })}

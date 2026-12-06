@@ -164,8 +164,10 @@ end
 
 -- Loads a PoB build code (base64url of zlib-compressed XML), decoded exactly as PoB's import tab does.
 function poetool.load_code(code)
+	if #code > 1024 * 1024 then error("POETOOL_BUILD_TOO_LARGE") end
 	code = code:gsub("%s", "")
-	local xml = Inflate(common.base64.decode(code:gsub("-", "+"):gsub("_", "/")))
+	local xml = Inflate(common.base64.decode(code:gsub("-", "+"):gsub("_", "/")), 8 * 1024 * 1024)
+	if xml and #xml > 8 * 1024 * 1024 then error("POETOOL_BUILD_TOO_LARGE") end
 	if not xml or xml == "" then error("Not a valid Path of Building code") end
 	-- PoB reports invalid documents in a desktop popup rather than throwing.
 	-- Reject them here before they can replace a build in the headless app.
@@ -236,12 +238,24 @@ function poetool.summary()
 	local out = build.calcsTab.mainOutput
 	local mainSkill = build.calcsTab.mainEnv and build.calcsTab.mainEnv.player.mainSkill
 	local skillName = mainSkill and mainSkill.activeEffect and mainSkill.activeEffect.grantedEffect.name or nil
+	local config = build.configTab
+	local selected = config.configSets[config.activeConfigSetId]
+	local input = selected and selected.input or { }
+	local boss = config.varControls.enemyIsBoss
+	local preset = input.enemyIsBoss or (boss and boss.list[boss.selIndex] and boss.list[boss.selIndex].val)
+	local overrides = { }
+	for key, value in pairs(input) do
+		if key ~= "enemyIsBoss" and (key:find("^enemy") or key:find("^condition") or key:find("^use")) then
+			overrides[key] = value
+		end
+	end
 	return encode({
 		className = build.spec.curClassName,
 		ascendancy = build.spec.curAscendClassName,
 		level = build.characterLevel,
 		mainSkill = skillName,
 		treeVersion = build.spec.treeVersion,
+		context = { preset = preset, config = selected and selected.title or "Default", passiveTree = build.spec.title or "Default", overrides = overrides },
 		stats = headlineStats(out),
 	})
 end
@@ -696,7 +710,7 @@ local function rankGear(request)
 				local measured, after = pcall(calculate, { repSlotName = slotName, repItem = item })
 				if measured then
 					options[#options + 1] = { slot = slotName, name = item.title or item.name, base = item.baseName, rarity = item.rarity,
-						replaces = current and (current.title or current.name) or nil, after = after }
+						requiresLevel = item.requirements and item.requirements.level, replaces = current and (current.title or current.name) or nil, after = after }
 				end
 			end
 		end

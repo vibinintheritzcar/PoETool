@@ -22,7 +22,16 @@ import { readPobFiles } from "../pipeline/pob-files.mjs";
 
 const env = (name, fallback) => process.env[name]?.trim() || fallback;
 const build = env("BUILD", "example");
-const question = env("QUESTION", "What should I do next to make this character stronger, and why?");
+const presets = {
+  "next-upgrade": "What should I do next to make this character stronger, and why?",
+  survivability: "What should I do first to stop dying?",
+};
+const publicRun = process.env.PUBLIC_FIXTURE_ONLY === "1" || process.env.GITHUB_ACTIONS === "true";
+const questionInput = env("QUESTION", "next-upgrade");
+const question = publicRun ? presets[questionInput] : (presets[questionInput] ?? questionInput);
+if (publicRun && (!question || model !== DEFAULT_FREE_MODEL || !["example", "01", "09", "22"].includes(build))) {
+  throw new Error("Public CI accepts only committed fixtures and preset questions.");
+}
 const model = env("MODEL", DEFAULT_FREE_MODEL);
 const goal = env("GOAL", "balanced");
 const key = env("OPENROUTER_API_KEY", "");
@@ -110,7 +119,7 @@ if (!key) {
   say(`(The brief is ${brief.length} characters.)`);
 } else {
   const free = model === DEFAULT_FREE_MODEL || model.endsWith(":free");
-  const { json, model: answeredBy } = await chatJson({
+  const { json } = await chatJson({
     key,
     model,
     structured: env("STRUCTURED", "1") !== "0",
@@ -122,13 +131,29 @@ if (!key) {
     ],
   });
   const { answer, explained } = readSuggestions(json, ranked);
-  say(`**Answer** (${answeredBy}):`);
+  say("**Model answer**");
   say();
-  say(answer || "(The model gave no answer text.)");
+  const safeText = (text) =>
+    String(text)
+      .split(key)
+      .join("[REDACTED]")
+      .replace(/sk-or-v1-[a-z0-9]{24,}/gi, "[REDACTED]")
+      .slice(0, 8000);
+  out.push(
+    ...safeText(answer || "(The model gave no answer text.)")
+      .split("\n")
+      .map((line) => `    ${line}`),
+  );
   if (explained.length) {
     say();
     say("**The steps it picked, in its order:**");
-    explained.forEach((e, i) => say(`${i + 1}. ${e.title}: ${e.why}`));
+    explained.forEach((e, i) =>
+      out.push(
+        ...safeText(`${i + 1}. ${e.title}: ${e.why}`)
+          .split("\n")
+          .map((line) => `    ${line}`),
+      ),
+    );
   }
 }
 

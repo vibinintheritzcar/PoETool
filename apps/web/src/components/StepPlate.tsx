@@ -2,8 +2,9 @@ import { Check, Circle, CircleDot, Diamond, Eye, Gauge, Gem, Info, Network, Rota
 import { useState } from "react";
 import { href } from "../app/router.ts";
 import { STATS, describeChange, formatStat, label } from "../data/stats.ts";
-import { readLeague, saveLeague, tradeUrl } from "../data/trade.ts";
+import { readLeague, tradeUrl } from "../data/trade.ts";
 import type { Part, StatKey, Stats, UpgradeStep } from "../data/types.ts";
+import { useJourney } from "../state/journey.tsx";
 
 const KIND = {
   gear: { icon: Shirt, label: "Gear" },
@@ -36,9 +37,7 @@ function PartsBox({ parts }: { parts: Part[] }) {
                 <span className="part-name">{p.name}</span>
                 <span className="part-lines">
                   {p.lines.map((l) => (
-                    <span key={l}>
-                      {l}
-                    </span>
+                    <span key={l}>{l}</span>
                   ))}
                 </span>
               </span>
@@ -52,8 +51,18 @@ function PartsBox({ parts }: { parts: Part[] }) {
 
 /** Opens the official trade site on the item's base (or the unique), in the player's league. */
 function TradeNote({ step }: { step: UpgradeStep }) {
-  const [league, setLeague] = useState(readLeague);
+  const league = readLeague();
+  const [copyStatus, setCopyStatus] = useState("");
   const item = step.trade;
+  const mods = step.parts.flatMap((part) => part.lines);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(mods.join("\n"));
+      setCopyStatus("Modifiers copied.");
+    } catch {
+      setCopyStatus("Select the modifier text in this step to copy it.");
+    }
+  };
   return (
     <div className="inline-note trade-note" role="status">
       <Info aria-hidden="true" />
@@ -74,17 +83,15 @@ function TradeNote({ step }: { step: UpgradeStep }) {
             for the mods in the parts box.
           </p>
         )}
-        <label className="trade-league">
-          League{" "}
-          <input
-            className="field"
-            value={league}
-            onChange={(e) => setLeague(e.target.value)}
-            onBlur={() => saveLeague(league)}
-            spellCheck={false}
-            autoComplete="off"
-          />
-        </label>
+        <p>
+          League: {league} · <a href={href("settings")}>Change league</a>
+        </p>
+        {mods.length > 0 && (
+          <button className="btn btn-small" onClick={copy}>
+            Copy modifier text
+          </button>
+        )}
+        {copyStatus && <p role="status">{copyStatus}</p>}
       </div>
     </div>
   );
@@ -106,8 +113,13 @@ interface StepPlateProps {
 }
 
 export function StepPlate({ step, index, state, open, onToggle, previewing, onPreview, onDone, before, onRemove }: StepPlateProps) {
+  const j = useJourney();
   const [note, setNote] = useState(false);
   const Kind = KIND[step.kind];
+  const skill =
+    step.kind === "gem"
+      ? (j.character?.skills?.find((g) => g.main && g.skill === step.touches) ?? j.character?.skills?.find((g) => g.skill === step.touches))
+      : undefined;
   const bodyId = `step-${step.id}-body`;
   const changes = (Object.keys(step.effects) as StatKey[])
     .filter((k) => k in STATS)
@@ -182,7 +194,7 @@ export function StepPlate({ step, index, state, open, onToggle, previewing, onPr
               </a>
             )}
             {state !== "done" && step.kind === "gem" && (
-              <a className="btn btn-primary" href={href("skills")}>
+              <a className="btn btn-primary" href={href("skills", skill ? { skill: String(skill.group ?? skill.skill) } : undefined)}>
                 <Gem aria-hidden="true" />
                 Show in skills
               </a>

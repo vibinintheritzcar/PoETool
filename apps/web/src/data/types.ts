@@ -1,16 +1,7 @@
 // View models the UI renders. The engine (or the example scenario) fills them in.
-import type { ApplyChange, Check, NewerContent, Stages } from "../engine/protocol.ts";
+import type { ApplyChange, BuildSummary, Check, NewerContent, Stages } from "../engine/protocol.ts";
 
-export type StatKey =
-  | "dps"
-  | "life"
-  | "es"
-  | "mana"
-  | "toughness"
-  | "fire"
-  | "cold"
-  | "lightning"
-  | "chaos";
+export type StatKey = "dps" | "life" | "es" | "mana" | "toughness" | "fire" | "cold" | "lightning" | "chaos";
 
 export type Stats = Partial<Record<StatKey, number>>;
 export type Resistance = Extract<StatKey, "fire" | "cold" | "lightning" | "chaos">;
@@ -56,6 +47,7 @@ export interface BuildView {
   ascendancy?: string;
   mainSkill?: string;
   treeVersion?: string;
+  context?: BuildSummary["context"];
   /** Where it came from, in plain words. */
   origin: string;
   stats: Stats;

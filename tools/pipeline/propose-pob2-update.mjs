@@ -16,17 +16,28 @@ if (run("git", ["ls-remote", "--heads", "origin", branch])) {
   process.exit(0);
 }
 
+const refs = run("git", [
+  "ls-remote",
+  "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git",
+  `refs/tags/${latest}`,
+  `refs/tags/${latest}^{}`,
+]);
+const lines = refs.split("\n");
+const commit = (lines.find((line) => line.endsWith("^{}")) ?? lines[0])?.split("\t", 1)[0];
+if (!/^[0-9a-f]{40}$/.test(commit ?? "")) throw new Error(`Could not resolve the commit for ${latest}.`);
+
 run("git", ["config", "user.name", "github-actions[bot]"]);
 run("git", ["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"]);
 run("git", ["checkout", "-b", branch]);
 writeFileSync("pob2.version", `${latest}\n`);
+writeFileSync("pob2.commit", `${commit}\n`);
 run("git", ["commit", "-am", `Update PoB2 to ${latest}`]);
 run("git", ["push", "origin", branch]);
 
 const releaseUrl = `https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/tag/${latest}`;
 const body = `PoB2 [${latest}](${releaseUrl}) is out; POETool pins ${pinned}.
 
-This branch only changes \`pob2.version\`. CI rebuilds the engine from it, checks parity against native PoB2 and builds the site.
+This branch updates the PoB2 tag and commit pins. CI rebuilds the engine, checks parity against native PoB2 and builds the site.
 
 - **Parity passes:** merge, and the site deploys with the new PoB2.
 - **A golden build no longer loads** (removed items or passives): run \`pnpm corpus:generate\` on this branch, commit, and let CI run again.
