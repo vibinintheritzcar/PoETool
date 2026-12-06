@@ -97,17 +97,15 @@ export function FeedbackPage({ from }: { from: string | null }) {
 
       <section className="feedback-facts" aria-labelledby="facts-title">
         <h2 className="section-title" id="facts-title">
-          Good to know
+          Before you report
         </h2>
         <ul>
-          <li>GitHub reports are public. Your build code is only included if you paste it into the form.</li>
-          <li>For a wrong number, the build code lets the exact build be checked.</li>
-          <li>
-            This copy is <strong>{versionLine()}</strong>. The form fills that in for you.
-          </li>
+          <li>Reports on GitHub are public, so leave out anything private. Your build code is only shared if you paste it in.</li>
+          <li>If a number looks wrong, include your build code so we can open the same build and check it.</li>
+          <li>The report form adds your POETool version for you. Reporting somewhere else? Copy it with the button below.</li>
         </ul>
         <button className="btn btn-small" onClick={copyContext}>
-          {copiedContext ? "Report details copied" : "Copy report details"}
+          {copiedContext ? "Version and page copied" : "Copy version and page"}
         </button>
         {code && (
           <button className="btn btn-small" onClick={copy}>

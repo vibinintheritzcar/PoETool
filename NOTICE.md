@@ -3,6 +3,9 @@
 POETool is a fan-made tool. It is not affiliated with or endorsed by Grinding Gear Games.
 Path of Exile and Path of Exile 2 are trademarks of Grinding Gear Games.
 
+POETool's own code is under the MIT license in [LICENSE](LICENSE). Third-party components below keep
+their own licenses.
+
 ## Third-party software
 
 | Component | Use | License |
