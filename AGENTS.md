@@ -37,6 +37,9 @@ pnpm engine:bundle
 pnpm dev
 ```
 
+Item pictures are committed in `apps/web/public/item-art/`. On patch day, after `pnpm pob2:fetch`,
+run `pnpm catalog:items` to copy new ones from RePoE and commit the changes (D41).
+
 Dev runs at `localhost:5180`. Keep `vendor/pob2` a real folder for Docker parity. After
 editing `packages/engine/lua/host.lua`, run `pnpm engine:bundle` or copy it to
 `apps/web/public/engine/host.lua` before testing the browser.

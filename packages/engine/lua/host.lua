@@ -1059,7 +1059,8 @@ local function itemTooltip(slotName)
 	local ok, err = pcall(itemsTab.AddItemTooltip, itemsTab, tooltip, item, slot)
 	main.slotOnlyTooltips = slotOnly
 	if not ok then error(err, 0) end
-	return { lines = withItemLevel(tooltipLines(tooltip), item), header = tooltip.tooltipHeader or nil }
+	return { lines = withItemLevel(tooltipLines(tooltip), item), header = tooltip.tooltipHeader or nil,
+		item = { name = item.title or item.name, base = item.baseName, rarity = item.rarity } }
 end
 
 -- The item a gear step would leave in its slot, with PoB's comparison against what's equipped:
@@ -1088,7 +1089,8 @@ local function changeTooltip(change)
 	local shown, err = pcall(itemsTab.AddItemTooltip, itemsTab, tooltip, item, slot)
 	main.slotOnlyTooltips = slotOnly
 	if not shown then error(err, 0) end
-	return { lines = withItemLevel(tooltipLines(tooltip), item), header = tooltip.tooltipHeader or nil }
+	return { lines = withItemLevel(tooltipLines(tooltip), item), header = tooltip.tooltipHeader or nil,
+		item = { name = item.title or item.name, base = item.baseName, rarity = item.rarity } }
 end
 
 local function gemTooltipFor(groupIndex, name)

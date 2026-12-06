@@ -20,9 +20,12 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
   tampering, automation and trade abuse, not to showing game data.
 - **Supersedes** D8's rejection of reverse-engineering, for exported game data and art only.
   D8's other rules stand (no undocumented web endpoints, no scraping, no trade automation).
-- **First use:** item pictures (D39). RePoE lists each base type's and unique's picture path,
-  but GGG's image server only serves links that GGG's API signs, so the pictures have to be
-  extracted from the game's files and served by POETool itself, as the passive tree art is.
+- **First use:** item pictures (D39). GGG's image server only serves links its API signs, but
+  RePoE also hosts the pictures it exported, as WebP. `tools/pipeline/item-art.mjs` copies the
+  ones PoB2 knows (every unique, all but five PoB-only base variants; about 1,000 files, 12.5 MB)
+  into `apps/web/public/item-art/`, committed and served by POETool, so players' browsers never
+  contact RePoE or GGG and the CSP is unchanged. Rerun it on patch day (`pnpm catalog:items`).
+  The owner chose RePoE on 6 December 2026, as an exception to the D33 freeze.
 
 ### D40 · POETool becomes a full PoE2 helper, centred on your character
 
@@ -44,7 +47,7 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: ranked next steps
 
-### D39 · Items are drawn as Path of Building's tooltip, without item art
+### D39 · Items are drawn as Path of Building's tooltip, with the game's pictures
 
 - **Decision:** the gear page and gear steps show each item as the game does: a header in the
   rarity's colour, then PoB's own tooltip text (properties, requirements, modifiers, corruption,
@@ -55,18 +58,9 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
   get. Everything shown comes from PoB, so it matches desktop PoB (principle 1).
 - **Item level and "Requires:"** are shown as the game shows them: `host.lua` adds PoB's item
   level under the properties (PoB's tooltip leaves it out), and the card adds the colon.
-- **Not done: item pictures.** The owner asked for pictures of every item on 6 December 2026.
-  PoB2 ships none, and no permitted source (D8) lists them today:
-  - poe.ninja publishes no API documentation (checked 6 December 2026), so its endpoints count as
-    undocumented. Using them needs poe.ninja's permission.
-  - GGG's documented APIs give each item's `icon` URL (on `web.poecdn.com`), but only through
-    OAuth, which needs GGG to approve an application. With the public stash API, a build-time job
-    could collect a picture for every base type and unique.
-  - Datamined lists (game files, poe2db and the like) are reverse-engineering, which GGG's terms
-    and D8 rule out.
-- **Revisit** when GGG approves an OAuth application or poe.ninja gives permission. Showing
-  pictures from `web.poecdn.com` also needs it in the CSP's `img-src`, and a privacy note: the
-  player's browser would then contact GGG's image server.
+- **Pictures** sit under the text, as poe.ninja shows them: a unique's own picture, otherwise its
+  base type's. They first looked blocked (no documented poe.ninja API; GGG's image server only
+  serves signed links); D41 allowed exported game data, and RePoE hosts the pictures.
 
 ### D38 · One AI chat beside every page, with follow-ups
 

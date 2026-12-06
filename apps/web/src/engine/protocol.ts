@@ -194,6 +194,8 @@ export interface PobTooltip {
   header?: string;
   /** A skill the passive grants, shown beside it in PoB. */
   skill?: TooltipLine[];
+  /** For an item: its name (a unique's name), base type and rarity, to find its picture. */
+  item?: { name: string; base?: string; rarity?: string };
 }
 
 export interface ParityRow {
