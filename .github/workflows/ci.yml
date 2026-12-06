@@ -76,7 +76,7 @@ jobs:
       - name: Build web app
         run: pnpm --filter @poetool/web build
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: parity-report
@@ -98,14 +98,14 @@ jobs:
           SWEEP_URL=http://127.0.0.1:4173 pnpm sweep
 
       # Screenshots from the feature checks (badge, feedback form, item cards, AI chat), pass or fail.
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: feature-screenshots
           path: tests/golden/out/features
           if-no-files-found: ignore
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         with:
           name: preview-site
