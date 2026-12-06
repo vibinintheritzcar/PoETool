@@ -68,3 +68,17 @@ npx wrangler dev
 ```
 
 `wrangler dev` serves `apps/web/dist` with the same headers and fallback as production.
+
+## Updating PoB2
+
+The release watcher checks for a new stable PoB2 tag daily and more often around
+launch. It proposes a branch pinning both the tag and its resolved commit. If
+GitHub blocks automatic PR creation, use the link in the workflow's issue.
+
+For a manual update, review the stable release, resolve the commit behind its tag,
+and record both values in `pob2.version` and `pob2.commit`. Run `pnpm pob2:fetch`,
+`pnpm engine:wasm`, `pnpm ref:imports`, `pnpm parity`, and the catalogue and bundle
+steps in [AGENTS.md](../AGENTS.md). If a fixture uses removed game content,
+regenerate it deliberately. Treat a numerical parity difference as a release
+blocker. After merging and verifying deployment, test a real character and the
+official trade league using [the release plan](plan.md).

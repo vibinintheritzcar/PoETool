@@ -3,7 +3,7 @@
 The decisions that shape POETool, newest group first. Each entry says what was decided, why,
 and when to revisit it. To change one, add a new entry that supersedes it; don't edit history.
 
-The 25 decisions from the original planning session are in [MILESTONES.md §2](../MILESTONES.md#2-decisions).
+The 25 decisions from the original planning session are in [MILESTONES.md §2](https://github.com/vibinintheritzcar/PoETool/blob/4b4c87fa05a8c2194a790a82cb9d68ba40af0dab/MILESTONES.md#2-decisions).
 Where an entry below conflicts with one of them, the entry below wins, and the conflict is noted.
 
 ## 2026-12-06: ranked next steps
@@ -260,7 +260,7 @@ working decisions, which the owner hasn't reviewed yet.
 
 ### D18 · Decisions from the December audit
 
-Recorded by Codex during its audit ([docs/audit/](audit/handoff.md)); the owner hasn't reviewed them yet.
+Recorded by Codex during its audit ([earlier audit](history.md)); the owner hasn't reviewed them yet.
 
 - **Exact numbers:** keep pinned PoB2, and check three boundaries: native parity, the typed
   summary, and what players see. CI fails if parity compares nothing or misses a build.
@@ -280,7 +280,7 @@ Recorded by Codex during its audit ([docs/audit/](audit/handoff.md)); the owner 
 
 ## 2026-12-05: direction review
 
-Approved by the project owner after [the vision review](vision-review.md), which has the full
+Approved by the project owner after [the vision review](https://github.com/vibinintheritzcar/PoETool/blob/4b4c87fa05a8c2194a790a82cb9d68ba40af0dab/docs/vision-review.md), which has the full
 reasoning, gap analysis and sources.
 
 ### D1 · One calculator: PoB2 in WebAssembly
@@ -369,7 +369,7 @@ reasoning, gap analysis and sources.
 - **Decision:**
   - [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md): the one-page brief for any contributor or AI session.
   - This file: decisions.
-  - [MILESTONES.md](../MILESTONES.md): the plan.
+  - [Original milestone plan](https://github.com/vibinintheritzcar/PoETool/blob/4b4c87fa05a8c2194a790a82cb9d68ba40af0dab/MILESTONES.md): the plan at the time. The current plan is [plan.md](plan.md).
   - [PRODUCT.md](../apps/web/PRODUCT.md) and [DESIGN.md](../apps/web/DESIGN.md): product and design.
 - **Why:** work is mostly done by AI sessions that start cold, so settled questions shouldn't
   be reopened.

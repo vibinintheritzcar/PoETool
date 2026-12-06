@@ -45,21 +45,10 @@ that browser tab (a reload keeps it, closing the tab clears it) and goes only to
 When you ask, OpenRouter receives your
 question and a summary of your character and target. Contributor models can use that data for training.
 
-### What's real and what isn't yet
-
-| Real, from your build | Not yet |
-|---|---|
-| Stats measured by PoB2's engine | Account import (waiting on GGG approval) |
-| Resistance gaps and other problems | In-app economy prices |
-| Your next steps, ranked: supports, passives, your target's items and resistance fixes, each measured by PoB2's engine | Browsing popular builds, trade searches |
-| A character check-up for mistakes no single upgrade fixes (attributes, reservations, gem levels) | |
-| Steps tried together in PoB2's engine, and the changed build as a PoB code | |
-| Gem, passive and gear differences from your target | |
-| AI-suggested steps, each measured by PoB2's engine | |
-| Path of Building's hover details for passives, gear and gems, with what each adds or costs you | |
-| A note when your build has items, gems or passives newer than POETool's Path of Building, which its numbers leave out | |
-
-The example is two real builds (a Titan and a Warbringer target), calculated by PoB2's engine like any pasted build.
+You can inspect gear, skills and passives, compare with a guide, and test
+several changes together before copying the resulting PoB code. Gear steps can
+open official trade. A guide can be downloaded for the in-game Build Planner
+with the supported fields.
 
 ## Feedback
 
@@ -69,39 +58,9 @@ ask for the details that make a report quick to act on.
 
 ## Development
 
-Requirements: Node 22+, pnpm, Docker (for the WebAssembly compiler and the native
-reference runtime), and Python 3.14+ with Pillow (`pip install pillow==13.0.0`) for the tree art.
-
-```powershell
-pnpm install
-pnpm pob2:fetch      # pinned PoB2 release (pob2.version) -> vendor/pob2
-pnpm engine:wasm     # build the Lua runtime as WebAssembly
-pnpm parity          # check WebAssembly == native LuaJIT on the golden corpus
-pnpm catalog:tree    # passive tree catalogue for the UI
-pnpm catalog:art     # passive tree icons and frames from PoB2's art
-pnpm engine:bundle   # pack the engine and corpus into apps/web/public
-pnpm dev             # http://localhost:5180
-```
-
-Pull requests get a preview link; merging to `main` checks parity and deploys
-https://poe2.ritzcar.dev on Cloudflare ([docs/deploy.md](docs/deploy.md)). Updating to a new PoB2
-release is one line; see [docs/guild-release.md](docs/guild-release.md#updating-to-a-new-pob2-release).
-
-```
-apps/web/            React app
-packages/engine/     WebAssembly runtime: C glue, Lua host, TypeScript bridge
-  lua/host.lua       boots PoB2 headless and exposes the string API
-tools/pipeline/      fetch PoB2, build WebAssembly, bundle, extract tree
-tools/ref/           native reference driver, corpus generator, parity runner, tooltip probe
-tests/golden/builds  golden corpus (one build per ascendancy, plus extras)
-vendor/pob2/         pinned PoB2 checkout (not committed)
-```
-
-PoB's code is never modified. Any difference between LuaJIT and our runtime is fixed in
-`packages/engine/native/patch-lua.py` or `packages/engine/lua/host.lua`, and the golden
-suite must stay identical to native PoB2.
-
-The plan: [MILESTONES.md](MILESTONES.md). Design system: [apps/web/DESIGN.md](apps/web/DESIGN.md).
+See [AGENTS.md](AGENTS.md) for setup, verification and working rules,
+[the release plan](docs/plan.md) for current work, and [the deploy runbook](docs/deploy.md)
+for CI, previews and updating Path of Building.
 
 POETool is a fan project, not affiliated with or endorsed by Grinding Gear Games.
 Code: [MIT](LICENSE). Credits and third-party licenses: [NOTICE.md](NOTICE.md).
