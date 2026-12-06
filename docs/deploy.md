@@ -13,6 +13,9 @@ The site is **https://poe2.ritzcar.dev**, served as static files by Cloudflare W
 The build runs on GitHub Actions rather than Cloudflare's own Git builds, because it needs Docker
 (Emscripten and the native LuaJIT parity check).
 
+The [December 6 security audit](security-audit-2026-12-06.md) records credential scan
+coverage and the proposed split between preview and production access.
+
 ## One-time setup
 
 *Done on 5 December 2026: the token "POETool GitHub deploy" is saved as the secret. These steps are
