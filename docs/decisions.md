@@ -6,6 +6,42 @@ and when to revisit it. To change one, add a new entry that supersedes it; don't
 The 25 decisions from the original planning session are in [MILESTONES.md §2](https://github.com/vibinintheritzcar/PoETool/blob/4b4c87fa05a8c2194a790a82cb9d68ba40af0dab/MILESTONES.md#2-decisions).
 Where an entry below conflicts with one of them, the entry below wins, and the conflict is noted.
 
+## 2026-12-06: a full PoE2 helper
+
+### D41 · Datamined game data is allowed; scraping other sites still isn't
+
+- **Decision:** POETool may use game data exported from the game's files by open tools, such as
+  PoB2's own exporter (`vendor/pob2/src/Export`) or RePoE's PoE2 export, and art extracted from a
+  local game install at build time. It still may not scrape other sites (poe2db pages or their
+  image servers), automate trade, or touch the running game. The owner decided this on
+  6 December 2026.
+- **Why:** PoB2's data, which every number here already comes from, is itself exported from the
+  game files, and datamining sites like poe2db operate openly. GGG's objections are to client
+  tampering, automation and trade abuse, not to showing game data.
+- **Supersedes** D8's rejection of reverse-engineering, for exported game data and art only.
+  D8's other rules stand (no undocumented web endpoints, no scraping, no trade automation).
+- **First use:** item pictures (D39). RePoE lists each base type's and unique's picture path,
+  but GGG's image server only serves links that GGG's API signs, so the pictures have to be
+  extracted from the game's files and served by POETool itself, as the passive tree art is.
+
+### D40 · POETool becomes a full PoE2 helper, centred on your character
+
+- **Decision:** POETool grows from a build planner into a PoE2 helper. Every tool uses the
+  player's character or PoB2's game data; a question that needs neither goes to the AI chat
+  (D37, D38). The owner chose this on 6 December 2026.
+- **First tools, in order:**
+  1. **Is this item an upgrade?** Paste an item copied in game; PoB measures it against what
+     you wear, including resistances you'd lose.
+  2. **Map mod check:** paste a map's mods and see which are dangerous for your build.
+  3. **Crafting helper:** what can roll on a base, possible tiers, and what an essence or rune adds.
+  4. **Campaign and levelling guide:** quest rewards and where to get them, with a checklist.
+  5. Later, with permission or extraction: poe.ninja prices, item pictures, build discovery.
+- **Out of scope:** anything D8 still rules out (scraping, trade automation, overlays that read
+  the game), and reference pages copied from other sites.
+- **Timing:** the D33 freeze holds until the guild has used the site after the 1.0 launch; the
+  item checker comes first after that. Each tool leads with its answer (principle 3).
+- **Supersedes** D33's "one job" scope, but not its freeze. The name stays POETool.
+
 ## 2026-12-06: ranked next steps
 
 ### D39 · Items are drawn as Path of Building's tooltip, without item art

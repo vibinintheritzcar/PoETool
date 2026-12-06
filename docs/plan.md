@@ -4,6 +4,14 @@ The goal is a player who can paste a character, understand a useful upgrade
 within one minute and return with a refreshed build. Keep the workflow focused
 until five guildmates have used it. See [D33](decisions.md#d33--focus-one-job-no-new-features-until-the-guild-has-used-it).
 
+## Direction: a full PoE2 helper (D40, D41)
+
+POETool grows into a PoE2 helper centred on the player's character. After the guild
+has used the site (D33's freeze), build in this order: item checker (paste an item from
+the game), map mod check, crafting helper, levelling guide. Item pictures need an
+extraction tool that reads a local game install at build time (D41); GGG's image server
+only serves signed links, so they can't be linked by path.
+
 ## Current review
 
 [PR #34](https://github.com/vibinintheritzcar/PoETool/pull/34) (Codex) covers an empty
