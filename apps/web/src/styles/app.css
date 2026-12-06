@@ -1074,7 +1074,7 @@ a.example-tag:hover { border-color: var(--ink-2); }
   .jl-short { display: inline; }
   .compare-col { margin: calc(var(--s4) * -1) calc(var(--s4) * -1) 0; padding: var(--s3) var(--s4); }
   /* The whole page scrolls on phones, so the build header scrolls away and only the compare strip stays. */
-  .main:not(:has(.treepage)) { overflow-y: auto; grid-template-rows: auto auto; }
+  .main:not(:has(.treepage)) { overflow-y: auto; grid-template-rows: max-content auto; align-content: start; }
   .main:not(:has(.treepage)) .page { overflow: visible; }
   .jheader { padding: 10px var(--s4); row-gap: var(--s2); }
   .page { padding: var(--s4) var(--s4) var(--s7); }

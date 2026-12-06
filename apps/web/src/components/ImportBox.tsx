@@ -41,7 +41,6 @@ export function ImportBox({ role, label, hint, submitLabel, refresh, onDone }: I
         className="field"
         rows={4}
         spellCheck={false}
-        placeholder="eNrtfQtz2kjS8F9R..."
         value={code}
         onChange={(e) => setCode(e.target.value)}
         aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}

@@ -28,7 +28,9 @@ try {
   );
   await page.reload();
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("poetool.journey.v1")).character), null);
-  assert.equal(await page.getByRole("textbox", { name: "Open your character", exact: true }).inputValue(), "");
+  const importField = page.getByRole("textbox", { name: "Open your character", exact: true });
+  assert.equal(await importField.inputValue(), "");
+  assert.equal(await importField.getAttribute("placeholder"), null);
   assert.equal(await page.getByText("Try an example", { exact: true }).count(), 0);
   await page.getByRole("button", { name: "Quick walkthrough", exact: true }).click();
   await tour.getByRole("button", { name: "Skip" }).click();
