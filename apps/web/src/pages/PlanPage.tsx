@@ -23,13 +23,8 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
   const checkupUrgent = j.problems.filter((p) => p.id.startsWith("checkup-") && p.severity === "high");
 
   useEffect(() => {
-    if (focusStep) setOpen(focusStep);
-  }, [focusStep]);
-
-  // New advice opens on its first step again.
-  useEffect(() => {
-    setOpen(undefined);
-  }, [j.advice?.at]);
+    setOpen(focusStep ?? undefined);
+  }, [focusStep, j.advice?.at]);
 
   if (!j.character) return <EmptyCharacter />;
   const character = j.character;
