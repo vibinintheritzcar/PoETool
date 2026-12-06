@@ -643,7 +643,226 @@ local function whatifItem(change)
 	}
 end
 
--- One change, measured: { kind = "gem" | "passive" | "gear" | "item", ... } as JSON.
+-- The map mod check (D44): a waystone as the game copies it, each mod measured where PoB can.
+-- PoB2 has no map-mod options of its own, so a mod goes in the way a player would set it up by
+-- hand: player mods as Configuration "custom modifiers" (PoB's own parser reads them), monster
+-- damage, crit, speed and resistances as mods on the enemy, penetration as the enemy settings.
+-- Wordings are the game's, as PoB's trade data lists them. A mod PoB can't model is reported
+-- as such, never guessed.
+
+local MAP_HIT_KEYS = { "LifeRegenRecovery", "PhysicalMaximumHitTaken", "FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken", "ChaosMaximumHitTaken" }
+
+local function mapStats(out)
+	local stats = headlineStats(out)
+	for _, key in ipairs(MAP_HIT_KEYS) do stats[key] = out[key] end
+	return stats
+end
+
+-- Calculates the build with some map mods in effect, then puts the configuration back exactly
+-- as it was, even if the calculation failed.
+local function withMapMods(effect)
+	local config = build.configTab
+	local input = config.input
+	-- Keys and values apart: a setting that was empty (nil) has to be emptied again.
+	local keys, saved = { "customMods" }, { customMods = input.customMods }
+	for key in pairs(effect.inputs or { }) do
+		keys[#keys + 1] = key
+		saved[key] = input[key]
+	end
+	local ok, result = pcall(function()
+		for key, value in pairs(effect.inputs or { }) do input[key] = value end
+		if effect.player and #effect.player > 0 then
+			local own = input.customMods and input.customMods ~= "" and (input.customMods .. "\n") or ""
+			input.customMods = own .. concat(effect.player, "\n")
+		end
+		config:BuildModList()
+		for _, m in ipairs(effect.enemy or { }) do config.enemyModList:NewMod(m[1], m[2], m[3], "Waystone") end
+		local calcFunc = build.calcsTab.calcs.getMiscCalculator(build)
+		return mapStats(calcFunc({ }, true))
+	end)
+	for _, key in ipairs(keys) do input[key] = saved[key] end
+	config:BuildModList()
+	if not ok then error(result) end
+	return result
+end
+
+local ELEMENTS = { fire = "Fire", cold = "Cold", lightning = "Lightning", chaos = "Chaos" }
+
+-- The enemy's penetration of one resistance, raised by n (the settings hold a number or nothing).
+local function penInput(inputs, element, n)
+	local key = "enemy" .. element .. "Pen"
+	local input, placeholder = build.configTab.input, build.configTab.placeholder or { }
+	inputs[key] = (inputs[key] or tonumber(input[key]) or tonumber(placeholder[key]) or 0) + n
+end
+
+-- Each rule reads one line and returns how to measure it ({ player, enemy, inputs }) or a note.
+-- kind: "measured", "slower" (monsters take longer to kill), "note" (PoB can't model it),
+-- "reward" (more loot, no danger). Numbers come from the line.
+local MAP_RULES = {
+	{ "^([%+%-]?%d+)%% maximum Player Resistances$", function(n) return { player = { n .. "% to all maximum Resistances" } } end },
+	{ "^Monsters deal (%d+)%% increased Damage$", function(n) return { enemy = { { "Damage", "INC", tonumber(n) } } } end },
+	{ "^(%d+)%% increased Monster Damage$", function(n) return { enemy = { { "Damage", "INC", tonumber(n) } } } end },
+	{ "^Monsters deal (%d+)%% of Damage as Extra (%a+)$", function(n, t)
+		local element = ELEMENTS[t:lower()]
+		if not element then return nil end
+		return { enemy = { { "DamageGainAs" .. element, "BASE", tonumber(n) } }, element = element }
+	end },
+	{ "^Monster Damage Penetrates (%d+)%% Elemental Resistances$", function(n)
+		local inputs = { }
+		for _, e in ipairs({ "Fire", "Cold", "Lightning" }) do penInput(inputs, e, tonumber(n)) end
+		return { inputs = inputs }
+	end },
+	{ "^Monster Damage penetrates (%d+)%% of (%a+) Resistance$", function(n, t)
+		local element = ELEMENTS[t:lower()]
+		if not element then return nil end
+		local inputs = { }
+		penInput(inputs, element, tonumber(n))
+		return { inputs = inputs, element = element }
+	end },
+	{ "^Monsters have (%d+)%% increased Critical Hit Chance$", function(n) return { enemy = { { "CritChance", "INC", tonumber(n) } } } end },
+	{ "^Monsters have %+?(%d+)%% Critical Damage Bonus$", function(n) return { enemy = { { "CritMultiplier", "BASE", tonumber(n) } } } end },
+	{ "^%+(%d+)%% Monster Elemental Resistances$", function(n) return { enemy = { { "ElementalResist", "BASE", tonumber(n) } } } end },
+	{ "^Monsters take (%d+)%% increased Damage$", function(n) return { enemy = { { "DamageTaken", "INC", tonumber(n) } } } end },
+	{ "^(%d+)%% more Monster Life$", function(n) return { kind = "slower", amount = tonumber(n) } end },
+	{ "^Monsters gain (%d+)%% of maximum Life as Extra maximum Energy Shield$", function(n) return { kind = "slower", amount = tonumber(n) } end },
+	{ "^Players are periodically Cursed with (.+)$", function(name) return { player = { "You are Cursed with " .. name }, curse = name, periodic = true } end },
+	{ "^Players are Cursed with (.+)$", function(name) return { player = { "You are Cursed with " .. name }, curse = name } end },
+}
+
+-- Lines that only add loot or monsters to kill.
+local REWARD_PATTERNS = { "increased Quantity of", "increased Rarity of", "Pack Size", "Experience", "Waystones?", "increased number of",
+	"increased Magic Monsters", "increased number of Rare Monsters", "Monster Rarity", "chance to contain", "additional packs of" }
+
+local MAP_NOTES = {
+	{ "chance to Poison", "Monsters can poison you. Poison is chaos damage over time, so chaos resistance and life recovery matter." },
+	{ "chance to inflict Bleeding", "Monsters can make you bleed. Bleeding is physical damage over time, worse while you move." },
+	{ "patches of Ignited Ground", "Burning ground deals fire damage over time while you stand in it." },
+	{ "patches of Chilled Ground", "Chilled ground slows you while you stand in it." },
+	{ "patches of Shocked Ground", "Shocked ground makes you take more damage while you stand in it." },
+	{ "Mana Siphoning Ground", "Some ground drains your mana while you stand in it." },
+	{ "deal no damage for 3 out of every 10 seconds", "You and your minions deal no damage 30% of the time, so fights take longer." },
+	{ "additional Projectiles", "Monsters fire more projectiles, so ranged packs hit harder at close range." },
+	{ "increased Area of Effect", "Monster area attacks are bigger and harder to dodge." },
+	{ "increased Accuracy Rating", "Monsters hit you more often, so evasion helps less." },
+	{ "steal Power, Frenzy and Endurance charges", "Monsters can steal your charges." },
+	{ "Freeze Buildup", "Monsters freeze you faster." },
+	{ "Shock Chance", "Monsters shock you more often." },
+	{ "Stun Buildup", "Monsters stun you faster." },
+	{ "Flammability Magnitude", "Monsters ignite you more easily." },
+	{ "Elemental Ailment Application", "Monsters apply elemental ailments more easily." },
+	{ "Break Armour", "Monsters break your armour as they hit you." },
+	{ "Grasping Vine", "Monster hits slow you with vines." },
+	{ "Marked for Death", "You take more damage for a while after killing a rare or unique monster." },
+	{ "reduced Flask Charges", "Your flasks refill more slowly." },
+	{ "Ailment Threshold", "Your ailments build up more slowly on monsters." },
+	{ "Stun Threshold", "Monsters are harder to stun." },
+	{ "less effect of Curses on Monsters", "Your curses are weaker against monsters." },
+	{ "increased Attack, Cast and Movement Speed", "Monsters attack, cast and move faster, so you're hit more often." },
+	{ "increased Monster Attack Speed", "Monsters attack faster, so you're hit more often." },
+	{ "increased Monster Cast Speed", "Monsters cast faster, so you're hit more often." },
+	{ "increased Monster Movement Speed", "Monsters reach you sooner." },
+	{ "Monsters are Armoured", "Monsters take less physical damage." },
+	{ "Monsters are Evasive", "Monsters dodge more of your attacks." },
+	{ "increased Armour, Evasion and Energy Shield", "Monsters have tougher defences." },
+}
+
+local function mapLine(line)
+	for _, rule in ipairs(MAP_RULES) do
+		local caps = { line:match(rule[1]) }
+		if #caps > 0 then
+			local effect = rule[2]((table.unpack or unpack)(caps))
+			if effect then
+				effect.kind = effect.kind or "measured"
+				return effect
+			end
+		end
+	end
+	-- Other player mods: PoB reads them as a custom modifier when it can (e.g. "40% less ...").
+	local rest = line:match("^Players have (.+)$") or line:match("^Players (.+)$")
+	if rest then
+		local mods, extra = modLib.parseMod(rest)
+		if mods and #mods > 0 and not extra then return { kind = "measured", player = { rest } } end
+	end
+	for _, pattern in ipairs(REWARD_PATTERNS) do
+		if line:find(pattern) and not line:find("^Monsters") and not line:find("^Players") then return { kind = "reward" } end
+	end
+	for _, n in ipairs(MAP_NOTES) do
+		if line:find(n[1], 1, true) then return { kind = "note", note = n[2] } end
+	end
+	return { kind = "unknown" }
+end
+
+local function whatifMap(change)
+	local raw = tostring(change.raw or ""):gsub("\r\n?", "\n")
+	if trim(raw) == "" then error("Paste a waystone first.") end
+	local itemClass = raw:match("Item Class: ([^\n]+)")
+	if itemClass and not itemClass:find("Waystone") and not itemClass:find("Map") then
+		error("That's " .. trim(itemClass):lower() .. ", not a waystone. Copy a waystone in the game with Ctrl+C and paste it here.")
+	end
+	local tier = tonumber(raw:match("Waystone Tier: (%d+)") or raw:match("Map Tier: (%d+)") or "")
+	-- The game's text: blocks between "--------" lines. The first names the item; blocks of
+	-- "Name: value" lines are properties; the rest are mods.
+	local blocks, current = { }, { }
+	for line in (raw .. "\n"):gmatch("([^\n]*)\n") do
+		line = trim(line)
+		if line:find("^%-%-%-%-") then
+			if #current > 0 then blocks[#blocks + 1] = current end
+			current = { }
+		elseif line ~= "" then
+			current[#current + 1] = line
+		end
+	end
+	if #current > 0 then blocks[#blocks + 1] = current end
+	if #blocks == 0 then error("Paste a waystone first.") end
+	local name
+	for _, line in ipairs(blocks[1]) do
+		if not line:find("^Item Class:") and not line:find("^Rarity:") then name = line break end
+	end
+	local mods, unidentified, corrupted = { }, false, false
+	for i = 2, #blocks do
+		for _, line in ipairs(blocks[i]) do
+			if line == "Unidentified" then unidentified = true
+			elseif line == "Corrupted" then corrupted = true
+			elseif line:find("^[%a' ]+: ") or line:find("^Requires") or line:find("^Note:") then
+				-- a property ("Waystone Tier: 15"), requirement or note
+			else
+				mods[#mods + 1] = (line:gsub("%s*%((%a+)%)$", ""))
+			end
+		end
+	end
+	if not itemClass and not tier and #mods == 0 then
+		error("That doesn't look like a waystone. In the game, hover the waystone and press Ctrl+C, then paste here.")
+	end
+
+	-- The base comes from a fresh calculator too, so both sides are worked out the same way.
+	local before = withMapMods({ })
+	local results, all = { }, { player = { }, enemy = { }, inputs = { } }
+	for _, line in ipairs(mods) do
+		local effect = mapLine(line)
+		local entry = { line = line, kind = effect.kind, note = effect.note, amount = effect.amount, element = effect.element, curse = effect.curse }
+		if effect.kind == "measured" then
+			local ok, after = pcall(withMapMods, effect)
+			if ok then
+				entry.after = after
+				for _, l in ipairs(effect.player or { }) do all.player[#all.player + 1] = l end
+				for _, m in ipairs(effect.enemy or { }) do all.enemy[#all.enemy + 1] = m end
+				for key, value in pairs(effect.inputs or { }) do
+					-- Two penetration lines add up.
+					local start = tonumber(build.configTab.input[key]) or tonumber((build.configTab.placeholder or { })[key]) or 0
+					all.inputs[key] = (all.inputs[key] or start) + (value - start)
+				end
+			else
+				entry.kind = "note"
+				entry.note = "Path of Building couldn't measure this one."
+			end
+		end
+		results[#results + 1] = entry
+	end
+	local together = (#all.player > 0 or #all.enemy > 0 or next(all.inputs)) and withMapMods(all) or nil
+	return { before = before, mods = results, together = together, map = { name = name, tier = tier, unidentified = unidentified or nil, corrupted = corrupted or nil } }
+end
+
+-- One change, measured: { kind = "gem" | "passive" | "gear" | "item" | "map", ... } as JSON.
 function poetool.whatif(json)
 	local change = dkjson.decode(json)
 	if type(change) ~= "table" then error("whatif expects a JSON object") end
@@ -652,6 +871,7 @@ function poetool.whatif(json)
 	elseif change.kind == "passive" then result = whatifPassive(change)
 	elseif change.kind == "gear" then result = whatifGear(change)
 	elseif change.kind == "item" then result = whatifItem(change)
+	elseif change.kind == "map" then result = whatifMap(change)
 	else error("Unknown change kind: " .. tostring(change.kind)) end
 	return toJson(result)
 end

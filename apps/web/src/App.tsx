@@ -16,6 +16,7 @@ import { PlanPage } from "./pages/PlanPage.tsx";
 import { ProfilesPage } from "./pages/ProfilesPage.tsx";
 import { SkillsPage } from "./pages/SkillsPage.tsx";
 import { ItemCheckerPage } from "./pages/ItemCheckerPage.tsx";
+import { MapCheckPage } from "./pages/MapCheckPage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { TargetPage } from "./pages/TargetPage.tsx";
 import { JourneyProvider, useJourney } from "./state/journey.tsx";
@@ -65,6 +66,7 @@ const TITLES: Record<RoutePath, string> = {
   gear: "Gear",
   skills: "Skills",
   items: "Item checker",
+  maps: "Map check",
   ai: "AI settings",
   feedback: "Send feedback",
   settings: "Settings",
@@ -175,6 +177,7 @@ function Shell({ practice }: { practice: boolean }) {
             {current === "gear" && <GearPage />}
             {current === "skills" && <SkillsPage skill={query.get("skill")} />}
             {current === "items" && <ItemCheckerPage />}
+            {current === "maps" && <MapCheckPage />}
             {current === "ai" && <AiPage code={query.get("code")} state={query.get("state")} />}
             {current === "feedback" && <FeedbackPage from={query.get("from")} />}
             {current === "settings" && (

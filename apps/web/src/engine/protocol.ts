@@ -85,7 +85,9 @@ export type WhatIfChange =
   | { kind: "passive"; node: string | number }
   | { kind: "gear"; slot: string; base?: string; mods: string[] }
   /** An item as the game copies it (Ctrl+C), measured in every slot it fits. */
-  | { kind: "item"; raw: string };
+  | { kind: "item"; raw: string }
+  /** A waystone as the game copies it, each mod measured against the build. */
+  | { kind: "map"; raw: string };
 
 /** One change measured by PoB's calculator; stats use the summary's keys. */
 export interface WhatIfResult {
@@ -108,6 +110,21 @@ export interface WhatIfResult {
   // item (the item checker): the result in each slot it fits
   slots?: { slot: string; after: Record<string, number | undefined>; replaces?: string }[];
   item?: { name?: string; base?: string; rarity?: string; type?: string; corrupted?: boolean; unidentified?: boolean };
+  // map (the map check): each mod, and all measured mods together
+  mods?: MapModResult[];
+  together?: Record<string, number | undefined>;
+  map?: { name?: string; tier?: number; unidentified?: boolean; corrupted?: boolean };
+}
+
+/** One waystone mod: measured by PoB, slower kills (more monster life), a note PoB can't measure, loot, or unknown. */
+export interface MapModResult {
+  line: string;
+  kind: "measured" | "slower" | "note" | "reward" | "unknown";
+  after?: Record<string, number | undefined>;
+  note?: string;
+  amount?: number;
+  element?: string;
+  curse?: string;
 }
 
 /**
