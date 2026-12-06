@@ -14,7 +14,7 @@ import type { UpgradeStep } from "../data/types.ts";
 import { useJourney } from "../state/journey.tsx";
 import { EmptyCharacter } from "./EmptyCharacter.tsx";
 
-// Wide enough for the steps and a side column (the rail takes 228px, an open chat 400px more).
+// Wide enough for the steps and a side column (about 950px of page; an open chat takes 400px more).
 const media = (query: string) => ({
   subscribe: (onChange: () => void) => {
     const list = window.matchMedia(query);
@@ -23,8 +23,8 @@ const media = (query: string) => ({
   },
   matches: () => window.matchMedia(query).matches,
 });
-const WIDE = media("(min-width: 1180px)");
-const WIDE_WITH_CHAT = media("(min-width: 1600px)");
+const WIDE = media("(min-width: 960px)");
+const WIDE_WITH_CHAT = media("(min-width: 1380px)");
 const useWide = () => {
   const chat = useChat();
   const wide = useSyncExternalStore(WIDE.subscribe, WIDE.matches);
