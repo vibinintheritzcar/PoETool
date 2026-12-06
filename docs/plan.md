@@ -83,11 +83,12 @@ so: everything else works without an OpenRouter account.
 - [ ] Merge #43, then #44 (it retargets to main; merge main into it first for #45's README and
   feedback changes), and #45.
 - [ ] Parity 100% and CI green on main.
-- [ ] Automated sweep of every page and feature passes with no console errors (see below).
-- [ ] A small "Guild test" badge by the logo, linking to the feedback page.
-- [ ] Feedback page: remove Discord; offer the GitHub issue links and a built-in form that needs
-  no account (a Cloudflare Worker files the report as a GitHub issue, behind Turnstile).
-- [ ] Say on the AI chat and AI settings that AI is optional.
+- [x] Automated sweep of every page and feature passes with no console errors (see below).
+- [x] A small "Guild test" badge by the logo, linking to the feedback page.
+- [x] Feedback page: remove Discord; offer the GitHub issue links and a built-in form that needs
+  no account (a Cloudflare Worker files the report as a GitHub issue).
+- [ ] Owner: create the form's GitHub token and add it to the Worker ([deploy.md](deploy.md#the-feedback-forms-github-token)).
+- [x] Say on the AI chat and AI settings that AI is optional.
 - [ ] Enable "Allow GitHub Actions to create and approve pull requests" so the PoB2 and picture
   watchers can open PRs.
 
@@ -102,9 +103,10 @@ so: everything else works without an OpenRouter account.
 
 ### Automated testing
 
-- **Playwright sweep in CI** on each PR's preview: every page and feature, golden corpus builds,
-  stubbed OpenRouter, screenshots attached.
-- **Post-deploy smoke test** after each merge: production loads, the engine starts, a build
+- **Playwright in CI** on each PR: the sweep (every golden build on every page), the journey on a
+  phone-sized screen, and `tools/browser/features.mjs` (badge, feedback form, item cards, AI chat
+  with stubbed OpenRouter), with screenshots attached.
+- **Post-deploy smoke test** (`tools/browser/smoke.mjs`, in deploy.yml) after each merge: production loads, the engine starts, a build
   imports, the plan renders.
 - **Built-in browser walkthrough** by Claude, like a player, with about 10 characters picked by
   hand from poe.ninja's public builds (no scraping, D41). Their codes stay in a gitignored local

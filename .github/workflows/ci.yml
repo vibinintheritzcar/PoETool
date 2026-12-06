@@ -84,7 +84,8 @@ jobs:
           if-no-files-found: ignore
 
       # The browser sweep (M4): every golden build opened in the built app, ranked, and shown on
-      # every page, failing on console errors, NaN or Infinity on screen, or an empty plan.
+      # every page, failing on console errors, NaN or Infinity on screen, or an empty plan. Then the
+      # feature checks (D42), with OpenRouter and the feedback endpoint stubbed.
       - name: Install Chromium for the sweep
         run: pnpm exec playwright install --with-deps chromium
 
@@ -93,7 +94,16 @@ jobs:
           pnpm --filter @poetool/web exec vite preview --host 127.0.0.1 --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
           SWEEP_URL=http://127.0.0.1:4173 node tools/browser/journey.mjs
+          SWEEP_URL=http://127.0.0.1:4173 node tools/browser/features.mjs
           SWEEP_URL=http://127.0.0.1:4173 pnpm sweep
+
+      # Screenshots from the feature checks (badge, feedback form, item cards, AI chat), pass or fail.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: feature-screenshots
+          path: tests/golden/out/features
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository

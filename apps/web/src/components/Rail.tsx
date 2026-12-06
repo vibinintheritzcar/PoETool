@@ -67,10 +67,20 @@ export function Rail({ current }: { current: RoutePath }) {
 
   return (
     <nav className="rail" aria-label="Main">
-      <a className="brand" href={href(j.character ? "character" : "start")}>
-        <BrandMark />
-        POETool
-      </a>
+      <div className="brand-row">
+        <a className="brand" href={href(j.character ? "character" : "start")}>
+          <BrandMark />
+          POETool
+        </a>
+        {/* The guild test (D42): a small reminder that reports are wanted. */}
+        <a
+          className="test-badge"
+          href={href("feedback", current === "feedback" || current === "lab" ? undefined : { from: current })}
+          title="POETool is being tested by a few players. Tell us what's wrong or confusing."
+        >
+          Guild test
+        </a>
+      </div>
 
       <p className="rail-group" id="journey-label">
         Your journey

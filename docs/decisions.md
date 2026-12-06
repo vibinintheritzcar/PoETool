@@ -18,6 +18,10 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
   test still come before new tools, and D40's order (item checker first) stands.
 - **Why:** the owner wants feature work to continue alongside the test, and players shouldn't
   need a GitHub or Discord account to say something is wrong.
+- **The form** is POETool's first server code: a small Worker (`worker/index.js`) for `/api/*`
+  only, holding a GitHub token that can only create issues. It stores nothing. Spam protection is
+  a hidden field, a same-origin check and five reports a minute per address, not Turnstile, so no
+  outside service or CSP change is needed; add Turnstile if spam gets through.
 - **Revisit** after the 1.0 launch week.
 
 ## 2026-12-06: a full PoE2 helper

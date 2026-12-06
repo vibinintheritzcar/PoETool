@@ -41,4 +41,5 @@ followed by a successful return after the change.
 
 The React app is in `apps/web`. The PoB2 WebAssembly bridge is in `packages/engine`
 and runs in a dedicated browser worker. `pob2.version` and `pob2.commit` pin the
-reference release. Cloudflare serves static assets from the production branch.
+reference release. Cloudflare serves static assets from the production branch; the only
+Worker code is the no-account feedback form (`worker/index.js`, D42).
