@@ -6,6 +6,20 @@ and when to revisit it. To change one, add a new entry that supersedes it; don't
 The 25 decisions from the original planning session are in [MILESTONES.md §2](https://github.com/vibinintheritzcar/PoETool/blob/4b4c87fa05a8c2194a790a82cb9d68ba40af0dab/MILESTONES.md#2-decisions).
 Where an entry below conflicts with one of them, the entry below wins, and the conflict is noted.
 
+## 2026-12-06: the guild test
+
+### D42 · Guild test from 9 December; the feature freeze is lifted
+
+- **Decision:** 3–5 guildmates get https://poe2.ritzcar.dev on 9 December 2026, with #43, #44
+  and #45 merged. They play freely with their own characters, desktop first; AI is optional.
+  Feedback goes through the site: GitHub issue links plus a built-in form that needs no account.
+  Discord links are removed. The owner decided this on 6 December 2026.
+- **Supersedes D33:** the feature freeze is lifted now, not after five guildmates. Fixes from the
+  test still come before new tools, and D40's order (item checker first) stands.
+- **Why:** the owner wants feature work to continue alongside the test, and players shouldn't
+  need a GitHub or Discord account to say something is wrong.
+- **Revisit** after the 1.0 launch week.
+
 ## 2026-12-06: a full PoE2 helper
 
 ### D41 · Datamined game data is allowed; scraping other sites still isn't

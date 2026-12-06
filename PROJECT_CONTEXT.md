@@ -5,8 +5,8 @@ job is to answer “what should I change next?”: paste a character, read the m
 important issue and a measured recommendation, make a change in the game or Path
 of Building, then refresh the character to see what improved. A guide target and
 the AI chat are optional. Next come tools that use the character or PoB2's game
-data: an item checker, a map mod check, a crafting helper and a levelling guide,
-after the guild has used the site (D33's freeze).
+data: an item checker, a map mod check, a crafting helper and a levelling guide.
+The freeze is lifted (D42); fixes from the guild test come first.
 
 ## Product boundaries
 
