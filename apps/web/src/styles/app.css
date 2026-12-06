@@ -1184,6 +1184,16 @@ a.example-tag:hover { border-color: var(--ink-2); }
 .mapcheck-notes li { display: flex; flex-direction: column; gap: 2px; padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-box); font-size: var(--fs-s); }
 .mapcheck-notes li span { color: var(--ink-2); }
 .mapcheck-fine { margin-top: var(--s4); color: var(--dim); font-size: var(--fs-xs); max-width: 66ch; }
+
+/* Crafting helper (pages/CraftingPage.tsx): the map check's column, item checker's rows */
+.craft-label { font-size: var(--fs-s); font-weight: 650; }
+.crafting .field-select { max-width: 520px; }
+.craft-item { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-l); font-weight: 750; }
+.craft-item span { color: var(--ink-2); font-size: var(--fs-s); font-weight: 500; }
+.craft-side { display: flex; flex-direction: column; align-items: stretch; gap: var(--s3); }
+.craft-side > .btn { align-self: flex-start; }
+.craft-rest summary { color: var(--ink-2); font-size: var(--fs-s); cursor: pointer; }
+.craft-rest ul { display: flex; flex-direction: column; gap: 4px; margin-top: var(--s2); padding-left: var(--s4); color: var(--dim); font-size: var(--fs-s); }
 @media (prefers-reduced-motion: reduce) { .itemcheck-actions .spin { animation: none; } }
 .feedback-facts ul { list-style: disc; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; margin: var(--s3) 0 var(--s4); color: var(--ink-2); }
 .feedback-facts li::marker { color: var(--line-strong); }

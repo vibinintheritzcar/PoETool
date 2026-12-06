@@ -11,6 +11,7 @@ export type RoutePath =
   | "gear"
   | "skills"
   | "items"
+  | "craft"
   | "maps"
   | "ai"
   | "feedback"
@@ -27,6 +28,7 @@ const PATHS: RoutePath[] = [
   "gear",
   "skills",
   "items",
+  "craft",
   "maps",
   "ai",
   "feedback",

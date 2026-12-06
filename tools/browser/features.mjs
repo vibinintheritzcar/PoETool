@@ -209,6 +209,33 @@ await step("map check", async () => {
   await page.screenshot({ path: `${shots}/map-check.png`, fullPage: true });
 });
 
+// Same character: the helmet it wears, then a pasted ring, then a unique (refused).
+await step("crafting helper", async () => {
+  await page.getByRole("link", { name: "Items" }).or(page.getByRole("button", { name: "Items" })).first().click();
+  await page.getByRole("link", { name: "Crafting helper" }).first().click();
+  const source = page.getByRole("combobox", { name: "Item to craft on" });
+  await source.selectOption("Helmet");
+  await page.getByRole("button", { name: "Show what it could gain" }).click();
+  await page.getByRole("heading", { name: /^Prefixes: \d of 3 used$/ }).waitFor({ timeout: 60000 });
+  await page.getByRole("heading", { name: /^Suffixes: \d of 3 used$/ }).waitFor();
+  assert((await page.locator(".craft-side .itemcheck-slot").count()) > 0, "no helpful modifiers were listed for the helmet");
+  await page.getByText(/doesn't include the game's odds/).waitFor();
+
+  await source.selectOption("paste");
+  const box = page.getByRole("textbox", { name: "The item, copied from the game" });
+  await box.fill("Item Class: Rings\nRarity: Unique\nBlackheart\nIron Ring\n--------\nItem Level: 75\n");
+  await page.getByRole("button", { name: "Show what it could gain" }).click();
+  await page.getByText(/is unique, so it can't gain new modifiers/).waitFor({ timeout: 60000 });
+  await box.fill(
+    "Item Class: Rings\nRarity: Rare\nDoom Loop\nLazuli Ring\n--------\nItem Level: 75\n--------\n+20 to maximum Mana (implicit)\n--------\n+40 to maximum Life\n+30% to Lightning Resistance\n",
+  );
+  await page.getByRole("button", { name: "Show what it could gain" }).click();
+  await page.getByRole("heading", { name: "Prefixes: 1 of 3 used" }).waitFor({ timeout: 60000 });
+  await page.getByRole("heading", { name: "Suffixes: 1 of 3 used" }).waitFor();
+  await page.getByText(/Measured in place of your Ring 1/).waitFor();
+  await page.screenshot({ path: `${shots}/crafting.png`, fullPage: true });
+});
+
 await step("ai optional", async () => {
   await page.goto(base + "/#/ai");
   await page

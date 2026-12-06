@@ -862,7 +862,144 @@ local function whatifMap(change)
 	return { before = before, mods = results, together = together, map = { name = name, tier = tier, unidentified = unidentified or nil, corrupted = corrupted or nil } }
 end
 
--- One change, measured: { kind = "gem" | "passive" | "gear" | "item" | "map", ... } as JSON.
+-- The crafting helper (D44): the mods an item can still gain, each measured on the character.
+-- Eligibility follows PoB's own crafting screen (ItemsTab:UpdateAffixControl): the mod's type,
+-- its group not already on the item, a spawn weight above 0 for the base, and its level within
+-- the item level. PoB's mod data has no real spawn weights (all 1 or 0), so no odds are given.
+-- Each group offers its best tier at the item's level, measured at a middle roll.
+
+-- "+(5-8) to Strength" -> a pattern that matches "+7 to Strength" as the game prints it.
+local affixPatterns = { }
+local function affixPattern(text)
+	local cached = affixPatterns[text]
+	if cached then return cached end
+	local p = text:gsub("%((%-?[%d%.]+)%-(%-?[%d%.]+)%)", "\1"):gsub("%d+%.?%d*", "\1")
+	p = p:gsub("([%^%$%(%)%%%.%[%]%*%+%-%?])", "%%%1"):gsub("\1", "[%%d%%.]+")
+	affixPatterns[text] = "^" .. p .. "$"
+	return affixPatterns[text]
+end
+
+-- The affix (prefix or suffix) an explicit line most likely is, among those the base can roll.
+local function affixFor(item, line)
+	for modId, mod in pairs(item.affixes or { }) do
+		if (mod.type == "Prefix" or mod.type == "Suffix") and item:GetModSpawnWeight(mod) > 0 then
+			for _, text in ipairs(mod) do
+				if line:match(affixPattern(text)) then return modId, mod end
+			end
+		end
+	end
+	return nil
+end
+
+local function equippedName(slotName)
+	local slot = build.itemsTab.slots[slotName]
+	local item = slot and slot.selItemId and slot.selItemId ~= 0 and build.itemsTab.items[slot.selItemId] or nil
+	return item and (item.title or item.name) or nil
+end
+
+local function craftItem(change)
+	local item, slotName, current
+	local raw = tostring(change.raw or ""):gsub("\r\n?", "\n")
+	if trim(raw) ~= "" then
+		local ok, parsed = pcall(new, "Item", raw)
+		if not ok or not parsed or not parsed.base then
+			error("Path of Building couldn't read that as an item. In the game, hover the item and press Ctrl+C, then paste here.")
+		end
+		item = parsed
+	else
+		slotName = trim(change.slot)
+		local slot = build.itemsTab.slots[slotName]
+		current = slot and slot.selItemId and slot.selItemId ~= 0 and build.itemsTab.items[slot.selItemId] or nil
+		if not current then error("There's no item in your " .. slotName .. ".") end
+		item = new("Item", current:BuildRaw())
+	end
+
+	local name = item.title or item.name or item.baseName
+	if item.rarity == "UNIQUE" or item.rarity == "RELIC" then error(name .. " is unique, so it can't gain new modifiers.") end
+	if item.corrupted then error(name .. " is corrupted, so it can't be changed.") end
+	if item.mirrored then error(name .. " is mirrored, so it can't be changed.") end
+
+	-- Where it's measured: the slot asked for, else the first one it fits.
+	local slots = { }
+	for _, s in ipairs(CHECK_SLOTS) do
+		if build.itemsTab.slots[s] and build.itemsTab:IsItemValidForSlot(item, s) then slots[#slots + 1] = s end
+	end
+	if #slots == 0 then error(name .. " doesn't go in a gear slot the helper measures (weapons, armour, jewellery and belts).") end
+	if not slotName or not build.itemsTab.slots[slotName] then
+		slotName = slots[1]
+		for _, s in ipairs(slots) do
+			if trim(change.slot) == s then slotName = s end
+		end
+	end
+
+	-- What's on it now.
+	local used, groups, unknown = { Prefix = 0, Suffix = 0 }, { }, { }
+	for _, modLine in ipairs(item.explicitModLines or { }) do
+		local _, mod = affixFor(item, modLine.line)
+		if mod then
+			if not groups[mod.group] then used[mod.type] = used[mod.type] + 1 end
+			groups[mod.group] = true
+		else
+			unknown[#unknown + 1] = modLine.line
+		end
+	end
+	local perSide = item.rarity == "MAGIC" and 1 or 3
+	local limit = { Prefix = perSide, Suffix = perSide }
+
+	-- Each group the item can still gain: its best tier within the item level, and how many tiers
+	-- the group has above the item level.
+	local level = item.itemLevel or 1
+	local best, higher = { }, { }
+	for modId, mod in pairs(item.affixes or { }) do
+		if (mod.type == "Prefix" or mod.type == "Suffix") and not groups[mod.group] and item:GetModSpawnWeight(mod) > 0 then
+			if (mod.level or 0) <= level then
+				local b = best[mod.group]
+				if not b or (mod.level or 0) > (b.mod.level or 0) then best[mod.group] = { id = modId, mod = mod } end
+			else
+				higher[mod.group] = (higher[mod.group] or 0) + 1
+			end
+		end
+	end
+
+	local baseRaw = item:BuildRaw()
+	local before = calculate()
+	local asIs = calculate({ repSlotName = slotName, repItem = new("Item", baseRaw) })
+	local options = { Prefix = { }, Suffix = { } }
+	for group, b in pairs(best) do
+		local side = b.mod.type
+		if used[side] < limit[side] then
+			local lines, ranges = { }, { }
+			for _, text in ipairs(b.mod) do
+				lines[#lines + 1] = itemLib.applyRange(text, 0.5)
+				ranges[#ranges + 1] = text
+			end
+			local ok, after = pcall(function()
+				return calculate({ repSlotName = slotName, repItem = new("Item", baseRaw .. "\n" .. concat(lines, "\n")) })
+			end)
+			if ok then
+				local list = options[side]
+				list[#list + 1] = { group = group, lines = lines, ranges = ranges, level = b.mod.level, affix = b.mod.affix, higher = higher[group], after = after }
+			end
+		end
+	end
+
+	return {
+		before = before,
+		after = asIs,
+		slot = slotName,
+		fits = slots,
+		-- A pasted item is measured in place of what's in the slot now.
+		replaces = not current and equippedName(slotName) or nil,
+		item = { name = name, base = item.baseName, rarity = item.rarity, itemLevel = level, fromSlot = current and slotName or nil },
+		craft = {
+			prefixes = { used = used.Prefix, limit = limit.Prefix, options = options.Prefix },
+			suffixes = { used = used.Suffix, limit = limit.Suffix, options = options.Suffix },
+		},
+		unknown = unknown,
+	}
+end
+
+-- One change, measured: { kind = "gem" | "passive" | "gear" | "item" | "map" | "craft", ... } as JSON.
 function poetool.whatif(json)
 	local change = dkjson.decode(json)
 	if type(change) ~= "table" then error("whatif expects a JSON object") end
@@ -872,6 +1009,7 @@ function poetool.whatif(json)
 	elseif change.kind == "gear" then result = whatifGear(change)
 	elseif change.kind == "item" then result = whatifItem(change)
 	elseif change.kind == "map" then result = whatifMap(change)
+	elseif change.kind == "craft" then result = craftItem(change)
 	else error("Unknown change kind: " .. tostring(change.kind)) end
 	return toJson(result)
 end

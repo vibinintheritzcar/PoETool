@@ -87,7 +87,9 @@ export type WhatIfChange =
   /** An item as the game copies it (Ctrl+C), measured in every slot it fits. */
   | { kind: "item"; raw: string }
   /** A waystone as the game copies it, each mod measured against the build. */
-  | { kind: "map"; raw: string };
+  | { kind: "map"; raw: string }
+  /** The crafting helper: an equipped piece (slot) or a pasted one (raw), and the mods it could gain. */
+  | { kind: "craft"; slot?: string; raw?: string };
 
 /** One change measured by PoB's calculator; stats use the summary's keys. */
 export interface WhatIfResult {
@@ -109,11 +111,42 @@ export interface WhatIfResult {
   unknown?: string[];
   // item (the item checker): the result in each slot it fits
   slots?: { slot: string; after: Record<string, number | undefined>; replaces?: string }[];
-  item?: { name?: string; base?: string; rarity?: string; type?: string; corrupted?: boolean; unidentified?: boolean };
+  item?: {
+    name?: string;
+    base?: string;
+    rarity?: string;
+    type?: string;
+    corrupted?: boolean;
+    unidentified?: boolean;
+    itemLevel?: number;
+    /** The crafting helper: the slot an equipped piece came from. */
+    fromSlot?: string;
+  };
   // map (the map check): each mod, and all measured mods together
   mods?: MapModResult[];
   together?: Record<string, number | undefined>;
   map?: { name?: string; tier?: number; unidentified?: boolean; corrupted?: boolean };
+  // craft (the crafting helper): after = the item as it is; each option's after = with that mod added
+  fits?: string[];
+  craft?: { prefixes: CraftSide; suffixes: CraftSide };
+}
+
+export interface CraftSide {
+  used: number;
+  limit: number;
+  options: CraftOption[];
+}
+
+/** One modifier an item could gain: its best tier within the item level, at a middle roll. */
+export interface CraftOption {
+  group: string;
+  lines: string[];
+  ranges: string[];
+  level: number;
+  affix?: string;
+  /** Tiers of this group above the item level. */
+  higher?: number;
+  after: Record<string, number | undefined>;
 }
 
 /** One waystone mod: measured by PoB, slower kills (more monster life), a note PoB can't measure, loot, or unknown. */

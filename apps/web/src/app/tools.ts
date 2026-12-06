@@ -1,6 +1,6 @@
 // Every tool, grouped by activity (D44). The header, the phone menu and the home page all read this
 // list, so a new tool is added here once. Only working tools are listed; a group with none is hidden.
-import { ClipboardList, Map as MapIcon, ScanSearch, UserRound, type LucideIcon } from "lucide-react";
+import { ClipboardList, Hammer, Map as MapIcon, ScanSearch, UserRound, type LucideIcon } from "lucide-react";
 import type { RoutePath } from "./router.ts";
 
 export interface Tool {
@@ -53,6 +53,13 @@ export const TOOL_GROUPS: ToolGroup[] = [
         label: "Item checker",
         description: "Paste an item from the game and see what it would do in each slot it fits.",
         icon: ScanSearch,
+        needsBuild: true,
+      },
+      {
+        path: "craft",
+        label: "Crafting helper",
+        description: "See which modifiers an item could still gain, and which are worth aiming for on your character.",
+        icon: Hammer,
         needsBuild: true,
       },
     ],

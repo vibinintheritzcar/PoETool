@@ -48,6 +48,11 @@ with `{ kind: "map", raw }`. host.lua's `whatifMap` measures each mod alone and 
 mods as PoB custom modifiers, monster damage, crit and resistances as enemy mods, penetration as the
 enemy settings, each on a fresh calculator with the configuration put back after. `MAP_RULES` holds
 the game's wordings (from PoB's TradeSiteStats.lua); a mod PoB can't model is a plain-language note.
+The crafting helper (`#/craft`, `apps/web/src/pages/CraftingPage.tsx`) sends `{ kind: "craft", slot }`
+for an equipped piece or `{ kind: "craft", raw }` for a pasted one. host.lua's `craftItem` matches the
+item's lines to PoB's affixes to count used prefixes and suffixes, then measures the best tier of each
+group it could still gain (PoB's crafting-screen rules: type, group, base weight, item level) at a
+middle roll. PoB's mod data has no real spawn weights, so the page gives no odds.
 The "Check for new item pictures" workflow proposes RePoE changes daily on the `item-art-update`
 branch, and PoB2 update PRs include their pictures (see docs/deploy.md).
 
