@@ -5,6 +5,7 @@ import { STATS, describeChange, formatStat, label } from "../data/stats.ts";
 import { readLeague, tradeUrl } from "../data/trade.ts";
 import type { Part, StatKey, Stats, UpgradeStep } from "../data/types.ts";
 import { useJourney } from "../state/journey.tsx";
+import { ItemCard } from "./ItemCard.tsx";
 
 const KIND = {
   gear: { icon: Shirt, label: "Gear" },
@@ -45,6 +46,27 @@ function PartsBox({ parts }: { parts: Part[] }) {
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/**
+ * For a gear step, the item as it would be: the target's item, or yours with the new modifier
+ * highlighted, drawn by Path of Building. Other steps (and the example) list what they need.
+ */
+function StepItem({ step }: { step: UpgradeStep }) {
+  const change = step.change?.kind === "item" || step.change?.kind === "fix" ? step.change : null;
+  const box = <PartsBox parts={step.parts} />;
+  if (!change) return box;
+  return (
+    <div className="parts-card">
+      <ItemCard
+        request={{ kind: "change", change }}
+        label={<span>{change.kind === "fix" ? `Your ${change.slot.toLowerCase()}, with the new modifier` : "The item to get"}</span>}
+        mark={change.kind === "fix" ? change.line : undefined}
+        compareLabel="Everything it changes in Path of Building"
+        fallback={box}
+      />
     </div>
   );
 }
@@ -179,7 +201,7 @@ export function StepPlate({ step, index, state, open, onToggle, previewing, onPr
               ))}
             </div>
           </div>
-          <PartsBox parts={step.parts} />
+          <StepItem step={step} />
           <div className="step-actions">
             {state !== "done" && step.kind === "gear" && (
               <button className="btn btn-primary" onClick={() => setNote((n) => !n)} aria-expanded={note}>

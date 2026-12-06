@@ -1,8 +1,16 @@
 # Release plan and handoff
 
 The goal is a player who can paste a character, understand a useful upgrade
-within one minute and return with a refreshed build. Keep the workflow focused
-until five guildmates have used it. See [D33](decisions.md#d33--focus-one-job-no-new-features-until-the-guild-has-used-it).
+within one minute and return with a refreshed build. The guild test starts on
+9 December and the feature freeze is lifted (D42, superseding D33).
+
+## Direction: a full PoE2 helper (D40, D41)
+
+POETool grows into a PoE2 helper centred on the player's character. The freeze is
+lifted (D42); after fixes from the guild test, build in this order: item checker (paste an item from
+the game), map mod check, crafting helper, levelling guide. Item pictures need an
+extraction tool that reads a local game install at build time (D41); GGG's image server
+only serves signed links, so they can't be linked by path.
 
 ## Current review
 
@@ -33,6 +41,16 @@ this one, because the preview job uses the base branch's publishing tool. GitHub
 administrative changes: the owner can still protect main and enable
 alerts and private reporting.
 
+## AI chat and item cards (branch `ai-chat-items`, on top of `gemini-followup`)
+
+- **Ask AI chat** on every page (D38): model picker in its header, follow-up questions, works with
+  no character open for game questions. The plan's AI column now just opens it and lists the
+  steps it added. The AI advice page is now **AI settings** and left the rail.
+- **Low-cost models are back in the picker:** DeepSeek Flash (the new paid default), Muse Spark
+  1.3 Contributor and Claude Haiku, all under a cent a question (D36).
+- **Item cards** (D39): the gear page and gear steps show items as PoB's full tooltip, in the
+  rarity's colours. No item pictures yet: that needs the owner to pick a data source.
+
 ## AI models, wider plan, Gemini audit (branch `gemini-followup`)
 
 - **Free models:** a 429 on a free model was shown as "you've used your 50 a day" even when the
@@ -49,30 +67,53 @@ alerts and private reporting.
 - **Gemini's audit** is triaged in [docs/audits/gemini-2026-12-05](audits/gemini-2026-12-05/README.md):
   what was already fixed, fixed here, won't fix, and deferred by D33.
 
-## Before the guild release
+## Guild test (D42)
 
-- [ ] Try a real character import from signed-in poe.ninja and PoB desktop.
-- [ ] Test an actual phone and keyboard, including the walkthrough and a long tooltip.
-  Check the main flows with VoiceOver or NVDA when available.
-- [ ] Test OpenRouter connect, reload, forget and a free model response from the
-  owner's browser. Use the preset CI workflow for a separate synthetic check.
-- [ ] Open one official trade search in the right league and verify its search scope.
-- [ ] Upload a downloaded `.build` to the game and inspect the supported fields.
-- [ ] Add the guild's Discord link and share the site after the checks.
-- [ ] Verify headers and environment access after the deployment change.
-  Scan retained GitHub Actions logs and artifacts from an authorized network.
+**Who and when:** 3–5 guildmates, link shared on 9 December 2026 at https://poe2.ritzcar.dev
+(production; a merge deploys). The owner is a newer guild member, so the invite comes from them
+personally; no announcement is drafted.
 
-## Five player sessions
+**What they test:** free play with their own characters (PoB code or poe.ninja import): the
+character → target → plan journey, the Ask AI chat, gear and item cards, the tree and skills.
+Desktop first; phone reports are fixed when they come in. AI is optional and the site must say
+so: everything else works without an OpenRouter account.
 
-Ask each player to paste a character, name a next upgrade, make the change and
-come back with a refreshed code. Include a phone, a player who uses the
-walkthrough and a player who skips it. Record time to understanding and where
-they needed help. Ask what they pasted, what they did next and what they opened
-instead. Keep the tally manual, without telemetry or private build data.
+### Before the link goes out (go/no-go)
 
-Afterward, prioritize observed problems. Consider more measured candidates if
-players lack feasible choices, or permitted economy data if shopping repeatedly
-blocks them. The PoB2 update and fixes remain the release priority.
+- [ ] Merge #43, then #44 (it retargets to main; merge main into it first for #45's README and
+  feedback changes), and #45.
+- [ ] Parity 100% and CI green on main.
+- [x] Automated sweep of every page and feature passes with no console errors (see below).
+- [x] A small "Guild test" badge by the logo, linking to the feedback page.
+- [x] Feedback page: remove Discord; offer the GitHub issue links and a built-in form that needs
+  no account (a Cloudflare Worker files the report as a GitHub issue).
+- [ ] Owner: create the form's GitHub token and add it to the Worker ([deploy.md](deploy.md#the-feedback-forms-github-token)).
+- [x] Say on the AI chat and AI settings that AI is optional.
+- [ ] Enable "Allow GitHub Actions to create and approve pull requests" so the PoB2 and picture
+  watchers can open PRs.
+
+### During the test
+
+- **Reports** arrive as GitHub issues. Claude (or Codex) checks them when the owner asks, fixes
+  each on a branch and opens a PR with a preview; the owner merges.
+- **A broken deploy:** roll back to the last good version first ([deploy.md](deploy.md)), then fix
+  on a branch.
+- **PoB2 1.0 on 11 December:** merge the watcher's PR the same day once parity passes, and tell
+  testers to paste their characters again.
+
+### Automated testing
+
+- **Playwright in CI** on each PR: the sweep (every golden build on every page), the journey on a
+  phone-sized screen, and `tools/browser/features.mjs` (badge, feedback form, item cards, AI chat
+  with stubbed OpenRouter), with screenshots attached.
+- **Post-deploy smoke test** (`tools/browser/smoke.mjs`, in deploy.yml) after each merge: production loads, the engine starts, a build
+  imports, the plan renders.
+- **Built-in browser walkthrough** by Claude, like a player, with about 10 characters picked by
+  hand from poe.ninja's public builds (no scraping, D41). Their codes stay in a gitignored local
+  folder, never committed. For real AI answers, the owner pastes a free OpenRouter key into the
+  site in the browser pane themselves; keys never pass through chat.
+- **Computer use against desktop PoB2:** open the same characters in desktop PoB2 on the owner's
+  PC and compare the headline numbers with the site.
 
 ## Patch readiness
 

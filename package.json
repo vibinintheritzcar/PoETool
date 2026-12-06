@@ -12,6 +12,7 @@
     "engine:bundle": "node tools/pipeline/bundle-pob2.mjs",
     "catalog:tree": "node tools/pipeline/extract-tree.mjs",
     "catalog:art": "python -I tools/pipeline/extract-tree-art.py",
+    "catalog:items": "node tools/pipeline/item-art.mjs",
     "corpus:generate": "node tools/ref/generate-corpus.mjs",
     "ref:native": "node tools/ref/run-native.mjs",
     "ref:wasm": "node tools/ref/run-wasm.mjs",

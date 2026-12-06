@@ -1,13 +1,22 @@
-// POETool on Cloudflare Workers: static assets only (no Worker code), served at
-// https://poe2.ritzcar.dev. Deployed by .github/workflows/deploy.yml; see docs/deploy.md.
+// POETool on Cloudflare Workers: static assets, plus one small script for the no-account feedback
+// form (worker/index.js, D42), served at https://poe2.ritzcar.dev. Deployed by
+// .github/workflows/deploy.yml; see docs/deploy.md.
 {
   "name": "poetool",
   "compatibility_date": "2026-11-01",
+  "main": "./worker/index.js",
   "assets": {
     "directory": "./apps/web/dist",
+    "binding": "ASSETS",
     // The app uses hash routes, but a typed path like /plan still gets the app.
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // Only the feedback endpoint runs the script; every page and file is served as before.
+    "run_worker_first": ["/api/*"]
   },
+  "vars": { "FEEDBACK_REPO": "vibinintheritzcar/PoETool" },
+  // GITHUB_TOKEN is a secret, set once with `wrangler secret put GITHUB_TOKEN` (docs/deploy.md).
+  // Five reports a minute from one address is plenty for a person and stops a flood.
+  "ratelimits": [{ "name": "FEEDBACK_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }],
   // Cloudflare creates the DNS record and certificate for this hostname itself.
   "routes": [{ "pattern": "poe2.ritzcar.dev", "custom_domain": true }],
   // Production lives only on the custom domain; pull requests get workers.dev preview URLs.

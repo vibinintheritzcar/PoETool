@@ -37,6 +37,11 @@ pnpm engine:bundle
 pnpm dev
 ```
 
+Item pictures are committed in `apps/web/public/item-art/`. On patch day, after `pnpm pob2:fetch`,
+run `pnpm catalog:items` to copy new ones from RePoE and commit the changes (D41).
+The "Check for new item pictures" workflow proposes RePoE changes daily on the `item-art-update`
+branch, and PoB2 update PRs include their pictures (see docs/deploy.md).
+
 Dev runs at `localhost:5180`. Keep `vendor/pob2` a real folder for Docker parity. After
 editing `packages/engine/lua/host.lua`, run `pnpm engine:bundle` or copy it to
 `apps/web/public/engine/host.lua` before testing the browser.
@@ -44,12 +49,15 @@ editing `packages/engine/lua/host.lua`, run `pnpm engine:bundle` or copy it to
 Before a PR, run `pnpm test`, `pnpm typecheck` and `pnpm --filter @poetool/web build`.
 When engine code changes, also run `pnpm ref:imports` and `pnpm parity`. For browser
 journeys, run the production preview on port 4173, then `node tools/browser/journey.mjs`
-and `pnpm sweep`. Use `SWEEP_ONLY=3` for a quick corpus pass. Format touched code with
+and `pnpm sweep`, then `node tools/browser/features.mjs` (badge, feedback form, item
+cards, AI chat; OpenRouter and the feedback endpoint are stubbed). Use `SWEEP_ONLY=3` for a quick
+corpus pass. `tools/browser/smoke.mjs` checks the live site after each deploy. The feedback
+Worker (`worker/index.js`) can be run with `tools/deploy/node_modules/.bin/wrangler dev`. Format touched code with
 Prettier at width 140. Use a file-edit tool for CSS and regex changes.
 
 To see which OpenRouter free models exist and answer right now, run `node tools/ai/models.mjs`
 (with `OPENROUTER_API_KEY` set, it also probes each one), or the manual "Check which free AI
-models answer" workflow on `main`. Update `RECOMMENDED_FREE` in `apps/web/src/ai/openrouter.ts`
+models answer" workflow on `main`. Update `RECOMMENDED_FREE` (and `RECOMMENDED_PAID`) in `apps/web/src/ai/openrouter.ts`
 from it (D36).
 
 Update the closest source of truth in the same PR. Player instructions go in the README,

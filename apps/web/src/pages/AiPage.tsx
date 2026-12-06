@@ -1,16 +1,18 @@
-// AI advice settings: connect OpenRouter (or paste a key), pick a model, and see what gets sent.
+// AI settings: connect OpenRouter (or paste a key), pick a model, and see what gets sent.
 import { KeyRound, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   FREE_KEY_LIMIT,
   FREE_ROUTER,
   RECOMMENDED_FREE,
+  RECOMMENDED_PAID,
   costPerQuestion,
   finishConnect,
   forgetKey,
   keyInfo,
   listModels,
   questionCost,
+  recommendation,
   saveKey,
   setModel,
   shownModels,
@@ -19,16 +21,13 @@ import {
   type KeyInfo,
   type ModelInfo,
 } from "../ai/openrouter.ts";
+import { setChatOpen } from "../ai/chat.ts";
 import { href } from "../app/router.ts";
 import { ModelChecklist } from "../components/ModelChecklist.tsx";
 import { useJourney } from "../state/journey.tsx";
 
 const LIMITS = [2, 5, 10, 20];
 const usd = (v: number) => `$${v.toFixed(2)}`;
-const preferredBudgetModel = (model: ModelInfo) => {
-  const label = `${model.id} ${model.name}`.toLowerCase();
-  return label.includes("deepseek") || ["muse", "spark", "1.3", "contributor"].every((part) => label.includes(part));
-};
 
 export function AiPage({ code, state }: { code: string | null; state: string | null }) {
   const j = useJourney();
@@ -96,8 +95,8 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
     const recommended = RECOMMENDED_FREE.slice(1).flatMap(({ id }) => freeModels.filter((model) => model.id === id));
     const free = [FREE_ROUTER, ...recommended, ...freeModels.filter((model) => !recommended.includes(model))];
     const byCost = all.filter((m) => !m.free).sort((a, b) => questionCost(a) - questionCost(b));
-    const featured = byCost.filter(preferredBudgetModel);
-    const other = byCost.filter((m) => !preferredBudgetModel(m));
+    const featured = RECOMMENDED_PAID.flatMap(({ id }) => byCost.filter((model) => model.id === id));
+    const other = byCost.filter((m) => !featured.includes(m));
     const budget = [...featured, ...other.filter((m) => questionCost(m) < 0.01)];
     const paid = other.filter((m) => questionCost(m) >= 0.01);
     return { free, budget, paid, current: [...free, ...byCost].find((m) => m.id === ai.model) };
@@ -130,17 +129,19 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
     }
   };
 
-  const why = RECOMMENDED_FREE.find((r) => r.id === ai.model)?.why;
+  const why = recommendation(ai.model);
   const canAsk = j.character?.source === "engine";
 
   return (
     <div className="page aipage">
       <div className="pagehead">
-        <h1>AI advice</h1>
+        <h1>AI settings</h1>
         <p className="lede">
-          Ask what to do next for your build, or anything about the game, like where to farm. Build suggestions are measured by Path of
-          Building before they're added to your plan; general answers are marked as unchecked. Use your own OpenRouter key.
+          Connect your OpenRouter key and choose the models the chat offers. Ask from the <strong>Ask AI</strong> chat, which stays beside
+          every page: about your build, or anything about the game. Build suggestions are measured by Path of Building first; general
+          answers are marked as unchecked.
         </p>
+        <p className="lede">AI is optional. Your character, plan, tree, gear and skills all work without an OpenRouter account.</p>
       </div>
 
       {busy && code && (
@@ -327,16 +328,16 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
       {ai.key && (
         <div className="next-step" style={{ maxWidth: 760 }}>
           <p>
-            <strong>{canAsk ? "Ask on your upgrade plan" : "Open your character"}</strong>
+            <strong>Ask away</strong>
             <span>
               {canAsk
-                ? "The question box is at the top of the plan, and the steps it suggests appear right below it."
-                : "AI advice works on a character opened from a Path of Building code."}
+                ? "The chat knows your character and Path of Building's ranked steps."
+                : "Open a character from a Path of Building code to ask about your build. Game questions work now."}
             </span>
           </p>
-          <a className="btn btn-primary" href={href(canAsk ? "plan" : "start")}>
-            {canAsk ? "Go to the plan" : "Open your character"}
-          </a>
+          <button type="button" className="btn btn-primary" onClick={() => setChatOpen(true)}>
+            Open the AI chat
+          </button>
         </div>
       )}
     </div>

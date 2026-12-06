@@ -12,6 +12,7 @@ import { useJourney } from "../state/journey.tsx";
 let cacheCode = "";
 const cache = new Map<string, PobTooltip>();
 let running = false;
+let queue: Promise<unknown> = Promise.resolve();
 let waiting: { run: () => Promise<void>; drop: () => void } | null = null;
 
 /**
@@ -19,7 +20,7 @@ let waiting: { run: () => Promise<void>; drop: () => void } | null = null;
  * newest request waits; older waiting ones resolve to null. Moving the mouse across the tree
  * would otherwise queue one engine call per passive it crosses.
  */
-function fetchTooltip(engine: EngineClient, code: string, request: TooltipRequest): Promise<PobTooltip | null> {
+function fetchTooltip(engine: EngineClient, code: string, request: TooltipRequest, inline = false): Promise<PobTooltip | null> {
   if (code !== cacheCode) {
     cacheCode = code;
     cache.clear();
@@ -27,6 +28,23 @@ function fetchTooltip(engine: EngineClient, code: string, request: TooltipReques
   const key = JSON.stringify(request);
   const hit = cache.get(key);
   if (hit) return Promise.resolve(hit);
+  // Cards drawn on the page (a gear list) all need their tooltip, so they queue instead.
+  if (inline) {
+    const next = queue.then(async () => {
+      const again = code === cacheCode ? cache.get(key) : undefined;
+      if (again) return again;
+      try {
+        const tooltip = await engine.call("tooltip", code, request);
+        if (code === cacheCode) cache.set(key, tooltip);
+        return tooltip;
+      } catch (err) {
+        console.warn("POETool: no PoB tooltip for", request, err);
+        return null;
+      }
+    });
+    queue = next.then(() => undefined);
+    return next;
+  }
   return new Promise((resolve) => {
     const run = async () => {
       running = true;
@@ -60,7 +78,7 @@ function fetchTooltip(engine: EngineClient, code: string, request: TooltipReques
  * PoB's tooltip for `request` in the open character, or null while it's loading, when there's no
  * request, or when the character has no PoB code.
  */
-export function usePobTooltip(request: TooltipRequest | null): PobTooltip | null {
+export function usePobTooltip(request: TooltipRequest | null, inline = false): PobTooltip | null {
   const j = useJourney();
   const code = j.character?.source === "engine" ? j.character.code : undefined;
   const key = request && code ? JSON.stringify(request) : null;
@@ -72,7 +90,7 @@ export function usePobTooltip(request: TooltipRequest | null): PobTooltip | null
     let live = true;
     const req = JSON.parse(key) as TooltipRequest;
     getEngine()
-      .then((engine) => fetchTooltip(engine, code, req))
+      .then((engine) => fetchTooltip(engine, code, req, inline))
       .then((tooltip) => {
         if (live && tooltip) setResult({ code, key, tooltip });
       })
@@ -80,7 +98,7 @@ export function usePobTooltip(request: TooltipRequest | null): PobTooltip | null
     return () => {
       live = false;
     };
-  }, [key, code, getEngine]);
+  }, [key, code, getEngine, inline]);
 
   return key && result?.key === key && result.code === code ? result.tooltip : null;
 }
@@ -116,6 +134,9 @@ const COLOURS: Record<string, string> = {
 
 const CODE = /\^(x[0-9a-fA-F]{6}|\d)/g;
 
+/** A tooltip line without PoB's colour codes. */
+export const plain = (text: string) => text.replace(CODE, "").trim();
+
 /** Splits PoB's colour-coded text into coloured runs. */
 function runs(text: string): { colour?: string; text: string }[] {
   const out: { colour?: string; text: string }[] = [];
@@ -137,7 +158,7 @@ function runs(text: string): { colour?: string; text: string }[] {
   return out.filter((r) => r.text);
 }
 
-function Lines({ lines }: { lines: TooltipLine[] }) {
+export function Lines({ lines, mark }: { lines: TooltipLine[]; mark?: (text: string) => boolean }) {
   // Lines before the first separator at title size are the name (and base type).
   const firstSeparator = lines.findIndex((l) => l.separator);
   return (
@@ -151,7 +172,7 @@ function Lines({ lines }: { lines: TooltipLine[] }) {
         // Title-size lines further down head a part of the tooltip (a gem's second effect).
         const cls = title ? "pob-title" : size >= 20 ? "pob-heading" : size <= 14 ? "pob-small" : "pob-line";
         return (
-          <div key={i} className={`${cls}${line.italic ? " pob-flavour" : ""}`}>
+          <div key={i} className={`${cls}${line.italic ? " pob-flavour" : ""}${mark?.(plain(line.text ?? "")) ? " pob-mark" : ""}`}>
             {parts.map((r, k) => (
               <span key={k} style={r.colour ? { color: r.colour } : undefined}>
                 {r.text}
