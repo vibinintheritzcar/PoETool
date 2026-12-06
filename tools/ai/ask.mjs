@@ -125,6 +125,7 @@ if (!key) {
     model,
     structured: env("STRUCTURED", "1") !== "0",
     free,
+    reasoning: env("REASONING", "1") !== "0",
     schema: ADVICE_SCHEMA,
     messages: [
       { role: "system", content: systemPrompt(false) },

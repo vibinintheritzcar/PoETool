@@ -71,3 +71,14 @@ test("the model's order maps to ranked steps; unknown or repeated numbers are dr
   );
   assert.throws(() => readSuggestions({ answer: "", order: [], steps: [] }, ranked));
 });
+
+test("a general game question is marked as general and needs no ranked step", () => {
+  const r = readSuggestions(
+    { topic: "general", answer: "Farm low-tier maps until your resistances are capped.", order: [], steps: [] },
+    ranked,
+  );
+  assert.equal(r.general, true);
+  assert.equal(r.explained.length, 0);
+  assert.equal(readSuggestions({ topic: "build", answer: "Fix fire.", order: [], steps: [] }, ranked).general, false);
+  assert.match(systemPrompt(false), /where to farm/);
+});

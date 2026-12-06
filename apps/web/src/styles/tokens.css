@@ -24,7 +24,7 @@
   --ink-2: #c4cfd8;
   --dim: #93a3b2;
   --line: #3a4a59;
-  --line-strong: #5a6c7e;
+  --line-strong: #6e8195; /* 3:1 or more against ground, plate and plate-2 (WCAG 1.4.11) */
 
   /* The highlighter: only for "new in this step" and "do this next". */
   --mark: #f25ca2;

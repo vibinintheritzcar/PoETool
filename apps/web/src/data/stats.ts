@@ -89,7 +89,7 @@ export function describeChange(key: StatKey, before: number, after: number): str
     const pts = Math.round(after - before);
     return `${pts >= 0 ? "+" : "−"}${Math.abs(pts)}%`;
   }
-  if (!before) return `+${Math.round(after).toLocaleString("en-US")}`;
+  if (!before) return `${after >= 0 ? "+" : "−"}${Math.abs(Math.round(after)).toLocaleString("en-US")}`;
   const pct = Math.round(((after - before) / before) * 100);
   return `${pct >= 0 ? "+" : "−"}${Math.abs(pct)}%`;
 }

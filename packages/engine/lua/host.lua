@@ -1251,7 +1251,8 @@ function poetool.gc()
 	return tostring(math.floor(collectgarbage("count")))
 end
 
--- Development only: run a Lua snippet inside the engine and return its result.
+-- Build tools only (tools/pipeline/extract-tree.mjs): run a Lua snippet inside the engine and return
+-- its result. The web app can't reach it: the worker exposes a fixed list of methods, not this one.
 function poetool.eval(code)
 	local fn = assert((loadstring or load)(code, "=eval"))
 	return tostring(fn())
