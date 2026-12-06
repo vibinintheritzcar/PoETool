@@ -97,8 +97,25 @@ await step("item cards", async () => {
   await page.goto(base + "/?practice=1#/gear");
   await page.locator(".item-card").first().waitFor({ timeout: 90000 });
   await page.locator(".item-card-art").first().waitFor({ timeout: 30000 });
-  const art = await page.$$eval(".item-card-art", (imgs) => imgs.map((i) => i.complete && i.naturalWidth > 0));
-  assert(art.length > 0 && art.every(Boolean), `${art.filter((x) => !x).length} of ${art.length} pictures didn't load`);
+  // Pictures load lazily, so bring each into view and give it time to arrive before judging it.
+  const pictures = page.locator(".item-card-art");
+  const total = await pictures.count();
+  const missing = [];
+  for (let i = 0; i < total; i++) {
+    const img = pictures.nth(i);
+    await img.scrollIntoViewIfNeeded();
+    const ok = await img.evaluate((el) =>
+      el.complete && el.naturalWidth > 0
+        ? true
+        : new Promise((done) => {
+            el.addEventListener("load", () => done(el.naturalWidth > 0), { once: true });
+            el.addEventListener("error", () => done(false), { once: true });
+            setTimeout(() => done(el.complete && el.naturalWidth > 0), 15000);
+          }),
+    );
+    if (!ok) missing.push(await img.getAttribute("src"));
+  }
+  assert(total > 0 && missing.length === 0, `${missing.length} of ${total} pictures didn't load: ${missing.join(", ")}`);
   await page.screenshot({ path: `${shots}/gear.png` });
 });
 
