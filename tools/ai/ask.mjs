@@ -29,10 +29,11 @@ const presets = {
 const publicRun = process.env.PUBLIC_FIXTURE_ONLY === "1" || process.env.GITHUB_ACTIONS === "true";
 const questionInput = env("QUESTION", "next-upgrade");
 const question = publicRun ? presets[questionInput] : (presets[questionInput] ?? questionInput);
+// Read before the public-run check below uses it.
+const model = env("MODEL", DEFAULT_FREE_MODEL);
 if (publicRun && (!question || model !== DEFAULT_FREE_MODEL || !["example", "01", "09", "22"].includes(build))) {
   throw new Error("Public CI accepts only committed fixtures and preset questions.");
 }
-const model = env("MODEL", DEFAULT_FREE_MODEL);
 const goal = env("GOAL", "balanced");
 const key = env("OPENROUTER_API_KEY", "");
 
