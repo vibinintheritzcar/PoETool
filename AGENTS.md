@@ -12,8 +12,8 @@ Claude Code reads this file through [CLAUDE.md](CLAUDE.md).
    [MILESTONES.md §10](MILESTONES.md#10-immediate-next-steps) for the launch checklist.
 4. [docs/guild-release.md](docs/guild-release.md): the current release checklist, and how to update PoB2.
 5. [docs/deploy.md](docs/deploy.md): how deploys, previews and rollbacks work.
-6. [docs/audit/README.md](docs/audit/README.md): Codex's December audit, closed. Its files are history;
-   don't add to them.
+6. [December 6 product audit](docs/product-audit-2026-12-06.md): current findings and proposed fixes.
+   The [earlier audit](docs/audit/README.md) is historical evidence.
 
 ## Workflow
 
