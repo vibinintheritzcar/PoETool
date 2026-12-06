@@ -200,47 +200,49 @@ function passiveCandidates(r: RankResult): Candidate[] {
   });
 }
 
-function gearCandidates(r: RankResult, target: BuildView | null): Candidate[] {
-  return r.options.map((o) => {
-    const { dps, ehp, base } = measuredStep(r.before, o);
-    const slot = o.slot ?? "";
-    const where = slotLabel(slot);
-    const unique = o.rarity === "UNIQUE" || o.rarity === "RELIC";
-    const theirs = target?.gear?.find((g) => g.slot === (SLOT_NAMES[slot] ?? slot));
-    const itemName = unique ? (o.name ?? "the unique") : (o.base ?? "item");
-    return {
-      kind: "gear",
-      dps,
-      ehp,
-      cost: 1,
-      group: `gear-${slot}`,
-      step: {
-        ...base,
-        id: gearStepId(slot),
+function gearCandidates(r: RankResult, target: BuildView | null, level: number): Candidate[] {
+  return r.options
+    .filter((option) => option.requiresLevel === undefined || option.requiresLevel <= level)
+    .map((o) => {
+      const { dps, ehp, base } = measuredStep(r.before, o);
+      const slot = o.slot ?? "";
+      const where = slotLabel(slot);
+      const unique = o.rarity === "UNIQUE" || o.rarity === "RELIC";
+      const theirs = target?.gear?.find((g) => g.slot === (SLOT_NAMES[slot] ?? slot));
+      const itemName = unique ? (o.name ?? "the unique") : (o.base ?? "item");
+      return {
         kind: "gear",
-        change: theirs?.raw ? { kind: "item", slot, raw: theirs.raw } : undefined,
-        trade: o.base ? { type: o.base, name: unique ? o.name : undefined } : undefined,
-        title: unique
-          ? `Wear ${itemName} like your target`
-          : `Get ${/s$/.test(where) ? "" : /^[aeiou]/.test(where) ? "an " : "a "}${where} like your target's`,
-        why:
-          `${gainSentence(dps, ehp)}. Your target wears ${unique ? itemName : `a ${(o.rarity ?? "rare").toLowerCase()} ${itemName}`} here; ` +
-          `Path of Building measured it in place of ${o.replaces ? `your ${o.replaces}` : "your empty slot"}.` +
-          (unique ? "" : " An item with similar mods should measure close to this."),
-        touches: SLOT_NAMES[slot] ?? slot,
-        parts: [
-          {
-            qty: 1,
-            name: unique ? itemName : `${itemName}, ${where}`,
-            lines: theirs?.mods.slice(0, 8) ?? [],
-            tone: "rare",
-            icon: PART_ICON[slot] ?? "body",
-          },
-        ],
-        checkNote: `Measured in Path of Building with your target's exact item${o.replaces ? `, in place of your ${o.replaces}` : ""}.`,
-      },
-    };
-  });
+        dps,
+        ehp,
+        cost: 1,
+        group: `gear-${slot}`,
+        step: {
+          ...base,
+          id: gearStepId(slot),
+          kind: "gear",
+          change: theirs?.raw ? { kind: "item", slot, raw: theirs.raw } : undefined,
+          trade: o.base ? { type: o.base, name: unique ? o.name : undefined } : undefined,
+          title: unique
+            ? `Wear ${itemName} like your target`
+            : `Get ${/s$/.test(where) ? "" : /^[aeiou]/.test(where) ? "an " : "a "}${where} like your target's`,
+          why:
+            `${gainSentence(dps, ehp)}. Your target wears ${unique ? itemName : `a ${(o.rarity ?? "rare").toLowerCase()} ${itemName}`} here; ` +
+            `Path of Building measured it in place of ${o.replaces ? `your ${o.replaces}` : "your empty slot"}.` +
+            (unique ? "" : " Other items need their own measurement."),
+          touches: SLOT_NAMES[slot] ?? slot,
+          parts: [
+            {
+              qty: 1,
+              name: unique ? itemName : `${itemName}, ${where}`,
+              lines: [...(o.requiresLevel ? [`Requires level ${o.requiresLevel}`] : []), ...(theirs?.mods.slice(0, 8) ?? [])],
+              tone: "rare",
+              icon: PART_ICON[slot] ?? "body",
+            },
+          ],
+          checkNote: `Measured in Path of Building with your target's exact item${o.replaces ? `, in place of your ${o.replaces}` : ""}.`,
+        },
+      };
+    });
 }
 
 function fixCandidates(r: RankResult, gaps: Partial<Record<Element, number>>): Candidate[] {
@@ -266,7 +268,7 @@ function fixCandidates(r: RankResult, gaps: Partial<Record<Element, number>>): C
           title: `Add ${element} resistance to your ${where}`,
           why:
             `Your ${element} resistance is ${gap} points below the cap, so ${element} hits hurt more than they should. ` +
-            `Your ${where} has the fewest mods of your rare gear, so it's the easiest piece to replace with one that has the same mods plus ${line}.`,
+            `The measurement adds ${line} to your ${where}. Check whether you can obtain those mods together.`,
           touches: SLOT_NAMES[slot] ?? slot,
           change: { kind: "fix", slot, line },
           trade: o.base ? { type: o.base } : undefined,
@@ -342,7 +344,11 @@ export async function measureCandidates(
     },
     { stage: "gems", request: { kind: "gems" }, read: gemCandidates },
     { stage: "passives", request: { kind: "passives", maxCost: 8, target: targetNodes }, read: passiveCandidates },
-    { stage: "gear", request: targetGear.length ? { kind: "gear", gear: targetGear } : null, read: (r) => gearCandidates(r, target) },
+    {
+      stage: "gear",
+      request: targetGear.length ? { kind: "gear", gear: targetGear } : null,
+      read: (r) => gearCandidates(r, target, character.level),
+    },
   ];
   for (const { stage, request, read } of stages) {
     if (!request) continue;
@@ -463,6 +469,7 @@ export async function measurePairs(engine: PairEngine, code: string, ranking: Ra
       }
     }
   }
-  const gain = (p: Pair) => Math.max(p.together.dps - compound(p.alone[0].dps, p.alone[1].dps), p.together.ehp - compound(p.alone[0].ehp, p.alone[1].ehp));
+  const gain = (p: Pair) =>
+    Math.max(p.together.dps - compound(p.alone[0].dps, p.alone[1].dps), p.together.ehp - compound(p.alone[0].ehp, p.alone[1].ehp));
   return pairs.sort((x, y) => gain(y) - gain(x)).slice(0, 2);
 }

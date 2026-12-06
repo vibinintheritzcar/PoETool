@@ -1,9 +1,23 @@
 // Minimal hash router: #/plan?step=ring
 import { useEffect, useState } from "react";
 
-export type RoutePath = "start" | "character" | "profiles" | "target" | "plan" | "tree" | "gear" | "skills" | "ai" | "feedback" | "lab";
+export type RoutePath =
+  "start" | "character" | "profiles" | "target" | "plan" | "tree" | "gear" | "skills" | "ai" | "feedback" | "settings" | "lab";
 
-const PATHS: RoutePath[] = ["start", "character", "profiles", "target", "plan", "tree", "gear", "skills", "ai", "feedback", "lab"];
+const PATHS: RoutePath[] = [
+  "start",
+  "character",
+  "profiles",
+  "target",
+  "plan",
+  "tree",
+  "gear",
+  "skills",
+  "ai",
+  "feedback",
+  "settings",
+  "lab",
+];
 
 export interface Route {
   path: RoutePath | null;

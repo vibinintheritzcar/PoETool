@@ -6,7 +6,16 @@ import { EngineClient } from "../engine/client.ts";
 import type { BootInfo } from "../engine/protocol.ts";
 import { diffBuilds, type RealDiff } from "../data/diff.ts";
 import { buildFromEngine, problemsFor, verdictFor } from "../data/fromEngine.ts";
-import { chooseSteps, measureCandidates, measurePairs, rankingKey, type Goal, type Pair, type RankStage, type Ranking } from "../data/ranking.ts";
+import {
+  chooseSteps,
+  measureCandidates,
+  measurePairs,
+  rankingKey,
+  type Goal,
+  type Pair,
+  type RankStage,
+  type Ranking,
+} from "../data/ranking.ts";
 import type { BuildDiff, BuildView, Problem, ResistanceGaps, Stats, UpgradeStep } from "../data/types.ts";
 import type { BuildProfile } from "./profiles.ts";
 
@@ -20,6 +29,7 @@ interface Persisted {
   target: Saved;
   done: string[];
   goal?: Goal;
+  previous?: Stats | null;
 }
 
 const STORAGE_KEY = "poetool.journey.v1";
@@ -35,16 +45,17 @@ function readAdvice(): AdviceResult | null {
   }
 }
 
-/** A link with ?example=1 (in the hash route) opens the example pair when nothing is open yet. */
-function withExampleLink(p: Persisted): Persisted {
-  const wants = /[?&]example=1(&|$)/.test(location.hash);
-  return wants && !p.character ? { ...p, character: { kind: "example" }, target: { kind: "example" } } : p;
-}
-
 function readPersisted(): Persisted {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { character: null, target: null, done: [], ...JSON.parse(raw) };
+    if (raw) {
+      const saved: Persisted = { character: null, target: null, done: [], ...JSON.parse(raw) };
+      if (saved.character?.kind === "example")
+        return { ...saved, character: null, target: saved.target?.kind === "code" ? saved.target : null, done: [], previous: null };
+      if (saved.target?.kind === "example")
+        return { ...saved, target: null, done: saved.done.filter((id) => !id.startsWith("rank-gear-")) };
+      return saved;
+    }
   } catch {
     // Unreadable storage starts fresh.
   }
@@ -71,6 +82,9 @@ async function fetchExample(role: Role): Promise<string> {
 
 function friendlyError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
+  if (msg.includes("POETOOL_BUILD_TOO_LARGE")) return "This build is too large to open here. Open it in Path of Building desktop.";
+  if (msg.includes("POETOOL_ENGINE_TIMEOUT"))
+    return "Calculating this build took too long. Try again or open it in Path of Building desktop.";
   if (msg.split("\n", 1)[0] === "POETOOL_UNSUPPORTED_TREE") {
     return `This build uses a newer passive tree than Path of Building ${__POB_VERSION__}, which POETool runs. That happens right after a game update, until Path of Building releases its update; POETool updates the same day. Until then, open it in Path of Building for PoE 2 if yours is up to date.`;
   }
@@ -105,6 +119,7 @@ interface JourneyValue {
   setGoal(goal: Goal): void;
   /** The character's stats. */
   current: Stats;
+  previous: Stats | null;
   /** The previewed step's isolated result. */
   previewed: Stats | null;
   previewGaps?: ResistanceGaps;
@@ -112,8 +127,7 @@ interface JourneyValue {
   bootInfo: BootInfo | null;
   /** The shared engine worker, started on first use. */
   getEngine(): Promise<EngineClient>;
-  loadExample(role: Role): void;
-  importCode(role: Role, code: string): Promise<void>;
+  importCode(role: Role, code: string, refresh?: boolean): Promise<void>;
   openProfile(profile: BuildProfile): Promise<void>;
   retrySavedBuilds(): void;
   clear(role: Role): void;
@@ -126,8 +140,10 @@ interface JourneyValue {
 
 const JourneyContext = createContext<JourneyValue | null>(null);
 
-export function JourneyProvider({ children }: { children: ReactNode }) {
-  const initial = useRef(withExampleLink(readPersisted())).current;
+export function JourneyProvider({ children, practice = false }: { children: ReactNode; practice?: boolean }) {
+  const [initial] = useState<Persisted>(() =>
+    practice ? { character: { kind: "example" }, target: { kind: "example" }, done: [] } : readPersisted(),
+  );
   const [saved, setSaved] = useState<Record<Role, Saved>>({ character: initial.character, target: initial.target });
   const [builds, setBuilds] = useState<Record<Role, BuildView | null>>({
     character: null,
@@ -142,8 +158,9 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   const [engine, setEngine] = useState<EngineStatus>("off");
   const [done, setDone] = useState<string[]>(initial.done);
   const [preview, setPreview] = useState<string | null>(null);
+  const [previous, setPrevious] = useState<Stats | null>(initial.previous ?? null);
   const [bootInfo, setBootInfo] = useState<BootInfo | null>(null);
-  const [advice, setAdviceState] = useState<AdviceResult | null>(readAdvice);
+  const [advice, setAdviceState] = useState<AdviceResult | null>(() => (practice ? null : readAdvice()));
   const [goal, setGoalState] = useState<Goal>(initial.goal ?? "balanced");
   const [ranking, setRanking] = useState<Ranking | null>(null);
   const [rankStage, setRankStage] = useState<RankStage | null>(null);
@@ -152,25 +169,28 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   const clientRef = useRef<EngineClient | null>(null);
   const bootRef = useRef<Promise<EngineClient> | null>(null);
   const requests = useRef<Partial<Record<Role, symbol>>>({});
+  const openCodes = useRef<Partial<Record<Role, string>>>({});
 
   useEffect(() => {
-    const data: Persisted = { character: saved.character, target: saved.target, done, goal };
+    if (practice) return;
+    const data: Persisted = { character: saved.character, target: saved.target, done, goal, previous };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       setStorageError(false);
     } catch {
       setStorageError(true);
     }
-  }, [saved, done, goal]);
+  }, [saved, done, goal, previous, practice]);
 
   useEffect(() => {
+    if (practice) return;
     try {
       if (advice) localStorage.setItem(ADVICE_KEY, JSON.stringify(advice));
       else localStorage.removeItem(ADVICE_KEY);
     } catch {
       setStorageError(true);
     }
-  }, [advice]);
+  }, [advice, practice]);
 
   const setAdvice = useCallback((next: AdviceResult | null) => {
     setPreview(null);
@@ -262,7 +282,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadCode = useCallback(
-    async (role: Role, source: string | { example: true }, restoring = false) => {
+    async (role: Role, source: string | { example: true }, restoring = false, beforeRefresh?: Stats) => {
       const request = Symbol();
       requests.current[role] = request;
       setLoading((l) => ({ ...l, [role]: true }));
@@ -273,13 +293,16 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
         const client = await getEngine();
         const result = await client.call("loadCode", code);
         if (requests.current[role] !== request) throw new ImportError("A newer build replaced this request.");
+        const changed = openCodes.current[role] !== code;
+        openCodes.current[role] = code;
         setBuilds((b) => ({ ...b, [role]: buildFromEngine(result, code, role, example) }));
         setRestoreErrors((errors) => ({ ...errors, [role]: undefined }));
         if (!restoring) {
           setSaved((s) => ({ ...s, [role]: example ? { kind: "example" } : { kind: "code", code } }));
-          if (role === "character") {
-            setDone([]);
+          if (changed) {
+            setDone((previous) => (role === "character" ? [] : previous.filter((id) => !id.startsWith("rank-gear-"))));
             setPreview(null);
+            if (role === "character") setPrevious(beforeRefresh ?? null);
           }
         }
       } catch (err) {
@@ -293,36 +316,46 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     [finishLoad, getEngine],
   );
 
-  const importCode = useCallback(async (role: Role, raw: string) => {
-    const code = raw.trim();
-    if (!code) throw new ImportError("Paste a Path of Building code first.");
-    if (/^https?:\/\//i.test(code)) {
-      throw new ImportError("Open the link, copy its Path of Building code, and paste the code here.");
-    }
-    await loadCode(role, code);
-  }, [loadCode]);
+  const importCode = useCallback(
+    async (role: Role, raw: string, refresh = false) => {
+      if (raw.length > 1024 * 1024) throw new ImportError("This build is too large to open here. Open it in Path of Building desktop.");
+      const code = raw.trim();
+      if (!code) throw new ImportError("Paste a Path of Building code first.");
+      if (/^https?:\/\//i.test(code)) {
+        throw new ImportError("Open the link, copy its Path of Building code, and paste the code here.");
+      }
+      await loadCode(role, code, false, refresh && role === "character" ? builds.character?.stats : undefined);
+    },
+    [loadCode, builds.character],
+  );
 
-  const openProfile = useCallback(async ({ characterCode, targetCode }: BuildProfile) => {
-    if (ROLES.some((role) => requests.current[role])) throw new ImportError("Another build is still opening.");
-    const request = Symbol();
-    requests.current = { character: request, target: request };
-    setLoading({ character: true, target: true });
-    try {
-      const client = await getEngine();
-      const target = targetCode ? buildFromEngine(await client.call("loadCode", targetCode), targetCode, "target") : null;
-      const character = buildFromEngine(await client.call("loadCode", characterCode), characterCode, "character");
-      if (ROLES.some((role) => requests.current[role] !== request)) throw new ImportError("A newer build replaced this request.");
-      setBuilds({ character, target });
-      setSaved({ character: { kind: "code", code: characterCode }, target: targetCode ? { kind: "code", code: targetCode } : null });
-      setDone([]);
-      setPreview(null);
-      setRestoreErrors({});
-    } catch (err) {
-      throw err instanceof ImportError ? err : new ImportError(friendlyError(err));
-    } finally {
-      for (const role of ROLES) if (requests.current[role] === request) finishLoad(role);
-    }
-  }, [finishLoad, getEngine]);
+  const openProfile = useCallback(
+    async ({ characterCode, targetCode, progress }: BuildProfile) => {
+      if (ROLES.some((role) => requests.current[role])) throw new ImportError("Another build is still opening.");
+      const request = Symbol();
+      requests.current = { character: request, target: request };
+      setLoading({ character: true, target: true });
+      try {
+        const client = await getEngine();
+        const target = targetCode ? buildFromEngine(await client.call("loadCode", targetCode), targetCode, "target") : null;
+        const character = buildFromEngine(await client.call("loadCode", characterCode), characterCode, "character");
+        if (ROLES.some((role) => requests.current[role] !== request)) throw new ImportError("A newer build replaced this request.");
+        openCodes.current = { character: characterCode, target: targetCode ?? undefined };
+        setBuilds({ character, target });
+        setSaved({ character: { kind: "code", code: characterCode }, target: targetCode ? { kind: "code", code: targetCode } : null });
+        setDone(progress?.done ?? []);
+        setGoalState(progress?.goal ?? "balanced");
+        setPrevious(null);
+        setPreview(null);
+        setRestoreErrors({});
+      } catch (err) {
+        throw err instanceof ImportError ? err : new ImportError(friendlyError(err));
+      } finally {
+        for (const role of ROLES) if (requests.current[role] === request) finishLoad(role);
+      }
+    },
+    [finishLoad, getEngine],
+  );
 
   // Builds saved as codes are re-read through the engine on the next visit.
   useEffect(() => {
@@ -335,23 +368,24 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   const retrySavedBuilds = useCallback(() => {
     for (const role of ROLES) {
       const build = saved[role];
-      if (restoreErrors[role] && build && !requests.current[role]) void loadCode(role, build.kind === "code" ? build.code : { example: true }, true);
+      if (restoreErrors[role] && build && !requests.current[role])
+        void loadCode(role, build.kind === "code" ? build.code : { example: true }, true);
     }
   }, [loadCode, restoreErrors, saved]);
 
-  const loadExample = useCallback((role: Role) => {
-    loadCode(role, { example: true }).catch((err: unknown) => {
-      setRestoreErrors((errors) => ({ ...errors, [role]: err instanceof Error ? err.message : String(err) }));
-    });
-  }, [loadCode]);
-
-  const clear = useCallback((role: Role) => {
-    finishLoad(role);
-    setRestoreErrors((errors) => ({ ...errors, [role]: undefined }));
-    setBuilds((b) => ({ ...b, [role]: null }));
-    setSaved((s) => ({ ...s, [role]: null }));
-    setPreview(null);
-  }, [finishLoad]);
+  const clear = useCallback(
+    (role: Role) => {
+      finishLoad(role);
+      delete openCodes.current[role];
+      setRestoreErrors((errors) => ({ ...errors, [role]: undefined }));
+      setBuilds((b) => ({ ...b, [role]: null }));
+      setSaved((s) => ({ ...s, [role]: null }));
+      setPreview(null);
+      setDone((previous) => (role === "character" ? [] : previous.filter((id) => !id.startsWith("rank-gear-"))));
+      if (role === "character") setPrevious(null);
+    },
+    [finishLoad],
+  );
 
   const toggleDone = useCallback((id: string) => {
     setPreview(null);
@@ -388,7 +422,8 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       verdict,
       realDiff,
       advice: ownAdvice,
-      pairs: ownRanking && pairs?.key === ownRanking.key ? pairs.pairs.filter((p) => p.ids.every((id) => steps.some((s) => s.id === id))) : [],
+      pairs:
+        ownRanking && pairs?.key === ownRanking.key ? pairs.pairs.filter((p) => p.ids.every((id) => steps.some((s) => s.id === id))) : [],
       ranking: {
         status: !character ? "off" : ownRanking ? "done" : "busy",
         stage: rankStage ?? undefined,
@@ -399,12 +434,12 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       goal,
       setGoal,
       current,
+      previous,
       previewed,
       previewGaps: previewStep ? (previewStep.measurement?.resistanceGaps ?? {}) : undefined,
       isExample,
       bootInfo,
       getEngine,
-      loadExample,
       importCode,
       openProfile,
       retrySavedBuilds,
@@ -414,7 +449,31 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       setAdvice,
       removeStep,
     };
-  }, [builds, loading, restoreErrors, storageError, engine, done, preview, bootInfo, advice, ranking, rankStage, pairs, goal, setGoal, getEngine, loadExample, importCode, openProfile, retrySavedBuilds, clear, toggleDone, setAdvice, removeStep]);
+  }, [
+    builds,
+    loading,
+    restoreErrors,
+    storageError,
+    engine,
+    done,
+    preview,
+    previous,
+    bootInfo,
+    advice,
+    ranking,
+    rankStage,
+    pairs,
+    goal,
+    setGoal,
+    getEngine,
+    importCode,
+    openProfile,
+    retrySavedBuilds,
+    clear,
+    toggleDone,
+    setAdvice,
+    removeStep,
+  ]);
 
   return <JourneyContext.Provider value={value}>{children}</JourneyContext.Provider>;
 }

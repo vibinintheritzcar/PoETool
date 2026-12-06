@@ -236,6 +236,7 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
                 Manage keys on OpenRouter
               </a>
             </div>
+            <p className="ai-credit">Forgetting removes the key from this tab. Use OpenRouter to revoke it.</p>
           </div>
         ) : (
           <div className="ai-connect">
@@ -310,8 +311,8 @@ export function AiPage({ code, state }: { code: string | null; state: string | n
         </h2>
         <ul>
           <li>
-            Your character's level, class, numbers, skills, gear mods and passives, the steps Path of Building ranked for you, the same
-            for your target build if you picked one, and your question.
+            Your character's level, class, numbers, skills, gear mods and passives, the steps Path of Building ranked for you, the same for
+            your target build if you picked one, and your question.
           </li>
           <li>Your key goes only to OpenRouter.</li>
           <li>OpenRouter can pass your request to the company running the model, whose privacy terms apply.</li>

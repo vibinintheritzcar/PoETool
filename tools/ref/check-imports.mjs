@@ -27,6 +27,8 @@ const unsupported = xml.replace(/(<Spec\b[^>]*\btreeVersion=")[^"]+/, "$1future"
 assert.notEqual(unsupported, xml, "The fixture needs a tree version to replace.");
 assert.throws(() => engine.call("load_code", code(unsupported)), /POETOOL_UNSUPPORTED_TREE/);
 assert.throws(() => engine.call("load_code", code("This is not a PoB build.")), /Invalid Path of Building XML/);
+assert.throws(() => engine.call("load_code", " ".repeat(1024 * 1024 + 1)), /POETOOL_BUILD_TOO_LARGE/);
+assert.throws(() => engine.call("load_code", code(" ".repeat(8 * 1024 * 1024 + 1))), /POETOOL_BUILD_TOO_LARGE/);
 assert.deepEqual(JSON.parse(engine.call("summary")), original);
 engine.call("load_code", engine.call("export_code"));
 assert.deepEqual(JSON.parse(engine.call("summary")), original);
@@ -105,7 +107,7 @@ const missing = JSON.parse(engine.call("missing"));
 assert.deepEqual(missing.items, [{ slot: rare.slot, name: "Band of Tomorrow" }]);
 assert.deepEqual(missing.gems, ["From the Future"]);
 assert.equal(missing.passives, 1);
-const disabled = lines.map((line, index) => index === gemLine ? line.replace('enabled="true"', 'enabled="false"') : line);
+const disabled = lines.map((line, index) => (index === gemLine ? line.replace('enabled="true"', 'enabled="false"') : line));
 assert.notEqual(disabled[gemLine], lines[gemLine], "The test fixture's unrecognised gem must start enabled.");
 engine.call("load_code", code(disabled.join("\n")));
 assert.deepEqual(JSON.parse(engine.call("missing")), { ...missing, gems: [] });
@@ -126,9 +128,13 @@ const ownGear = JSON.parse(engine.call("details")).gear.filter((g) => g.raw);
 assert(ownGear.length > 0, "Details carry each item's text.");
 const sameGear = rank({ kind: "gear", gear: ownGear.map((g) => ({ slot: g.slot, raw: g.raw })) });
 assert(sameGear.options.length > 0);
-for (const o of sameGear.options) assert.equal(o.after.CombinedDPS, sameGear.before.CombinedDPS, `Re-equipping your own ${o.slot} changes nothing.`);
+for (const o of sameGear.options)
+  assert.equal(o.after.CombinedDPS, sameGear.before.CombinedDPS, `Re-equipping your own ${o.slot} changes nothing.`);
 const fixes = rank({ kind: "fixes", fixes: [{ element: "Chaos", amount: 10 }] });
-assert(fixes.options.length <= 1 && fixes.options.every((o) => o.line === "+10% to Chaos Resistance" && o.after.ChaosResist > fixes.before.ChaosResist));
+assert(
+  fixes.options.length <= 1 &&
+    fixes.options.every((o) => o.line === "+10% to Chaos Resistance" && o.after.ChaosResist > fixes.before.ChaosResist),
+);
 assert.throws(() => engine.call("rank", JSON.stringify({ kind: "nonsense" })), /Unknown rank kind/);
 assert.deepEqual(JSON.parse(engine.call("summary")), rankBase);
 console.log("Ranking measures supports, passives, items and resistance fixes without changing the build.");
@@ -144,7 +150,10 @@ const lowGem = xml.replace(/(<Gem\b(?=[^>]*\bskillId="(?!Support)[^"]*")[^>]*\bl
 if (lowGem !== xml) {
   engine.call("load_code", code(lowGem));
   const lowered = JSON.parse(engine.call("checkup")).filter((c) => c.kind === "gem");
-  assert(lowered.some((c) => c.gemLevel === 1 && c.usable > 3), "A level 1 skill gem on a high-level character is flagged.");
+  assert(
+    lowered.some((c) => c.gemLevel === 1 && c.usable > 3),
+    "A level 1 skill gem on a high-level character is flagged.",
+  );
   engine.call("load_code", code(xml));
 }
 console.log("The check-up reports PoB's own warnings and under-levelled gems without changing the build.");
@@ -170,21 +179,37 @@ const firstPassive = passiveRank.options[0];
 assert(firstGem && firstPassive, "The fixture needs a support and a passive to apply.");
 const gemChange = { kind: "gem", skill: gemRank.skill, add: firstGem.name, remove: gemRank.replaces };
 assert.equal(apply([gemChange]).after.CombinedDPS, firstGem.after.CombinedDPS, "Applying one support equals its measurement.");
-assert.equal(apply([{ kind: "passive", id: firstPassive.id }]).after.CombinedDPS, firstPassive.after.CombinedDPS, "Applying one passive equals its measurement.");
-const fixSlot = ["Helmet", "Gloves", "Boots", "Belt"].find((slot) => details.gear.some((g) => g.slot === slot && !/UNIQUE|RELIC/.test(g.rarity)));
-const together = apply([gemChange, { kind: "passive", id: firstPassive.id }, ...(fixSlot ? [{ kind: "fix", slot: fixSlot, line: "+10% to Chaos Resistance" }] : []), { kind: "gem", add: "Not A Gem" }]);
+assert.equal(
+  apply([{ kind: "passive", id: firstPassive.id }]).after.CombinedDPS,
+  firstPassive.after.CombinedDPS,
+  "Applying one passive equals its measurement.",
+);
+const fixSlot = ["Helmet", "Gloves", "Boots", "Belt"].find((slot) =>
+  details.gear.some((g) => g.slot === slot && !/UNIQUE|RELIC/.test(g.rarity)),
+);
+const together = apply([
+  gemChange,
+  { kind: "passive", id: firstPassive.id },
+  ...(fixSlot ? [{ kind: "fix", slot: fixSlot, line: "+10% to Chaos Resistance" }] : []),
+  { kind: "gem", add: "Not A Gem" },
+]);
 assert.equal(together.skipped.length, 1, "Only the unknown gem is left out.");
 if (fixSlot) assert.equal(together.after.ChaosResist, together.before.ChaosResist + 10, "A fix adds its resistance.");
 assert.equal(engine.call("summary"), applyBase, "Applying steps leaves the build unchanged.");
 engine.call("load_code", together.code);
-assert.equal(JSON.parse(engine.call("summary")).stats.CombinedDPS, together.after.CombinedDPS, "The exported code has the combined numbers.");
+assert.equal(
+  JSON.parse(engine.call("summary")).stats.CombinedDPS,
+  together.after.CombinedDPS,
+  "The exported code has the combined numbers.",
+);
 engine.call("load_code", code(xml));
 console.log("Steps apply together with PoB's own numbers, export as a PoB code, and leave the build unchanged.");
 
 // Supports are ranked in chunks; together the chunks are exactly the full list.
 const allGems = JSON.parse(engine.call("rank", JSON.stringify({ kind: "gems" })));
 const chunked = [];
-for (let from = 1; from <= allGems.total; from += 40) chunked.push(...JSON.parse(engine.call("rank", JSON.stringify({ kind: "gems", from, count: 40 }))).options);
+for (let from = 1; from <= allGems.total; from += 40)
+  chunked.push(...JSON.parse(engine.call("rank", JSON.stringify({ kind: "gems", from, count: 40 }))).options);
 assert.equal(allGems.options.length, allGems.total);
 assert.deepEqual(chunked, allGems.options);
 console.log(`Support ranking in chunks matches the full list (${allGems.total} supports).`);
@@ -193,7 +218,10 @@ console.log(`Support ranking in chunks matches the full list (${allGems.total} s
 const plannerBase = engine.call("summary");
 const planner = JSON.parse(engine.call("planner_build", JSON.stringify({ name: "Check" })));
 assert.equal(planner.name, "Check");
-assert(planner.skills.length > 0 && planner.skills.every((s) => s.id.startsWith("Metadata/") && (s.support_skills ?? []).every((id) => id.startsWith("Metadata/"))));
+assert(
+  planner.skills.length > 0 &&
+    planner.skills.every((s) => s.id.startsWith("Metadata/") && (s.support_skills ?? []).every((id) => id.startsWith("Metadata/"))),
+);
 const inventories = new Set(["Weapon1", "BodyArmour1", "Boots1", "Helm1", "Gloves1", "Belt1", "Ring1", "Ring2", "Amulet1"]);
 assert(planner.inventory_slots.every((s) => inventories.has(s.inventory_id) && (s.unique_name || s.additional_text)));
 assert(!planner.passives, "Passives are left out: their PassiveSkills ids aren't available.");

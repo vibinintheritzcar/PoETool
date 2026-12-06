@@ -96,6 +96,7 @@ export function buildFromEngine(result: LoadResult, code: string, role: "charact
     ascendancy,
     mainSkill: summary.mainSkill,
     treeVersion: summary.treeVersion,
+    context: summary.context,
     origin: example ? "Example build, calculated by Path of Building" : "Pasted Path of Building code",
     example: example || undefined,
     stats: statsFromEngine(s),

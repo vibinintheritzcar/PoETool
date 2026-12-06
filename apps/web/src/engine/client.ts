@@ -1,7 +1,7 @@
 // Typed promise wrapper around the engine worker.
 import type { EngineMethods, ParityRow, Request, Response } from "./protocol.ts";
 
-type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void };
+type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void; timer?: number };
 
 export class EngineClient {
   readonly #worker: Worker;
@@ -23,6 +23,7 @@ export class EngineClient {
       const pending = this.#pending.get(msg.id);
       if (!pending) return;
       this.#pending.delete(msg.id);
+      window.clearTimeout(pending.timer);
       if ("error" in msg) pending.reject(new Error(msg.error));
       else pending.resolve(msg.result);
     };
@@ -36,11 +37,14 @@ export class EngineClient {
         reject(new Error("The calculation engine is closed."));
         return;
       }
-      this.#pending.set(id, { resolve, reject });
+      const timer =
+        method === "loadCode" ? window.setTimeout(() => this.terminate(new Error("POETOOL_ENGINE_TIMEOUT")), 45_000) : undefined;
+      this.#pending.set(id, { resolve, reject, timer });
       try {
         this.#worker.postMessage(request);
       } catch (err) {
         this.#pending.delete(id);
+        window.clearTimeout(timer);
         reject(err);
       }
     }) as ReturnType<EngineMethods[K]>;
@@ -53,7 +57,10 @@ export class EngineClient {
   terminate(reason = new Error("The calculation engine was closed.")) {
     this.#closed = true;
     this.#worker.terminate();
-    for (const { reject } of this.#pending.values()) reject(reason);
+    for (const { reject, timer } of this.#pending.values()) {
+      window.clearTimeout(timer);
+      reject(reason);
+    }
     this.#pending.clear();
   }
 }

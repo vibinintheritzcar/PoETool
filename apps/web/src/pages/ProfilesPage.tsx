@@ -3,9 +3,9 @@ import { POE_NINJA_URL } from "../app/links.ts";
 import { href, navigate } from "../app/router.ts";
 import { ImportBox } from "../components/ImportBox.tsx";
 import { buildLine, ImportError, useJourney } from "../state/journey.tsx";
-import { deleteProfile, listProfiles, saveProfile, type BuildProfile } from "../state/profiles.ts";
+import { deleteProfile, importProfiles, listProfiles, saveProfile, type BuildProfile } from "../state/profiles.ts";
 
-export function ProfilesPage() {
+export function ProfilesPage({ refresh = false }: { refresh?: boolean }) {
   const j = useJourney();
   const [profiles, setProfiles] = useState<BuildProfile[] | null>(null);
   const [name, setName] = useState("");
@@ -15,6 +15,11 @@ export function ProfilesPage() {
   const characterCode = j.character?.code;
   const targetCode = j.target?.code ?? null;
   const busy = pending || j.loading.character || j.loading.target;
+  const snapshot = {
+    progress: { done: j.done, goal: j.goal },
+    description: j.character ? [buildLine(j.character), j.character.mainSkill].filter(Boolean).join(" · ") : undefined,
+    updated: new Date().toISOString(),
+  };
 
   useEffect(() => {
     let live = true;
@@ -50,7 +55,7 @@ export function ProfilesPage() {
     const profileName = name.trim();
     if (!characterCode || !profileName || busy) return;
     void run(async () => {
-      await saveProfile({ id: crypto.randomUUID(), name: profileName, characterCode, targetCode });
+      await saveProfile({ id: crypto.randomUUID(), name: profileName, characterCode, targetCode, ...snapshot });
       setProfiles(await listProfiles());
       setName("");
       setNotice(`Saved ${profileName}.`);
@@ -68,7 +73,7 @@ export function ProfilesPage() {
   function update(profile: BuildProfile) {
     if (!characterCode || busy) return;
     void run(async () => {
-      await saveProfile({ ...profile, characterCode, targetCode });
+      await saveProfile({ ...profile, characterCode, targetCode, ...snapshot });
       setProfiles(await listProfiles());
       setNotice(`Updated ${profile.name}.`);
     }, "Couldn't update the profile.");
@@ -83,22 +88,68 @@ export function ProfilesPage() {
     }, "Couldn't delete the profile.");
   }
 
+  function download() {
+    const records = (profiles ?? []).map(({ name, characterCode, targetCode, progress, description }) => ({
+      name,
+      characterCode,
+      targetCode,
+      progress,
+      description,
+    }));
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, profiles: records })], { type: "application/json" }));
+    link.download = "poetool-profiles.json";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
   return (
     <div className="page page-narrow">
       <div className="pagehead">
         <h1>Build profiles</h1>
         <p className="lede">Save a character and its target build together. Profiles are stored in this browser.</p>
       </div>
+      <details className="plan-disclosure">
+        <summary>Back up saved profiles</summary>
+        <div className="openbox-actions">
+          <button className="btn" disabled={!profiles?.length || busy} onClick={download}>
+            Download backup
+          </button>
+          <label>
+            Restore backup{" "}
+            <input
+              type="file"
+              accept=".json,application/json"
+              disabled={busy}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (file)
+                  void run(async () => {
+                    const count = await importProfiles(file);
+                    setProfiles(await listProfiles());
+                    setNotice(`Restored ${count} ${count === 1 ? "profile" : "profiles"}.`);
+                  }, "Couldn't restore that POETool profiles backup.");
+              }}
+            />
+          </label>
+        </div>
+      </details>
       <div className="profiles-grid">
         <div className="profiles-stack">
           <section className="plate profiles-stack" aria-labelledby="paste-build-title">
             <h2 className="section-title" id="paste-build-title">
-              Paste a new build
+              {refresh ? "Refresh your character" : "Paste a new build"}
             </h2>
             <ImportBox
               role="character"
+              refresh={refresh}
               label="Path of Building code"
-              hint="Paste a code to open a different character."
+              hint={
+                refresh
+                  ? "Copy a fresh code from poe.ninja or Path of Building, then paste it here."
+                  : "Paste a code to open a different character."
+              }
               submitLabel="Open character"
               onDone={() => navigate("character")}
             />
@@ -157,11 +208,14 @@ export function ProfilesPage() {
               {profiles.map((profile) => {
                 const current =
                   profile.characterCode === characterCode && profile.targetCode === targetCode && (!j.target || targetCode !== null);
+                const sameProgress = profile.progress?.goal === j.goal && JSON.stringify(profile.progress.done) === JSON.stringify(j.done);
                 return (
                   <li className="profile-row" key={profile.id}>
                     <div>
                       <strong>{profile.name}</strong>
                       <p>{current ? "Current builds" : profile.targetCode ? "Character and target" : "Character only"}</p>
+                      {profile.description && <p>{profile.description}</p>}
+                      {profile.updated && <p>Updated {new Date(profile.updated).toLocaleDateString()}</p>}
                     </div>
                     <div className="openbox-actions">
                       <button
@@ -176,7 +230,7 @@ export function ProfilesPage() {
                       <button
                         className="btn btn-small"
                         type="button"
-                        disabled={busy || current || !characterCode}
+                        disabled={busy || (current && sameProgress) || !characterCode}
                         aria-label={`Update ${profile.name} from current builds`}
                         onClick={() => update(profile)}
                       >

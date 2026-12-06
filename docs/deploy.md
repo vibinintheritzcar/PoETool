@@ -5,41 +5,38 @@ The site is **https://poe2.ritzcar.dev**, served as static files by Cloudflare W
 
 | Event | What happens | Workflow |
 |---|---|---|
-| Pull request opened or updated | Parity, typecheck and build run. Then a preview is uploaded, and its link is posted on the PR, and the browser sweep runs (every golden build on every page, about 6 minutes): `https://pr-<number>-poetool.<account>.workers.dev` | [ci.yml](../.github/workflows/ci.yml) |
-| Merge (push) to `main` | The same checks run, then the site is deployed to poe2.ritzcar.dev | [deploy.yml](../.github/workflows/deploy.yml) |
-| Run by hand from the Actions tab | One AI question about a build, with the `OPENROUTER_API_KEY` secret; the answer is on the run's summary page, which is public | [ask-ai.yml](../.github/workflows/ask-ai.yml) |
+| Pull request opened or updated | Parity, typecheck and build run. After the browser sweep, a separate job uploads static assets and posts the preview link: `https://pr-<number>-poetool.<account>.workers.dev`. A preview is an unpublished version of the `poetool` Worker; only a merge to `main` puts a version live | [ci.yml](../.github/workflows/ci.yml) |
+| Merge (push) to `main` | Engine parity and build checks run, then the site is deployed to poe2.ritzcar.dev | [deploy.yml](../.github/workflows/deploy.yml) |
+| Run by hand from the Actions tab | One preset AI question about a committed fixture, with the `OPENROUTER_API_KEY` secret; the answer is on the run's summary page, which is public | [ask-ai.yml](../.github/workflows/ask-ai.yml) |
 | Something broke | Roll back (below) | — |
 
 The build runs on GitHub Actions rather than Cloudflare's own Git builds, because it needs Docker
 (Emscripten and the native LuaJIT parity check).
 
+The [December 6 security audit](security-audit-2026-12-06.md) records credential scan
+coverage and the proposed split between preview and production access.
+
 ## One-time setup
 
-*Done on 5 December 2026: the token "POETool GitHub deploy" is saved as the secret. These steps are
-for replacing it.*
+One Worker, one token (D35). *Done on 5 December 2026: the token "POETool GitHub deploy" is the
+repository secret `CLOUDFLARE_API_TOKEN`.*
 
-1. **Cloudflare API token.**
-   - In the Cloudflare dashboard, go to **My Profile → API Tokens → Create token** and pick the
-     **Edit Cloudflare Workers** policy template.
-   - Edit the **Zone policy** to Include → Specific zone → `ritzcar.dev`, and the **Account policy**
-     to your account. No expiration and no IP filter, because GitHub's runners don't have fixed addresses.
-   - **Continue to summary → Create Token**, then copy it. Cloudflare shows it only once. If the
-     Copy button doesn't work (some embedded browsers block the clipboard), select the token and
-     press Ctrl+C, or use **Roll** on the token later to get a new value.
-   - The token can edit every Worker in the account, because that's how the template's Workers
-     permission works, but only `ritzcar.dev` for routes. Delete it in the dashboard to stop deploys.
-2. **Store it in GitHub** as the repository secret `CLOUDFLARE_API_TOKEN`. Either use
-   *Settings → Secrets and variables → Actions → New repository secret*, or run this in a terminal
-   and paste the token at the hidden prompt:
-
-   ```powershell
-   gh secret set CLOUDFLARE_API_TOKEN --repo vibinintheritzcar/PoETool
-   ```
-
-3. **Optional:** add the repository *variable* (not a secret) `CLOUDFLARE_ACCOUNT_ID`. It's only
-   needed if the token can see more than one account.
-4. **Preview links** live on your account's `workers.dev` subdomain. If you've never opened
-   *Workers & Pages* in the dashboard, open it once and pick a subdomain.
+- **The token** is a Cloudflare API token from the **Edit Cloudflare Workers** template, with the
+  zone limited to `ritzcar.dev`. It stays a **repository** secret (not an environment secret),
+  because both the deploy job and the PR preview job use it. To replace it, create a new one in
+  *Cloudflare → My Profile → API Tokens*, then run `gh secret set CLOUDFLARE_API_TOKEN` and paste it.
+  Delete it in Cloudflare to stop all deploys and previews at once.
+- **Previews** are versions of `poetool` uploaded with `wrangler versions upload --preview-alias`.
+  They get a `workers.dev` link and never touch poe2.ritzcar.dev. They run only for branches of
+  this repository, not forks. The job takes `wrangler.jsonc` and the locked CLI
+  (`tools/deploy/package-lock.json`) from the base branch, so a PR can't change how it publishes.
+- **Optional:** the repository variable `CLOUDFLARE_ACCOUNT_ID`, only if the token sees more than
+  one account. The previews' `workers.dev` subdomain is set once in *Workers & Pages*.
+- Enable GitHub secret scanning, push protection, Dependabot alerts and private
+  vulnerability reporting in the repository settings. The Cloud connector returned
+  HTTP 403 when asked to enable those settings.
+- Install the locked CLI with `npm ci --prefix tools/deploy` and run it from `tools/deploy/node_modules/.bin/wrangler`. Automated dependency updates
+  propose new CLI versions and action pins for review.
 
 The first deploy creates the `poetool` Worker and attaches `poe2.ritzcar.dev`. Cloudflare adds
 the DNS record and certificate itself, and no other DNS record is touched. Previews start
@@ -73,3 +70,17 @@ npx wrangler dev
 ```
 
 `wrangler dev` serves `apps/web/dist` with the same headers and fallback as production.
+
+## Updating PoB2
+
+The release watcher checks for a new stable PoB2 tag daily and more often around
+launch. It proposes a branch pinning both the tag and its resolved commit. If
+GitHub blocks automatic PR creation, use the link in the workflow's issue.
+
+For a manual update, review the stable release, resolve the commit behind its tag,
+and record both values in `pob2.version` and `pob2.commit`. Run `pnpm pob2:fetch`,
+`pnpm engine:wasm`, `pnpm ref:imports`, `pnpm parity`, and the catalogue and bundle
+steps in [AGENTS.md](../AGENTS.md). If a fixture uses removed game content,
+regenerate it deliberately. Treat a numerical parity difference as a release
+blocker. After merging and verifying deployment, test a real character and the
+official trade league using [the release plan](plan.md).

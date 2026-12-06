@@ -1,0 +1,7 @@
+{
+  "name": "poetool-deploy",
+  "private": true,
+  "dependencies": {
+    "wrangler": "4.171.0"
+  }
+}

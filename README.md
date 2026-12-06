@@ -12,27 +12,22 @@ builds you paste are kept in that browser only (unless you ask for AI advice, be
 
 ## How to use it
 
-1. **Open your character.** Open **Get your Path of Building code** on the start page. You can
-   copy a code from your character on poe.ninja without installing anything, or use
-   *Import/Export Build* in Path of Building desktop. To import or refresh your character,
-   paste the copied code outside a text field on any POETool page.
-2. **Pick a target build.** Paste the code from your guide, or use the poe.ninja link to find one.
-3. **Read the plan.** POETool compares skill gems, passives and gear, including different
-   rolls on matching item modifiers. The plan flags any equipped gear, active gems or
-   passives the bundled Path of Building engine leaves out. Use **Find your next
-   passive** to measure options for damage or toughness with your planned point budget.
-4. **Ask for advice (optional).** On the plan, ask "What should I do next to get stronger?".
-   An AI model suggests changes, Path of Building measures each one on your build, and the
-   ones that work become steps you can preview and tick off. You don't need a target for this.
+1. **Open your character.** Choose **Get my character code** for instructions to copy a code from
+   poe.ninja or Path of Building desktop. Paste the code to open your character.
+2. **See my next upgrade.** The plan starts with an important issue or one measured change.
+   Open **Other upgrades and goals** to see more options. Add a guide from **Compare with a guide**
+   when you want a target. The comparison shows the imported calculation settings.
+3. **Verify the change.** After upgrading in the game, choose **Refresh my character**, then
+   paste a fresh code to compare the new and previous snapshots.
 
-Use **Paste or switch build** on your character page to open another code. In **Build profiles**,
-you can name and save the current character and its pasted target, then reopen the pair later
-in the same browser. After copying a newer code from poe.ninja or Path of Building, paste it
-and choose **Update from current** on the saved profile.
+The import page opens empty. **Quick walkthrough** offers optional first-visit help, and
+**Settings → Replay walkthrough** reopens it. **Try the example** (on the import page and in
+Settings) opens a practice build that never touches your own; **Back to my build** leaves it. **Build profiles** saves a named character,
+its target, and checklist progress. **Back up saved profiles** downloads or restores a
+local backup for another browser. Keep backups private if you use personal build codes.
 
-On the passive tree, search by name or modifier text. Press **Tab** to reach the results
-and **Enter** to center the tree on a passive and read its modifiers. Press **Escape**
-to close the results and return to the search field.
+On the passive tree, search by name or modifier text. Use **Tab** to reach the results,
+**Enter** to inspect one, and **Escape** to return to the search field.
 
 ### AI advice
 
@@ -50,23 +45,10 @@ that browser tab (a reload keeps it, closing the tab clears it) and goes only to
 When you ask, OpenRouter receives your
 question and a summary of your character and target. Contributor models can use that data for training.
 
-Want to look around first? Open the example: https://poe2.ritzcar.dev/#/plan?example=1
-
-### What's real and what isn't yet
-
-| Real, from your build | Not yet |
-|---|---|
-| Every stat, from PoB2's engine | Measuring several changes together (the sandbox) |
-| Resistance gaps and other problems | Account import (waiting on GGG's approval) |
-| Your next steps, ranked: supports, passives, your target's items and resistance fixes, each measured by PoB2's engine | Browsing popular builds, trade searches |
-| A character check-up for mistakes no single upgrade fixes (attributes, reservations, gem levels) | |
-| Steps tried together in PoB2's engine, and the changed build as a PoB code | |
-| Gem, passive and gear differences from your target | |
-| AI-suggested steps, each measured by PoB2's engine | |
-| Path of Building's hover details for passives, gear and gems, with what each adds or costs you | |
-| A note when your build has items, gems or passives newer than POETool's Path of Building, which its numbers leave out | |
-
-The example is two real builds (a Titan and a Warbringer target), calculated by PoB2's engine like any pasted build.
+You can inspect gear, skills and passives, compare with a guide, and test
+several changes together before copying the resulting PoB code. Gear steps can
+open official trade. A guide can be downloaded for the in-game Build Planner
+with the supported fields.
 
 ## Feedback
 
@@ -76,39 +58,9 @@ ask for the details that make a report quick to act on.
 
 ## Development
 
-Requirements: Node 22+, pnpm, Docker (for the WebAssembly compiler and the native
-reference runtime), and Python 3.14+ with Pillow (`pip install pillow==13.0.0`) for the tree art.
-
-```powershell
-pnpm install
-pnpm pob2:fetch      # pinned PoB2 release (pob2.version) -> vendor/pob2
-pnpm engine:wasm     # build the Lua runtime as WebAssembly
-pnpm parity          # check WebAssembly == native LuaJIT on the golden corpus
-pnpm catalog:tree    # passive tree catalogue for the UI
-pnpm catalog:art     # passive tree icons and frames from PoB2's art
-pnpm engine:bundle   # pack the engine and corpus into apps/web/public
-pnpm dev             # http://localhost:5180
-```
-
-Pull requests get a preview link; merging to `main` checks parity and deploys
-https://poe2.ritzcar.dev on Cloudflare ([docs/deploy.md](docs/deploy.md)). Updating to a new PoB2
-release is one line; see [docs/guild-release.md](docs/guild-release.md#updating-to-a-new-pob2-release).
-
-```
-apps/web/            React app
-packages/engine/     WebAssembly runtime: C glue, Lua host, TypeScript bridge
-  lua/host.lua       boots PoB2 headless and exposes the string API
-tools/pipeline/      fetch PoB2, build WebAssembly, bundle, extract tree
-tools/ref/           native reference driver, corpus generator, parity runner, tooltip probe
-tests/golden/builds  golden corpus (one build per ascendancy, plus extras)
-vendor/pob2/         pinned PoB2 checkout (not committed)
-```
-
-PoB's code is never modified. Any difference between LuaJIT and our runtime is fixed in
-`packages/engine/native/patch-lua.py` or `packages/engine/lua/host.lua`, and the golden
-suite must stay identical to native PoB2.
-
-The plan: [MILESTONES.md](MILESTONES.md). Design system: [apps/web/DESIGN.md](apps/web/DESIGN.md).
+See [AGENTS.md](AGENTS.md) for setup, verification and working rules,
+[the release plan](docs/plan.md) for current work, and [the deploy runbook](docs/deploy.md)
+for CI, previews and updating Path of Building.
 
 POETool is a fan project, not affiliated with or endorsed by Grinding Gear Games.
 Code: [MIT](LICENSE). Credits and third-party licenses: [NOTICE.md](NOTICE.md).

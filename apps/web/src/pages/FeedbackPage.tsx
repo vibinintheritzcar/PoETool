@@ -38,8 +38,18 @@ const PAGE_NAMES: Record<string, string> = {
 export function FeedbackPage({ from }: { from: string | null }) {
   const j = useJourney();
   const [copied, setCopied] = useState(false);
+  const [copiedContext, setCopiedContext] = useState(false);
   const page = (from && PAGE_NAMES[from]) || "Not sure";
   const code = j.character?.code;
+
+  const copyContext = async () => {
+    try {
+      await navigator.clipboard.writeText(`${versionLine()}\nPage: ${page}\nWhat happened: `);
+      setCopiedContext(true);
+    } catch {
+      setCopiedContext(false);
+    }
+  };
 
   const copy = async () => {
     if (!code) return;
@@ -96,6 +106,9 @@ export function FeedbackPage({ from }: { from: string | null }) {
             This copy is <strong>{versionLine()}</strong>. The form fills that in for you.
           </li>
         </ul>
+        <button className="btn btn-small" onClick={copyContext}>
+          {copiedContext ? "Report details copied" : "Copy report details"}
+        </button>
         {code && (
           <button className="btn btn-small" onClick={copy}>
             <Copy aria-hidden="true" />

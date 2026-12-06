@@ -1,7 +1,9 @@
 import { ArrowRight, Gem, Network, Shirt, TrendingUp } from "lucide-react";
+import { useState } from "react";
 import { POE_NINJA_URL } from "../app/links.ts";
 import { href, navigate } from "../app/router.ts";
 import { ResistanceBudget } from "../components/Compare.tsx";
+import { CalculationContext } from "../components/CalculationContext.tsx";
 import { ImportBox } from "../components/ImportBox.tsx";
 import { NewerContentNote } from "../components/NewerContent.tsx";
 import { PlannerExport } from "../components/PlannerExport.tsx";
@@ -48,14 +50,13 @@ function Mirror({ you, target, keys }: { you: Stats; target: Stats; keys: StatKe
 }
 
 function TargetPicker() {
-  const j = useJourney();
   return (
     <div className="page">
       <div className="pagehead">
         <h1>Pick a build to aim for</h1>
         <p className="lede">
-          A target is the build you're working towards, usually a guide you're following. POETool compares it with your
-          character and works out the upgrades in between.
+          A target is the build you're working towards, usually a guide you're following. POETool compares it with your character and works
+          out the upgrades in between.
         </p>
       </div>
       <div className="start" style={{ paddingTop: 0 }}>
@@ -74,17 +75,9 @@ function TargetPicker() {
                 <strong>Find a target on poe.ninja</strong>
                 <span>Choose a build there, copy its Path of Building code and paste it above.</span>
               </span>
-              <a className="btn" href={POE_NINJA_URL} target="_blank" rel="noreferrer">Open poe.ninja</a>
-            </div>
-            <div className="alt">
-              <Gem aria-hidden="true" strokeWidth={1.75} />
-              <span>
-                <strong>Use the example target</strong>
-                <span>Warbringer Armour Breaker, a level 90 build calculated like a pasted one.</span>
-              </span>
-              <button className="btn" onClick={() => j.loadExample("target")}>
-                Use example
-              </button>
+              <a className="btn" href={POE_NINJA_URL} target="_blank" rel="noreferrer">
+                Open poe.ninja
+              </a>
             </div>
             <div className="alt">
               <ArrowRight aria-hidden="true" strokeWidth={1.75} />
@@ -93,7 +86,7 @@ function TargetPicker() {
                 <span>Your plan still ranks the best upgrades for your character. Add a target later.</span>
               </span>
               <a className="btn" href={href("plan")}>
-                Skip to my plan
+                See my plan
               </a>
             </div>
           </div>
@@ -105,6 +98,7 @@ function TargetPicker() {
 
 export function TargetPage() {
   const j = useJourney();
+  const [replacing, setReplacing] = useState(false);
   if (!j.character) return <EmptyCharacter />;
   if (!j.target) return <TargetPicker />;
   const t = j.target;
@@ -114,7 +108,7 @@ export function TargetPage() {
     <div className="page">
       <div className="pagehead">
         <h1>How far you are from {t.name}</h1>
-        <button className="btn btn-small" onClick={() => j.clear("target")} style={{ marginBottom: 4 }}>
+        <button className="btn btn-small" onClick={() => setReplacing(true)} hidden={replacing}>
           Change target
         </button>
         <p className="lede">
@@ -122,7 +116,32 @@ export function TargetPage() {
           {t.mainSkill ? ` using ${t.mainSkill}` : ""}.
         </p>
       </div>
-      <StagePicker build={t} yourLevel={j.character.level} />
+      {replacing ? (
+        <section className="plate replace-target" aria-label="Replace target">
+          <ImportBox
+            role="target"
+            label="Paste the target build's code"
+            hint="Your current comparison stays open until the new build loads."
+            submitLabel="Set as target"
+            onDone={() => setReplacing(false)}
+          />
+          <button className="btn btn-quiet" disabled={j.loading.target} onClick={() => setReplacing(false)}>
+            Cancel
+          </button>
+          <button
+            className="btn btn-quiet"
+            disabled={j.loading.target}
+            onClick={() => {
+              j.clear("target");
+              setReplacing(false);
+            }}
+          >
+            Remove target
+          </button>
+        </section>
+      ) : (
+        <StagePicker build={t} yourLevel={j.character.level} />
+      )}
       <NewerContentNote build={t} whose="This build" />
 
       <div className="targetpage">
@@ -132,6 +151,7 @@ export function TargetPage() {
           </h2>
           <p className="section-lede">Your bars are filled; the target's are outlined.</p>
           <Mirror you={j.current} target={t.stats} keys={[...MAIN_STATS, "mana"]} />
+          <CalculationContext character={j.character} target={t} />
           <div style={{ marginTop: "var(--s5)" }}>
             <ResistanceBudget you={j.current} gaps={j.character.resistanceGaps} />
           </div>
@@ -143,7 +163,7 @@ export function TargetPage() {
               <h2 className="section-title" id="diff-title">
                 What's different
               </h2>
-              <p className="section-lede">Where the gap comes from.</p>
+              <p className="section-lede">Gear, gems and passives in the imported builds.</p>
               <div className="diffs" style={{ gridTemplateColumns: "1fr" }}>
                 {(
                   [
@@ -176,7 +196,9 @@ export function TargetPage() {
           <div className="next-step">
             <p>
               <strong>Next: your upgrade plan</strong>
-              <span>{j.realDiff ? "What the target has that you don't, and where to start." : "The steps that close this gap fastest."}</span>
+              <span>
+                {j.realDiff ? "What the target has that you don't, and where to start." : "The steps that close this gap fastest."}
+              </span>
             </p>
             <a className="btn btn-primary" href={href("plan")}>
               See the plan

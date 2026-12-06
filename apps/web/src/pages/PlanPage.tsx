@@ -1,19 +1,18 @@
-import { Check, Circle, CircleAlert, Info, LoaderCircle, PartyPopper } from "lucide-react";
+import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { href } from "../app/router.ts";
 import { AskPanel } from "../components/AskPanel.tsx";
+import { CalculationContext } from "../components/CalculationContext.tsx";
 import { CompareBars, CompareLegend, ResistanceBudget } from "../components/Compare.tsx";
 import { DiffPlan } from "../components/DiffPlan.tsx";
 import { NewerContentNote } from "../components/NewerContent.tsx";
 import { StepPlate } from "../components/StepPlate.tsx";
 import { TogetherPanel } from "../components/TogetherPanel.tsx";
-import { GOALS, STAGE_LABEL, type RankStage } from "../data/ranking.ts";
+import { GOALS, STAGE_LABEL } from "../data/ranking.ts";
 import { MAIN_STATS, addStats } from "../data/stats.ts";
 import type { UpgradeStep } from "../data/types.ts";
 import { useJourney } from "../state/journey.tsx";
 import { EmptyCharacter } from "./EmptyCharacter.tsx";
-
-const RANK_STAGES: RankStage[] = ["fixes", "gems", "passives", "gear"];
 
 export function PlanPage({ focusStep }: { focusStep: string | null }) {
   const j = useJourney();
@@ -75,164 +74,121 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
     );
   };
 
+  // The best step stays visible even below an urgent check-up finding: the page is "your next steps".
+  const firstVisible = ranked.find((step) => !j.done.includes(step.id));
+  const urgent = checkupUrgent[0];
+  const alternatives = ranked.filter((step) => step !== firstVisible);
+  const goalLabel = j.goal === "balanced" ? "damage and toughness" : (GOALS.find((g) => g.id === j.goal)?.label.toLowerCase() ?? "");
+
   return (
-    <div className="page">
-      <div className="planpage">
-        <section className="sticky compare-col" aria-labelledby="compare-title">
-          <h2 className="section-title" id="compare-title">
-            {target ? "How you compare" : "Your numbers"}
-          </h2>
-          <p className="section-lede">
-            {target ? "The outline is the target build. The fill is you" : "The fill is you"}
-            {j.previewed ? "; the highlight is what this step adds" : ""}.
-          </p>
-          <div className="plate compare-plate">
-            <CompareBars you={j.current} target={target?.stats} preview={j.previewed} keys={MAIN_STATS} scale={scale} />
-            <div className="wide-only">
-              <ResistanceBudget you={j.current} preview={j.previewed} gaps={character.resistanceGaps} previewGaps={j.previewGaps} />
-            </div>
-            <CompareLegend hasTarget={!!target} hasPreview={!!j.previewed} />
-          </div>
-        </section>
+    <div className="page page-narrow">
+      <section className="plan plan-simple" aria-labelledby="plan-title">
+        <h1 id="plan-title">Your next steps</h1>
+        <p className="sr-only" role="status">
+          {rank.status === "busy" ? "Path of Building is measuring upgrades." : `Path of Building measured ${rank.measured} changes`}
+        </p>
+        <NewerContentNote build={character} whose="Your character" />
+        {target && <NewerContentNote build={target} whose="Your target" />}
 
-        <section className="plan" aria-labelledby="plan-title">
-          <div className="planhead">
+        {urgent && (
+          <section className="plate plan-first" aria-labelledby="checkup-note">
+            <CircleAlert aria-hidden="true" />
             <div>
-              <h2 className="section-title" id="plan-title" style={{ fontSize: "var(--fs-xl)" }}>
-                Your next steps
-              </h2>
-              <p className="section-lede" style={{ margin: 0 }}>
-                {rank.status === "busy"
-                  ? "Path of Building is measuring changes on your character, one at a time. It takes a few seconds."
-                  : `Path of Building measured ${rank.measured} changes on your character, one at a time. Best first; mark steps done as you go.`}
-              </p>
-            </div>
-            {j.steps.length > 0 && (
-              <p className="planhead-progress">
-                <strong>{doneCount}</strong> of {j.steps.length} done
-              </p>
-            )}
-          </div>
-
-          <NewerContentNote build={character} whose="Your character" />
-          {target && <NewerContentNote build={target} whose="Your target" />}
-          {checkupUrgent.length > 0 && (
-            <section className="newer-note" aria-labelledby="checkup-note">
-              <CircleAlert aria-hidden="true" />
-              <div>
-                <h2 className="newer-note-title" id="checkup-note">
-                  {checkupUrgent.length === 1 ? "One thing to fix first" : `${checkupUrgent.length} things to fix first`}
-                </h2>
-                <p>No single step below fixes these, and Path of Building's numbers assume they're fine:</p>
-                <ul>
-                  {checkupUrgent.map((p) => (
-                    <li key={p.id}>{p.title}</li>
-                  ))}
-                </ul>
-                <a className="btn btn-small" href={href("character")}>
-                  See why on your character
-                </a>
-              </div>
-            </section>
-          )}
-          <div className="goal-toggle">
-            <span className="segmented-label" id="goal-label">
-              Rank for
-            </span>
-            <div className="segmented" role="radiogroup" aria-labelledby="goal-label">
-              {GOALS.map((g) => (
-                <button key={g.id} role="radio" aria-checked={j.goal === g.id} onClick={() => j.setGoal(g.id)}>
-                  {g.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {allDone && (
-            <div className="next-step" role="status" style={{ marginTop: 0 }}>
-              <PartyPopper aria-hidden="true" style={{ width: 22, height: 22, color: "var(--mark)" }} />
-              <p>
-                <strong>Every step is done</strong>
-                <span>
-                  Paste your updated character so the numbers catch up, and Path of Building ranks the next steps from there.
-                </span>
-              </p>
-            </div>
-          )}
-
-          {ranked.map(renderStep)}
-
-          {rank.status === "busy" && (
-            <ol className="ask-stages rank-stages" role="status" aria-live="polite">
-              {RANK_STAGES.map((s) => {
-                const at = rank.stage ? RANK_STAGES.indexOf(rank.stage) : -1;
-                const i = RANK_STAGES.indexOf(s);
-                const state = i < at ? "done" : i === at ? "now" : "later";
-                const Icon = state === "done" ? Check : state === "now" ? LoaderCircle : Circle;
-                return (
-                  <li key={s} className={`is-${state}`}>
-                    <Icon aria-hidden="true" strokeWidth={2} />
-                    <span>
-                      Measuring {STAGE_LABEL[s]}
-                      {state === "done" && <span className="sr-only">, done</span>}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-          {rank.status === "done" && ranked.length === 0 && (
-            <p className="foot-note">
-              <Info aria-hidden="true" />
-              {rank.failed.length === 4
-                ? "Path of Building couldn't measure changes for this build. The comparison below still works."
-                : "No single change Path of Building tried gained at least 1% for this goal. Try another goal, or ask the AI below."}
-            </p>
-          )}
-          {rank.status === "done" && rank.failed.length > 0 && rank.failed.length < 4 && (
-            <p className="foot-note">
-              <Info aria-hidden="true" />
-              Path of Building couldn't measure {rank.failed.map((f) => STAGE_LABEL[f]).join(" or ")} for this build, so they're not ranked.
-            </p>
-          )}
-
-          <AskPanel />
-          {aiSteps.map((step) => renderStep(step, j.steps.indexOf(step)))}
-
-          {target && j.realDiff && (
-            <section className="plan-diff" aria-labelledby="diff-title">
-              <h2 className="section-title" id="diff-title">
-                Everything your target has
-              </h2>
-              <DiffPlan diff={j.realDiff} you={character} target={target} />
-            </section>
-          )}
-
-          {/* A tool for players who use Path of Building; new players act in the game (D33). */}
-          {rank.status === "done" && j.steps.filter((s) => s.change).length >= 2 && (
-            <details className="pob-tools">
-              <summary>For Path of Building users: try several steps at once and copy the changed build</summary>
-              <TogetherPanel steps={j.steps} />
-            </details>
-          )}
-
-          {!target && (
-            <div className="next-step">
-              <p>
-                <strong>Pick a target build</strong>
-                <span>Compare with the build you're aiming for to see every gem, passive and item it has that you don't.</span>
-              </p>
-              <a className="btn btn-primary" href={href("target")}>
-                Choose a target
+              <p className="plan-kicker">Fix this first</p>
+              <h2 id="checkup-note">{urgent.title}</h2>
+              <p>{urgent.detail}</p>
+              <a className="btn btn-small" href={href("character", { checkup: "1" })}>
+                {checkupUrgent.length > 1 ? `See all ${checkupUrgent.length} things to fix` : "See why on your character"}
               </a>
             </div>
-          )}
+          </section>
+        )}
+        {firstVisible && (
+          <>
+            <p className="plan-kicker">{urgent ? "Then your best upgrade" : "Your best upgrade"}</p>
+            {renderStep(firstVisible, j.steps.indexOf(firstVisible))}
+          </>
+        )}
 
-          <div className="narrow-only">
+        {rank.status === "busy" && (
+          <p className="engine-progress">
+            <LoaderCircle aria-hidden="true" />
+            {rank.stage ? `Measuring ${STAGE_LABEL[rank.stage]}…` : "Finding upgrades…"}
+          </p>
+        )}
+        {rank.status === "done" && !ranked.length && (
+          <p className="inline-note">
+            {rank.failed.length
+              ? "Some changes could not be measured. Review your character or compare with a guide."
+              : "None of the tested changes improved this goal by at least 1%. Try another goal or compare with a guide."}
+          </p>
+        )}
+        {rank.status === "done" && rank.failed.length > 0 && ranked.length > 0 && (
+          <p className="inline-note">Path of Building could not measure {rank.failed.map((stage) => STAGE_LABEL[stage]).join(" or ")}.</p>
+        )}
+
+        {(doneCount > 0 || allDone) && (
+          <div className="next-step" role="status">
+            <p>
+              <strong>{allDone ? "Every step is done" : `${doneCount} of ${j.steps.length} done`}</strong>
+              <span>Refresh your character after changing it in the game.</span>
+            </p>
+            <a className="btn btn-small" href={href("profiles", { refresh: "1" })}>
+              Refresh my character
+            </a>
+          </div>
+        )}
+
+        <details className="plan-disclosure" open={!!focusStep}>
+          <summary>
+            {alternatives.length
+              ? `${alternatives.length} more ${alternatives.length === 1 ? "upgrade" : "upgrades"} · ranked for ${goalLabel}`
+              : `Ranked for ${goalLabel} · change goal`}
+          </summary>
+          <fieldset className="goal-toggle">
+            <legend>Rank for</legend>
+            <div className="segmented">
+              {GOALS.map((g) => (
+                <label key={g.id}>
+                  <input type="radio" name="plan-goal" checked={j.goal === g.id} onChange={() => j.setGoal(g.id)} />
+                  <span>{g.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {alternatives.map((step) => renderStep(step, j.steps.indexOf(step)))}
+        </details>
+
+        <details className="plan-disclosure" open={!!j.previewed}>
+          <summary>
+            {target ? "Compare builds" : "Character stats"}
+            {j.previewed ? " · preview" : ""}
+          </summary>
+          <div className="plate compare-plate">
+            <CompareBars you={j.current} target={target?.stats} preview={j.previewed} keys={MAIN_STATS} scale={scale} />
+            <CompareLegend hasTarget={!!target} hasPreview={!!j.previewed} />
             <ResistanceBudget you={j.current} preview={j.previewed} gaps={character.resistanceGaps} previewGaps={j.previewGaps} />
           </div>
-        </section>
-      </div>
+          {target && j.realDiff && <DiffPlan diff={j.realDiff} you={character} target={target} />}
+          <CalculationContext character={character} target={target} />
+          <a className="btn btn-small" href={href("target")}>
+            {target ? "Open target comparison" : "Compare with a guide"}
+          </a>
+        </details>
+
+        <details className="plan-disclosure">
+          <summary>AI advice</summary>
+          <AskPanel />
+          {aiSteps.map((step) => renderStep(step, j.steps.indexOf(step)))}
+        </details>
+
+        {rank.status === "done" && j.steps.filter((s) => s.change).length >= 2 && (
+          <details className="plan-disclosure pob-tools">
+            <summary>Try changes together in Path of Building</summary>
+            <TogetherPanel key={`${character.id}|${target?.id ?? ""}`} steps={j.steps} />
+          </details>
+        )}
+      </section>
     </div>
   );
 }

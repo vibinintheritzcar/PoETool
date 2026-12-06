@@ -6,6 +6,7 @@ export interface BuildSummary {
   level: number;
   mainSkill?: string;
   treeVersion?: string;
+  context?: { preset?: string; config: string; passiveTree: string; overrides: Record<string, string | number | boolean> };
   stats: Record<string, number | undefined>;
 }
 
@@ -135,6 +136,7 @@ export interface RankOption {
   base?: string;
   rarity?: string;
   replaces?: string;
+  requiresLevel?: number;
   // fixes
   element?: string;
   amount?: number;
