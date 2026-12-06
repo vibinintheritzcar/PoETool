@@ -12,9 +12,14 @@ comes from the guild's requests after 1.0 week. Backlog, in no fixed order: item
 (paste an item from the game), map mod check, crafting helper, levelling guide, the
 toolkit home page, and letting the AI call tools. Item pictures come from RePoE (D41).
 
-**Open questions:** the home page and navigation (hub spec under review); where the
-character → target → plan journey lives (likely inside the planner); how the AI calls
-tools. Decide each in docs/decisions.md before building it.
+**Site structure (D44):** a top header, one current character in it, tools grouped by
+activity (Build, Items, Maps & farming, Levelling), Tree/Gear/Skills as tabs of one
+Character tool, a planner that opens on upgrades with the target optional, and the chat
+beside every page. The goal is to ship the backlog tools before 1.0 on 11 December.
+
+**Next steps:** revise the hub spec and mock it up for approval; build the structure in
+one PR from `main`; then the new tools, and design how the AI calls tools (decide it in
+docs/decisions.md first).
 
 ## Current review
 

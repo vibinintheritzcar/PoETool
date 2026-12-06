@@ -8,6 +8,30 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: the direction, settled
 
+### D44 · How the site is organised: a header, one current character, tools grouped by activity
+
+- **Decision** (the owner, 6 December 2026, answering eight questions):
+  1. **Navigation:** a top header with the logo, the tool groups, **Ask AI** and Settings; a menu
+     button on phones. The left rail and its numbered journey go.
+  2. **One current character**, shown in the header (name, class, level). Clicking it switches
+     between saved builds or pastes a new one. Every tool that needs a character uses it.
+  3. **Character tool:** Overview, Tree, Gear and Skills become tabs of one tool, since they're
+     views of the same character. The planner is a separate tool.
+  4. **Groups by activity:** *Build* (Character, Planner), *Items* (gear checks, item checker,
+     crafting), *Maps & farming*, *Levelling*.
+  5. **Planner:** opens on the ranked upgrades for the current character. Comparing with a target
+     build is an option on that page. There are no numbered steps.
+  6. **AI:** the chat panel stays beside every page, opened from **Ask AI** in the header, and it
+     knows which tool you're on. AI settings move under Settings.
+  7. **Home:** with a character open, its card comes first (top issue, next upgrade, Resume), and
+     the tool groups below. Without one, the tool groups and an "Open a build" action.
+  8. **New tools:** aim to build the backlog (item checker, crafting helper, map mod check,
+     levelling guide) before PoE 2 1.0 on 11 December. Only working tools appear on the site.
+- **Supersedes** the journey navigation (character → target → plan as the site's frame) and the
+  hub spec's flat list of five tools and its "Tools" home label.
+- **Next:** revise the hub spec to match and mock it up for approval, then build the structure in
+  one pull request from `main`.
+
 ### D43 · A toolbox for every PoE2 player, with an AI assistant that uses the tools
 
 - **Decision:** POETool is a **toolbox of separate tools**, each useful on its own, plus an **AI
