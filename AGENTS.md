@@ -60,6 +60,12 @@ To see which OpenRouter free models exist and answer right now, run `node tools/
 models answer" workflow on `main`. Update `RECOMMENDED_FREE` (and `RECOMMENDED_PAID`) in `apps/web/src/ai/openrouter.ts`
 from it (D36).
 
+The site is a toolbox (D43, D44). `apps/web/src/app/tools.ts` lists every tool by group (Build,
+Items, Maps & farming, Levelling); the header (`components/SiteHeader.tsx`), the phone menu and
+the home page all read it, so a new tool is one entry there plus its route. Only list working
+tools: a group with none is hidden. A tool with several views gets tabs in `components/ToolTabs.tsx`.
+Ask AI in the header opens the chat panel (`components/ChatDock.tsx`).
+
 Update the closest source of truth in the same PR. Player instructions go in the README,
 status and handoff in the release plan, operations in the deploy runbook, and durable
 decisions in the decision log. Keep the oldest audits in [the history index](docs/history.md).

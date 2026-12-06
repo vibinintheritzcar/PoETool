@@ -166,18 +166,7 @@ export function ChatDock() {
 
   return (
     <>
-      {!chat.open && (
-        <button
-          type="button"
-          className="btn btn-primary chat-launch"
-          onClick={() => setChatOpen(true)}
-          aria-expanded={false}
-          aria-controls="chat"
-        >
-          <Sparkles aria-hidden="true" />
-          Ask AI
-        </button>
-      )}
+      {/* Opened from Ask AI in the site header (D44). */}
       <aside id="chat" className="chat" aria-labelledby="chat-title" hidden={!chat.open}>
         <header className="chat-head">
           <h2 id="chat-title" className="chat-title">

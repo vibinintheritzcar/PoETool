@@ -1,11 +1,11 @@
-// POETool app shell: the side rail, the journey header and the current page.
+// POETool app shell (D44): the site header, the current tool's tabs, the page and the AI chat.
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useChat } from "./ai/chat.ts";
 import { href, useRoute, navigate, type RoutePath } from "./app/router.ts";
 import { ChatDock } from "./components/ChatDock.tsx";
-import { JourneyHeader } from "./components/JourneyHeader.tsx";
 import { PasteCharacter } from "./components/PasteCharacter.tsx";
-import { Rail } from "./components/Rail.tsx";
+import { SiteHeader } from "./components/SiteHeader.tsx";
+import { ToolTabs } from "./components/ToolTabs.tsx";
 import { Walkthrough } from "./components/Walkthrough.tsx";
 import { readLeague, saveLeague } from "./data/trade.ts";
 import { AiPage } from "./pages/AiPage.tsx";
@@ -55,7 +55,7 @@ class DeferredPage extends Component<{ children: ReactNode; label: string }, { e
 }
 
 const TITLES: Record<RoutePath, string> = {
-  start: "Open your character",
+  start: "Home",
   character: "Your character",
   profiles: "Build profiles",
   target: "Target build",
@@ -75,8 +75,7 @@ function Shell({ practice }: { practice: boolean }) {
   const chat = useChat();
   const { path, query } = useRoute();
   const j = useJourney();
-  const hasBuild = !!j.character || !!j.loading.character;
-  const current: RoutePath = path ?? (hasBuild ? "character" : "start");
+  const current: RoutePath = path ?? "start";
   const [tour, setTour] = useState(false);
   const [offerTour, setOfferTour] = useState(() => {
     if (practice) return false;
@@ -100,8 +99,8 @@ function Shell({ practice }: { practice: boolean }) {
   };
 
   useEffect(() => {
-    if (!path) navigate(hasBuild ? "character" : "start");
-  }, [path, hasBuild]);
+    if (!path) navigate("start");
+  }, [path]);
 
   useEffect(() => {
     document.title = `${TITLES[current]} | POETool`;
@@ -113,108 +112,114 @@ function Shell({ practice }: { practice: boolean }) {
   const focus = Number(query.get("focus")) || null;
 
   return (
-    <div className={chat.open ? "shell chat-open" : "shell"}>
-      <Rail current={current} />
-      <div className="main">
-        <div>
-          {!["start", "plan", "lab", "feedback", "settings", "ai"].includes(current) && <JourneyHeader />}
-          {tour && <Walkthrough onClose={closeTour} />}
-          {practice && (
-            <p className="practice-note">
-              You’re trying the example. Nothing here changes your own builds. <a href={window.location.pathname}>Back to my build</a>
-            </p>
-          )}
-          <PasteCharacter />
-          {(j.restoreErrors.character || j.restoreErrors.target) && (
-            <div className="paste-status openbox-actions">
-              <p role="alert">
-                {[
-                  j.restoreErrors.character && `Saved character: ${j.restoreErrors.character}`,
-                  j.restoreErrors.target && `Saved target: ${j.restoreErrors.target}`,
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
+    <div className="app">
+      <SiteHeader current={current} />
+      <div className={chat.open ? "shell chat-open" : "shell"}>
+        <div className="main">
+          <div>
+            <ToolTabs current={current} />
+            {tour && <Walkthrough onClose={closeTour} />}
+            {practice && (
+              <p className="practice-note">
+                You’re trying the example. Nothing here changes your own builds. <a href={window.location.pathname}>Back to my build</a>
               </p>
-              <button className="btn btn-small" onClick={j.retrySavedBuilds} disabled={j.loading.character || j.loading.target}>
-                Retry saved builds
-              </button>
-            </div>
-          )}
-          {j.storageError && (
-            <p className="paste-status" role="alert">
-              This browser couldn't save your latest changes.
-            </p>
-          )}
-        </div>
-        <main id="content" className="content">
-          {current === "start" && (
-            <StartPage showGuide={query.has("guide")} onWalkthrough={offerTour && !tour ? () => setTour(true) : undefined} />
-          )}
-          {current === "character" && <CharacterPage showCheckup={query.has("checkup")} />}
-          {current === "profiles" &&
-            (practice ? (
-              <p className="page">
-                Profiles hold your own builds. <a href={window.location.pathname + "#/profiles"}>Leave the example</a> to manage them.
-              </p>
-            ) : (
-              <ProfilesPage refresh={query.has("refresh")} />
-            ))}
-          {current === "target" && <TargetPage />}
-          {current === "plan" && <PlanPage focusStep={query.get("step")} />}
-          {current === "tree" && (
-            <DeferredPage key="tree" label="passive tree">
-              <TreePage focus={focus} guide={query.get("build") === "target"} />
-            </DeferredPage>
-          )}
-          {current === "gear" && <GearPage />}
-          {current === "skills" && <SkillsPage skill={query.get("skill")} />}
-          {current === "ai" && <AiPage code={query.get("code")} state={query.get("state")} />}
-          {current === "feedback" && <FeedbackPage from={query.get("from")} />}
-          {current === "settings" && (
-            <div className="page page-narrow">
-              <h1>Settings</h1>
-              <div className="openbox-actions character-actions">
-                {!practice && (
-                  <button className="btn btn-primary" ref={replay} onClick={() => setTour(true)}>
-                    Replay walkthrough
-                  </button>
-                )}
-                {!practice && (
-                  <a className="btn btn-quiet" href="?practice=1#/plan">
-                    Try the example
-                  </a>
-                )}
-                <a className="btn" href={href("ai")}>
-                  AI settings
-                </a>
+            )}
+            <PasteCharacter />
+            {(j.restoreErrors.character || j.restoreErrors.target) && (
+              <div className="paste-status openbox-actions">
+                <p role="alert">
+                  {[
+                    j.restoreErrors.character && `Saved character: ${j.restoreErrors.character}`,
+                    j.restoreErrors.target && `Saved target: ${j.restoreErrors.target}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                </p>
+                <button className="btn btn-small" onClick={j.retrySavedBuilds} disabled={j.loading.character || j.loading.target}>
+                  Retry saved builds
+                </button>
               </div>
-              {!practice && (
-                <label className="trade-league">
-                  Trade league{" "}
-                  <input
-                    className="field"
-                    value={league}
-                    onChange={(event) => {
-                      setLeague(event.target.value);
-                      saveLeague(event.target.value);
-                    }}
-                  />
-                </label>
-              )}
-              <p className="fine-print">
-                POETool {__APP_VERSION__} runs Path of Building {__POB_VERSION__} in your browser. It is a free fan project, not affiliated
-                with or endorsed by Grinding Gear Games.
+            )}
+            {j.storageError && (
+              <p className="paste-status" role="alert">
+                This browser couldn't save your latest changes.
               </p>
-            </div>
-          )}
-          {current === "lab" && (
-            <DeferredPage key="lab" label="engine lab">
-              <LabPage />
-            </DeferredPage>
-          )}
-        </main>
+            )}
+          </div>
+          <main id="content" className="content">
+            {current === "start" && (
+              <StartPage
+                showGuide={query.has("guide")}
+                another={query.has("new")}
+                onWalkthrough={offerTour && !tour ? () => setTour(true) : undefined}
+              />
+            )}
+            {current === "character" && <CharacterPage showCheckup={query.has("checkup")} />}
+            {current === "profiles" &&
+              (practice ? (
+                <p className="page">
+                  Profiles hold your own builds. <a href={window.location.pathname + "#/profiles"}>Leave the example</a> to manage them.
+                </p>
+              ) : (
+                <ProfilesPage refresh={query.has("refresh")} />
+              ))}
+            {current === "target" && <TargetPage />}
+            {current === "plan" && <PlanPage focusStep={query.get("step")} />}
+            {current === "tree" && (
+              <DeferredPage key="tree" label="passive tree">
+                <TreePage focus={focus} guide={query.get("build") === "target"} />
+              </DeferredPage>
+            )}
+            {current === "gear" && <GearPage />}
+            {current === "skills" && <SkillsPage skill={query.get("skill")} />}
+            {current === "ai" && <AiPage code={query.get("code")} state={query.get("state")} />}
+            {current === "feedback" && <FeedbackPage from={query.get("from")} />}
+            {current === "settings" && (
+              <div className="page page-narrow">
+                <h1>Settings</h1>
+                <div className="openbox-actions character-actions">
+                  {!practice && (
+                    <button className="btn btn-primary" ref={replay} onClick={() => setTour(true)}>
+                      Replay walkthrough
+                    </button>
+                  )}
+                  {!practice && (
+                    <a className="btn btn-quiet" href="?practice=1#/plan">
+                      Try the example
+                    </a>
+                  )}
+                  <a className="btn" href={href("ai")}>
+                    AI settings
+                  </a>
+                </div>
+                {!practice && (
+                  <label className="trade-league">
+                    Trade league{" "}
+                    <input
+                      className="field"
+                      value={league}
+                      onChange={(event) => {
+                        setLeague(event.target.value);
+                        saveLeague(event.target.value);
+                      }}
+                    />
+                  </label>
+                )}
+                <p className="fine-print">
+                  POETool {__APP_VERSION__} runs Path of Building {__POB_VERSION__} in your browser. It is a free fan project, not
+                  affiliated with or endorsed by Grinding Gear Games.
+                </p>
+              </div>
+            )}
+            {current === "lab" && (
+              <DeferredPage key="lab" label="engine lab">
+                <LabPage />
+              </DeferredPage>
+            )}
+          </main>
+        </div>
+        <ChatDock />
       </div>
-      <ChatDock />
     </div>
   );
 }

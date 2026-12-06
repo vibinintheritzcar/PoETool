@@ -41,6 +41,18 @@ this one, because the preview job uses the base branch's publishing tool. GitHub
 administrative changes: the owner can still protect main and enable
 alerts and private reporting.
 
+## Site structure (D44, branch `restructure`)
+
+- **Header, not rail:** brand and Guild test badge, Home, tool groups, the current character
+  (switch, copy code, open another), Ask AI and Settings. On phones the groups move into a menu.
+- **Tools by activity:** `apps/web/src/app/tools.ts`. Build has Character (tabs: Overview, Passive
+  tree, Gear, Skills) and Planner (tabs: Upgrades, Compare with a target). Items, Maps & farming
+  and Levelling appear once a tool lands in them (the item checker from PR #50 goes in Items).
+- **Home** leads with the current character (top issue, next upgrade, Resume the planner), then
+  the tools. With no character it is the paste box and the example. `#/start?new=1` opens another build.
+- **Ask AI** lives in the header; the floating chat button is gone.
+- **Next:** the backlog tools before 1.0 on 11 December: crafting helper, map mod check, levelling guide.
+
 ## AI chat and item cards (branch `ai-chat-items`, on top of `gemini-followup`)
 
 - **Ask AI chat** on every page (D38): model picker in its header, follow-up questions, works with

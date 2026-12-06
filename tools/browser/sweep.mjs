@@ -72,7 +72,8 @@ for (const [i, file] of files.entries()) {
   current = file.replace(/\.xml$/, "");
   const t = performance.now();
   try {
-    await paste("start", "Open your character", "Open character", /How your character is doing/, code(file));
+    // With a character open, Home shows it; "Open another build" has the paste box (D44).
+    await paste(i === 0 ? "start" : "start?new=1", "Open your character", "Open character", /How your character is doing/, code(file));
     const withTarget = i % 3 === 0 && files[i + 1];
     if (withTarget) await paste("target", "Paste the target build's code", "Set as target", /How far you are from/, code(files[i + 1]));
 

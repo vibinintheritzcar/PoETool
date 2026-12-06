@@ -90,7 +90,9 @@ try {
   await practicePage.getByRole("heading", { name: "Your next steps" }).waitFor({ timeout: 60000 });
   assert.equal(await saved(), before);
   await practicePage.getByRole("link", { name: "Back to my build" }).click();
-  await practicePage.getByRole("heading", { name: "How your character is doing" }).waitFor({ timeout: 60000 });
+  // Home leads with the current character (D44).
+  await practicePage.getByText("Your character", { exact: true }).waitFor({ timeout: 60000 });
+  assert(await practicePage.getByRole("link", { name: /(Resume|Open) the planner/ }).isVisible());
   await practicePage.close();
   await page.getByRole("button", { name: "Replay walkthrough" }).click();
   await tour.getByRole("button", { name: "Next", exact: true }).click();
