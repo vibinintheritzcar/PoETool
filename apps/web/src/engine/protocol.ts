@@ -83,7 +83,9 @@ export interface AdviceContext {
 export type WhatIfChange =
   | { kind: "gem"; skill?: string; add?: string; remove?: string }
   | { kind: "passive"; node: string | number }
-  | { kind: "gear"; slot: string; base?: string; mods: string[] };
+  | { kind: "gear"; slot: string; base?: string; mods: string[] }
+  /** An item as the game copies it (Ctrl+C), measured in every slot it fits. */
+  | { kind: "item"; raw: string };
 
 /** One change measured by PoB's calculator; stats use the summary's keys. */
 export interface WhatIfResult {
@@ -103,6 +105,9 @@ export interface WhatIfResult {
   base?: string;
   replaces?: string;
   unknown?: string[];
+  // item (the item checker): the result in each slot it fits
+  slots?: { slot: string; after: Record<string, number | undefined>; replaces?: string }[];
+  item?: { name?: string; base?: string; rarity?: string; type?: string; corrupted?: boolean; unidentified?: boolean };
 }
 
 /**

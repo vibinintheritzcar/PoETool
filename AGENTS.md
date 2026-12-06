@@ -39,6 +39,10 @@ pnpm dev
 
 Item pictures are committed in `apps/web/public/item-art/`. On patch day, after `pnpm pob2:fetch`,
 run `pnpm catalog:items` to copy new ones from RePoE and commit the changes (D41).
+
+The item checker (`#/items`, `apps/web/src/pages/ItemCheckerPage.tsx`) sends the game's copied
+item text to `whatif` with `{ kind: "item", raw }`. host.lua's `whatifItem` measures it in every
+gear slot it fits and lists lines PoB doesn't understand. Flasks and charms aren't measured yet.
 The "Check for new item pictures" workflow proposes RePoE changes daily on the `item-art-update`
 branch, and PoB2 update PRs include their pictures (see docs/deploy.md).
 

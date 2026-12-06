@@ -1,10 +1,13 @@
-// Feature checks for the guild test (D42), beside the sweep and the journey: the "Guild test" badge,
-// the no-account feedback form, item cards with pictures, and the Ask AI chat with follow-ups.
+// Feature checks beside the sweep and the journey: the "Guild test" badge (D42), the no-account
+// feedback form, item cards with pictures, the item checker (D44) and the Ask AI chat with follow-ups.
 // OpenRouter and the feedback endpoint are stubbed, so it needs no key, sends nothing and costs nothing.
 //
 //   SWEEP_URL=http://127.0.0.1:4173 node tools/browser/features.mjs
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { deflateSync } from "node:zlib";
+import { goldenDir } from "../pipeline/paths.mjs";
 import { chromium } from "playwright";
 
 const base = (process.env.SWEEP_URL ?? "http://127.0.0.1:4173").replace(/\/$/, "");
@@ -117,6 +120,53 @@ await step("item cards", async () => {
   }
   assert(total > 0 && missing.length === 0, `${missing.length} of ${total} pictures didn't load: ${missing.join(", ")}`);
   await page.screenshot({ path: `${shots}/gear.png` });
+});
+
+await step("item checker", async () => {
+  const code = deflateSync(readFileSync(join(goldenDir, "builds", "09-warrior-titan-molten-blast.xml"))).toString("base64url");
+  await page.goto(base + "/#/start");
+  await page.getByRole("textbox", { name: "Open your character", exact: true }).fill(code);
+  await page.getByRole("button", { name: "Open character", exact: true }).click();
+  await page.getByRole("heading", { name: /How your character is doing/ }).waitFor({ timeout: 90000 });
+  await page.goto(base + "/#/items");
+  const box = page.getByRole("textbox", { name: "The item, copied from the game" });
+  await box.fill("not an item");
+  await page.getByRole("button", { name: "Check item" }).click();
+  await page.getByText(/couldn't read that as an item/).waitFor({ timeout: 60000 });
+  // A ring as the game copies it: it fits both ring slots, and one line is made up.
+  await box.fill(
+    [
+      "Item Class: Rings",
+      "Rarity: Rare",
+      "Doom Loop",
+      "Lazuli Ring",
+      "--------",
+      "Requires: Level 20",
+      "--------",
+      "Item Level: 50",
+      "--------",
+      "+20 to maximum Mana (implicit)",
+      "--------",
+      "+40 to maximum Life",
+      "+30% to Lightning Resistance",
+      "Some line nobody knows",
+    ].join("\n"),
+  );
+  await page.getByRole("button", { name: "Check item" }).click();
+  await page.locator("#verdict").waitFor({ timeout: 60000 });
+  assert.equal(await page.getByText(/^In place of your Ring [12]$/).count(), 2, "the ring wasn't measured in both ring slots");
+  await page.getByText(/doesn't understand this line/).waitFor();
+  await page.locator(".itemcheck-result .item-card").waitFor({ timeout: 30000 });
+  // The pasted item gets its picture too (it arrives a moment after the card).
+  await page.waitForFunction(
+    () => {
+      const img = document.querySelector(".itemcheck-result .item-card-art");
+      return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0;
+    },
+    null,
+    { timeout: 30000 },
+  );
+  await page.screenshot({ path: `${shots}/item-checker.png`, fullPage: true });
 });
 
 await step("ai optional", async () => {
