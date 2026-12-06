@@ -30,17 +30,20 @@ function pathTo(data: TreeData, allocated: number[], target: number): number[] {
   return path.reverse();
 }
 
-export function TreePage({ focus }: { focus: number | null }) {
+export function TreePage({ focus, guide = false }: { focus: number | null; guide?: boolean }) {
   const j = useJourney();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
   const [data, setData] = useState<TreeData | null>(null);
   const onData = useCallback((d: TreeData) => setData(d), []);
 
-  const characterTreeVersion = j.character?.treeVersion;
+  const displayed = guide ? j.target : j.character;
+  const characterTreeVersion = displayed?.treeVersion;
   const matchesCatalog = !characterTreeVersion || characterTreeVersion === data?.version;
-  const allocated = matchesCatalog ? (j.character?.allocated ?? null) : null;
-  const passiveStep = j.steps.find((s) => s.kind === "passive" && !j.done.includes(s.id));
+  const allocated = matchesCatalog ? (displayed?.allocated ?? null) : null;
+  const passiveStep = guide
+    ? undefined
+    : j.steps.find((s) => s.kind === "passive" && (focus ? s.passiveTarget === focus : !j.done.includes(s.id)));
   const stepPath = useMemo(
     () => (data && allocated && passiveStep?.passiveTarget ? pathTo(data, allocated, passiveStep.passiveTarget) : []),
     [data, allocated, passiveStep?.passiveTarget],
@@ -52,7 +55,7 @@ export function TreePage({ focus }: { focus: number | null }) {
     const onTree = new Set(data.nodes.map((n) => n.id));
     return missing.filter((id) => onTree.has(id));
   }, [data, j.realDiff, matchesCatalog]);
-  const comparing = !stepPath.length && targetMissing.length > 0;
+  const comparing = !guide && !stepPath.length && targetMissing.length > 0;
   const planned = comparing ? targetMissing : stepPath;
   const stepIndex = passiveStep ? j.steps.indexOf(passiveStep) + 1 : 0;
   const buildFocus = matchesCatalog ? (focus ?? (stepPath.length ? stepPath[stepPath.length - 1] : null)) : null;
@@ -68,7 +71,7 @@ export function TreePage({ focus }: { focus: number | null }) {
           search={search}
           selectedSearchId={selected}
           onData={onData}
-          pobTooltips={matchesCatalog && j.character?.source === "engine"}
+          pobTooltips={!guide && matchesCatalog && j.character?.source === "engine"}
         />
         <div className="tree-tools">
           <PassiveSearch
@@ -94,6 +97,12 @@ export function TreePage({ focus }: { focus: number | null }) {
               </span>
             )}
           </p>
+          {guide && (
+            <p className="tree-plan">
+              <strong>Target passive tree</strong>
+              <a href={href("target")}>Back to the target</a>
+            </p>
+          )}
           {comparing && (
             <div className="tree-plan">
               <strong>

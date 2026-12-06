@@ -1,5 +1,6 @@
 import { Download } from "lucide-react";
 import { useState } from "react";
+import { href } from "../app/router.ts";
 import type { BuildView } from "../data/types.ts";
 import { useJourney } from "../state/journey.tsx";
 
@@ -43,7 +44,7 @@ export function PlannerExport({ build }: { build: BuildView }) {
       <p className="section-lede">
         The game's Build Planner can show this build's skills, supports and gear while you play. Put the file in{" "}
         <code>Documents/My Games/Path of Exile 2/BuildPlanner</code>, then restart the game. The passive tree isn't included: follow it on
-        the Passive tree page.
+        the <a href={href("tree", { build: "target" })}>target passive tree</a>.
       </p>
       <button className="btn" onClick={download} disabled={busy}>
         <Download aria-hidden="true" />

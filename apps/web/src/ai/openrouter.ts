@@ -156,7 +156,11 @@ export async function startConnect(limitUsd: number) {
 export function takeConnectCallback() {
   const params = new URLSearchParams(window.location.search);
   const code = params.get("code");
-  if (!code || !sessionStorage.getItem(PKCE_KEY)) return;
+  if (!code) return;
+  if (!sessionStorage.getItem(PKCE_KEY)) {
+    window.history.replaceState(null, "", `${window.location.pathname}#/ai`);
+    return;
+  }
   const q = new URLSearchParams({ code, state: params.get("state") ?? "" });
   window.history.replaceState(null, "", `${window.location.pathname}#/ai?${q.toString()}`);
 }
@@ -183,7 +187,11 @@ async function exchangeCode(code: string, returnedState: string): Promise<void> 
     body: JSON.stringify({ code, code_verifier: saved.verifier, code_challenge_method: "S256" }),
   });
   if (!res.ok)
-    throw new AiError(res.status === 403 ? "The connection expired (it lasts 10 minutes). Connect again." : await errorText(res));
+    throw new AiError(
+      res.status === 403
+        ? "The connection expired (it lasts 10 minutes). Connect again."
+        : `OpenRouter answered with status ${res.status}.`,
+    );
   const { key } = (await res.json()) as { key?: string };
   if (!key) throw new AiError("OpenRouter didn't send a key back. Connect again.");
   saveKey(key);
@@ -294,7 +302,7 @@ export interface KeyInfo {
 export async function keyInfo(key: string): Promise<KeyInfo> {
   const res = await fetch(`${API}/key`, { headers: { Authorization: `Bearer ${key}` }, redirect: "error" });
   if (res.status === 401) throw new AiError("OpenRouter didn't accept this key. Forget it, then connect again or paste a new one.");
-  if (!res.ok) throw new AiError(statusMessage(res.status, await errorText(res)));
+  if (!res.ok) throw new AiError(statusMessage(res.status, `OpenRouter answered with status ${res.status}.`));
   const { data } = (await res.json()) as { data: { limit: number | null; limit_remaining: number | null; usage: number } };
   return { limit: data.limit, remaining: data.limit_remaining, usage: data.usage };
 }
@@ -305,15 +313,6 @@ export class AiError extends Error {
   constructor(message: string, fix?: "settings") {
     super(message);
     this.fix = fix;
-  }
-}
-
-async function errorText(res: Response): Promise<string> {
-  try {
-    const body = (await res.json()) as { error?: { message?: string } };
-    return body.error?.message ?? `OpenRouter answered with status ${res.status}.`;
-  } catch {
-    return `OpenRouter answered with status ${res.status}.`;
   }
 }
 
@@ -358,6 +357,13 @@ export async function chatJson(opts: {
   requireSecureContext();
   let res: Response;
   try {
+    const messages = opts.messages.map((message) => ({
+      ...message,
+      content: (opts.key ? message.content.replaceAll(opts.key, "[REDACTED]") : message.content).replace(
+        /\bsk-or-v1-[a-z0-9]{24,}\b/gi,
+        "[REDACTED]",
+      ),
+    }));
     res = await fetch(`${API}/chat/completions`, {
       method: "POST",
       signal: opts.signal,
@@ -370,7 +376,7 @@ export async function chatJson(opts: {
       },
       body: JSON.stringify({
         model: opts.model,
-        messages: opts.messages,
+        messages,
         max_tokens: 4000,
         response_format: opts.structured
           ? { type: "json_schema", json_schema: { name: "advice", strict: true, schema: opts.schema } }
@@ -384,7 +390,7 @@ export async function chatJson(opts: {
   }
   if (!res.ok) {
     const fix = [401, 402, 403, 404].includes(res.status) ? "settings" : undefined;
-    throw new AiError(statusMessage(res.status, await errorText(res), opts.free), fix);
+    throw new AiError(statusMessage(res.status, `OpenRouter answered with status ${res.status}.`, opts.free), fix);
   }
   const body = (await res.json()) as {
     model?: string;
@@ -393,7 +399,7 @@ export async function chatJson(opts: {
   };
   const choice = body.choices?.[0];
   const failure = body.error?.message ?? choice?.error?.message;
-  if (failure) throw new AiError(`The model stopped with an error: ${failure}`);
+  if (failure) throw new AiError("The model stopped before it could finish. Try again or choose another model.");
   const content = choice?.message?.content;
   if (!content) throw new AiError("The model sent an empty answer. Ask again.");
   try {

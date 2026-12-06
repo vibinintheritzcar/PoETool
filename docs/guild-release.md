@@ -17,7 +17,7 @@ Goal: guildmates can use POETool from a link before Path of Exile 2 1.0 launches
 | Gear and skills pages for pasted builds | Done |
 | Passive tree search with keyboard selection, modifier text, and canvas centering | Done |
 | Ranked next steps for a real character, no AI key: PoB measures every fitting support, nearby passive, target item and resistance fix, and the best come first, for the goal the player picks (D23) | Done |
-| Example character and target: two real builds, ranked by the engine like a paste | Done (labelled "Example builds") |
+| Optional practice character and target in Settings, ranked by the engine in a separate tab | Ready for review |
 | Send feedback page: three GitHub forms, optional Discord link | Done (Discord link to add) |
 | AI advice: the model explains which ranked steps to do first for the player's question; new suggestions are opt-in and measured by PoB2 (D30). OpenRouter, free or paid models, player's own key | Done (needs a real-key test) |
 | Character check-up: missing attributes, over-reserved spirit or mana, skill costs, slowed movement, gems far below their level (D24) | Done |
@@ -54,6 +54,15 @@ Not in this release: account import (GGG approval), build browsing and indexing 
       `Documents/My Games/Path of Exile 2/BuildPlanner`, and check the game lists it.
 - [ ] Set `DISCORD_URL` in `apps/web/src/app/links.ts` to the guild's invite or channel link.
 - [ ] Post the link in the guild Discord: the draft is under [Release post](#release-post-draft).
+
+### Review with five guildmates
+
+Ask each person to open a character, explain their first recommended action, try it,
+then return with a refreshed code. Record whether they reached an understood action
+within 60 seconds and where they needed help. Include one phone, a player using the
+walkthrough and another who skips it. Ask what they pasted, what they did next and
+what they opened instead. Keep the signed-in poe.ninja, trade, OpenRouter and in-game
+checks on the release checklist above.
 
 ### Known issues
 
@@ -112,7 +121,7 @@ The **Check for a PoB2 release** workflow runs daily, hourly on 11–13 December
 from Actions. When PoB2 has a newer stable release it proposes the update itself
 (`tools/pipeline/propose-pob2-update.mjs`):
 
-- it pushes a branch `pob2-<tag>` that changes only `pob2.version`, and starts CI on it
+- it pushes a branch `pob2-<tag>` that updates `pob2.version` and `pob2.commit`, and starts CI on it
   (engine rebuild, parity against native PoB2, site build);
 - it opens a pull request. This repository doesn't let workflows open pull requests (Settings →
   Actions → General → "Allow GitHub Actions to create and approve pull requests" is off), so it
@@ -127,7 +136,7 @@ Manual update:
 
 1. Find the tag on https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases
    (PoE 2 releases are `v0.x.y`, or `v1.x.y` from 1.0; `v2.x` tags are PoE 1 and are refused).
-2. Put the tag in `pob2.version`, then locally:
+2. Put the tag in `pob2.version` and its resolved commit in `pob2.commit`, then locally:
 
    ```powershell
    pnpm pob2:fetch

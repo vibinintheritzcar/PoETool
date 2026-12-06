@@ -3,9 +3,12 @@ import { HoverDetails } from "../components/PobTooltip.tsx";
 import { useJourney } from "../state/journey.tsx";
 import { EmptyCharacter, NextToPlan } from "./EmptyCharacter.tsx";
 
-export function SkillsPage() {
+export function SkillsPage({ skill }: { skill?: string | null }) {
   const j = useJourney();
   const c = j.character;
+  useEffect(() => {
+    if (skill && c) document.getElementById(`skill-${skill}`)?.focus();
+  }, [skill, c]);
   if (!c) return <EmptyCharacter />;
 
   const swap = j.steps.find((s) => s.kind === "gem" && !j.done.includes(s.id));
@@ -24,7 +27,12 @@ export function SkillsPage() {
       {c.skills ? (
         <ul className="skillgroups">
           {c.skills.map((g) => (
-            <li key={g.skill} className={`skillgroup ${g.main ? "is-main" : ""}`}>
+            <li
+              key={g.group ?? g.skill}
+              id={`skill-${g.group ?? g.skill}`}
+              tabIndex={-1}
+              className={`skillgroup ${g.main ? "is-main" : ""}`}
+            >
               <div className="skillgroup-head">
                 {g.group !== undefined ? (
                   <HoverDetails request={{ kind: "gem", group: g.group, name: g.skill }} className="skill-name">
@@ -88,3 +96,4 @@ export function SkillsPage() {
     </div>
   );
 }
+import { useEffect } from "react";

@@ -12,6 +12,7 @@ static int ph_inflate(lua_State *L)
 {
 	size_t len;
 	const char *src = luaL_checklstring(L, 1, &len);
+	lua_Integer limit = luaL_optinteger(L, 2, 0);
 	z_stream zs;
 	luaL_Buffer b;
 	int ret;
@@ -26,6 +27,10 @@ static int ph_inflate(lua_State *L)
 		zs.next_out = (Bytef *)out;
 		zs.avail_out = LUAL_BUFFERSIZE;
 		ret = inflate(&zs, Z_NO_FLUSH);
+		if (limit > 0 && zs.total_out > (uLong)limit) {
+			inflateEnd(&zs);
+			return luaL_error(L, "POETOOL_BUILD_TOO_LARGE");
+		}
 		if (ret != Z_OK && ret != Z_STREAM_END) {
 			inflateEnd(&zs);
 			return 0;

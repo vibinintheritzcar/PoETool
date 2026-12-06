@@ -3,7 +3,7 @@ import { useState } from "react";
 import { href } from "../app/router.ts";
 import { ResistanceBudget, SpiritBudget } from "../components/Compare.tsx";
 import { NewerContentNote } from "../components/NewerContent.tsx";
-import { STATS, formatStat, label, pobName, resistanceGap } from "../data/stats.ts";
+import { MAIN_STATS, STATS, formatStat, label, pobName, resistanceGap } from "../data/stats.ts";
 import type { BuildView, StatKey, Stats } from "../data/types.ts";
 import { buildLine, useJourney } from "../state/journey.tsx";
 import { EmptyCharacter } from "./EmptyCharacter.tsx";
@@ -41,16 +41,14 @@ function StatRow({ k, build, stats }: { k: StatKey; build: BuildView; stats: Sta
               ))}
             </dl>
           )}
-          {!breakdown && (
-            <p className="explain-exact">Full breakdowns from Path of Building arrive in a later version.</p>
-          )}
+          {!breakdown && <p className="explain-exact">Full breakdowns from Path of Building arrive in a later version.</p>}
         </div>
       )}
     </li>
   );
 }
 
-export function CharacterPage() {
+export function CharacterPage({ showCheckup = false }: { showCheckup?: boolean }) {
   const j = useJourney();
   const c = j.character;
   if (!c) return <EmptyCharacter />;
@@ -59,19 +57,44 @@ export function CharacterPage() {
     <div className="page">
       <div className="pagehead">
         <h1>How {c.example ? "the example character" : "your character"} is doing</h1>
-        <a className="btn btn-small" href={href("profiles")}>Paste or switch build</a>
+        <a className="btn btn-small" href={href("profiles")}>
+          Paste or switch build
+        </a>
       </div>
       <p className="verdict">{j.verdict}</p>
       <NewerContentNote build={c} whose="Your character" />
+      <div className="openbox-actions character-actions">
+        <a className="btn btn-primary" href={href("plan")}>
+          See my next upgrade
+        </a>
+        <a className="btn btn-quiet" href={href("target")}>
+          {j.target ? "See comparison" : "Compare with a guide"}
+        </a>
+      </div>
+      {j.previous && (
+        <details className="plan-disclosure" open>
+          <summary>Since your last refresh</summary>
+          <p className="section-lede">Each snapshot uses the calculation settings in its own build code.</p>
+          <dl className="calculation-context">
+            {MAIN_STATS.map((key) => (
+              <div key={key}>
+                <dt>{label(key)}</dt>
+                <dd>
+                  {formatStat(key, j.previous?.[key])} → {formatStat(key, j.current[key])}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
 
       <div className="charpage">
         <div>
           {j.problems.length > 0 && (
-            <section aria-labelledby="fix-title" style={{ marginBottom: "var(--s7)" }}>
-              <h2 className="section-title" id="fix-title">
-                Things to fix
-              </h2>
-              <p className="section-lede">Most urgent first.</p>
+            <details className="plan-disclosure" open={showCheckup}>
+              <summary>
+                Check-up · {j.problems.length} {j.problems.length === 1 ? "finding" : "findings"}
+              </summary>
               <ul className="fixlist">
                 {j.problems.map((p) => (
                   <li key={p.id} className={`fix sev-${p.severity}`}>
@@ -91,7 +114,7 @@ export function CharacterPage() {
                   </li>
                 ))}
               </ul>
-            </section>
+            </details>
           )}
 
           <section aria-labelledby="stats-title">
@@ -121,25 +144,6 @@ export function CharacterPage() {
               <div style={{ marginTop: "var(--s5)" }}>
                 <SpiritBudget used={c.spirit.used} total={c.spirit.total} />
               </div>
-            )}
-          </div>
-
-          <div className="next-step">
-            <p>
-              <strong>{j.target ? "Next: your upgrade plan" : "Next: pick a build to aim for"}</strong>
-              <span>
-                {j.target
-                  ? `Compared with ${j.target.name}, step by step.`
-                  : "Paste a guide's build and see how far away it is. No guide? Your plan works without one."}
-              </span>
-            </p>
-            <a className="btn btn-primary" href={href(j.target ? "plan" : "target")}>
-              {j.target ? "See the plan" : "Choose a target"}
-            </a>
-            {!j.target && (
-              <a className="btn btn-quiet" href={href("plan")}>
-                Skip to my plan
-              </a>
             )}
           </div>
         </aside>

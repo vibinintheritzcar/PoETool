@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import type { StageChoice } from "../engine/protocol.ts";
 import type { BuildView } from "../data/types.ts";
 import { useJourney } from "../state/journey.tsx";
@@ -11,6 +11,8 @@ export function StagePicker({ build, yourLevel }: { build: BuildView; yourLevel?
   const j = useJourney();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const change = useRef<AbortController | null>(null);
+  useEffect(() => () => change.current?.abort(), [build.code]);
   const stages = build.stages;
   if (!stages || !build.code) return null;
 
@@ -24,16 +26,19 @@ export function StagePicker({ build, yourLevel }: { build: BuildView; yourLevel?
   const choose = async (value: string) => {
     const option = options.find((o) => o.value === value);
     if (!option || option.active) return;
+    change.current?.abort();
+    const request = new AbortController();
+    change.current = request;
     setBusy(true);
     setError(null);
     try {
       const engine = await j.getEngine();
       const code = await engine.call("chooseStage", build.code!, option.choice);
-      await j.importCode("target", code);
+      if (!request.signal.aborted) await j.importCode("target", code);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      if (!request.signal.aborted) setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setBusy(false);
+      if (change.current === request) setBusy(false);
     }
   };
 

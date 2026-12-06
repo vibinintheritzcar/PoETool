@@ -7,11 +7,12 @@ interface ImportBoxProps {
   label: string;
   hint: string;
   submitLabel: string;
+  refresh?: boolean;
   onDone(): void;
 }
 
 /** Paste a PoB code; shows the engine's first start and plain errors. */
-export function ImportBox({ role, label, hint, submitLabel, onDone }: ImportBoxProps) {
+export function ImportBox({ role, label, hint, submitLabel, refresh, onDone }: ImportBoxProps) {
   const j = useJourney();
   const id = useId();
   const [code, setCode] = useState("");
@@ -22,7 +23,7 @@ export function ImportBox({ role, label, hint, submitLabel, onDone }: ImportBoxP
     e.preventDefault();
     setError(null);
     try {
-      await j.importCode(role, code);
+      await j.importCode(role, code, refresh);
       onDone();
     } catch (err) {
       setError(err instanceof ImportError ? err.message : "Something went wrong reading that build. Try again.");
@@ -40,7 +41,6 @@ export function ImportBox({ role, label, hint, submitLabel, onDone }: ImportBoxP
         className="field"
         rows={4}
         spellCheck={false}
-        placeholder="eNrtfQtz2kjS8F9R..."
         value={code}
         onChange={(e) => setCode(e.target.value)}
         aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}

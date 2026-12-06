@@ -4,16 +4,19 @@ name: Ask the AI about a build
 # to OpenRouter with the repository's OPENROUTER_API_KEY secret, the way the site's AI panel asks it.
 # Run it from the Actions tab (a phone works). The answer is on the run's summary page.
 #
-# This repository is public: anyone can read the inputs and the answer. Use example or golden
-# builds, or a code you don't mind sharing. The key itself is a secret and never shown.
+# Public workflow with committed fixtures and preset questions. Keep personal tests private.
 on:
   workflow_dispatch:
     inputs:
       question:
         description: What to ask
-        default: What should I do next to make this character stronger, and why?
+        type: choice
+        options: [next-upgrade, survivability]
+        default: next-upgrade
       build:
-        description: '"example", a golden build number (01–10), or a PoB code (public!)'
+        description: Committed fixture
+        type: choice
+        options: [example, "01", "09", "22"]
         default: example
       goal:
         description: What the ranking aims for
@@ -21,7 +24,9 @@ on:
         options: [balanced, damage, toughness]
         default: balanced
       model:
-        description: OpenRouter model id (openrouter/free costs nothing)
+        description: Free OpenRouter route
+        type: choice
+        options: [openrouter/free]
         default: openrouter/free
 
 permissions:
@@ -29,14 +34,17 @@ permissions:
 
 jobs:
   ask:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: pnpm
@@ -56,6 +64,7 @@ jobs:
       - name: Ask
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PUBLIC_FIXTURE_ONLY: "1"
           QUESTION: ${{ inputs.question }}
           BUILD: ${{ inputs.build }}
           GOAL: ${{ inputs.goal }}

@@ -5,9 +5,9 @@ The site is **https://poe2.ritzcar.dev**, served as static files by Cloudflare W
 
 | Event | What happens | Workflow |
 |---|---|---|
-| Pull request opened or updated | Parity, typecheck and build run. Then a preview is uploaded, and its link is posted on the PR, and the browser sweep runs (every golden build on every page, about 6 minutes): `https://pr-<number>-poetool.<account>.workers.dev` | [ci.yml](../.github/workflows/ci.yml) |
-| Merge (push) to `main` | The same checks run, then the site is deployed to poe2.ritzcar.dev | [deploy.yml](../.github/workflows/deploy.yml) |
-| Run by hand from the Actions tab | One AI question about a build, with the `OPENROUTER_API_KEY` secret; the answer is on the run's summary page, which is public | [ask-ai.yml](../.github/workflows/ask-ai.yml) |
+| Pull request opened or updated | Parity, typecheck and build run. After the browser sweep, a separate job uploads static assets and posts the preview link when configured: `https://pr-<number>-poetool-preview.<account>.workers.dev` | [ci.yml](../.github/workflows/ci.yml) |
+| Merge (push) to `main` | Engine parity and build checks run, then the site is deployed to poe2.ritzcar.dev | [deploy.yml](../.github/workflows/deploy.yml) |
+| Run by hand from the Actions tab | One preset AI question about a committed fixture, with the `OPENROUTER_API_KEY` secret; the answer is on the run's summary page, which is public | [ask-ai.yml](../.github/workflows/ask-ai.yml) |
 | Something broke | Roll back (below) | — |
 
 The build runs on GitHub Actions rather than Cloudflare's own Git builds, because it needs Docker
@@ -15,31 +15,26 @@ The build runs on GitHub Actions rather than Cloudflare's own Git builds, becaus
 
 ## One-time setup
 
-*Done on 5 December 2026: the token "POETool GitHub deploy" is saved as the secret. These steps are
-for replacing it.*
+Set up the two GitHub Actions environments before merging the workflow changes.
 
-1. **Cloudflare API token.**
-   - In the Cloudflare dashboard, go to **My Profile → API Tokens → Create token** and pick the
-     **Edit Cloudflare Workers** policy template.
-   - Edit the **Zone policy** to Include → Specific zone → `ritzcar.dev`, and the **Account policy**
-     to your account. No expiration and no IP filter, because GitHub's runners don't have fixed addresses.
-   - **Continue to summary → Create Token**, then copy it. Cloudflare shows it only once. If the
-     Copy button doesn't work (some embedded browsers block the clipboard), select the token and
-     press Ctrl+C, or use **Roll** on the token later to get a new value.
-   - The token can edit every Worker in the account, because that's how the template's Workers
-     permission works, but only `ritzcar.dev` for routes. Delete it in the dashboard to stop deploys.
-2. **Store it in GitHub** as the repository secret `CLOUDFLARE_API_TOKEN`. Either use
-   *Settings → Secrets and variables → Actions → New repository secret*, or run this in a terminal
-   and paste the token at the hidden prompt:
-
-   ```powershell
-   gh secret set CLOUDFLARE_API_TOKEN --repo vibinintheritzcar/PoETool
-   ```
-
-3. **Optional:** add the repository *variable* (not a secret) `CLOUDFLARE_ACCOUNT_ID`. It's only
-   needed if the token can see more than one account.
-4. **Preview links** live on your account's `workers.dev` subdomain. If you've never opened
-   *Workers & Pages* in the dashboard, open it once and pick a subdomain.
+- **Production:** the workflow deploys only from `main`. Move the production-scoped
+  `CLOUDFLARE_API_TOKEN` to the `production` environment, then remove the old repository-level
+  copy after a verified deploy. Keep `CLOUDFLARE_ACCOUNT_ID` as an environment variable if needed.
+  In GitHub, restrict the environment to `main` and require the existing parity/build
+  check through branch rules. Keep the owner’s rollback access.
+- **Preview:** create a separate static Worker named `poetool-preview` with preview URLs
+  enabled and no production routes. Use a separate, least-privilege token stored as
+  `CLOUDFLARE_PREVIEW_API_TOKEN` in the `preview` environment. Set
+  `CLOUDFLARE_PREVIEW_ACCOUNT_ID` there if needed. If Cloudflare cannot scope Worker
+  edits to a single Worker, use a separate Cloudflare account for preview. Preview jobs
+  skip publishing while this credential is absent. A trusted base revision supplies
+  the publishing CLI through `tools/deploy/package-lock.json`, so the new preview path is usable after
+  the workflow and lockfile land on main.
+- Enable GitHub secret scanning, push protection, Dependabot alerts and private
+  vulnerability reporting in the repository settings. The Cloud connector returned
+  HTTP 403 when asked to enable those settings.
+- Install the locked CLI with `npm ci --prefix tools/deploy` and run it from `tools/deploy/node_modules/.bin/wrangler`. Automated dependency updates
+  propose new CLI versions and action pins for review.
 
 The first deploy creates the `poetool` Worker and attaches `poe2.ritzcar.dev`. Cloudflare adds
 the DNS record and certificate itself, and no other DNS record is touched. Previews start
