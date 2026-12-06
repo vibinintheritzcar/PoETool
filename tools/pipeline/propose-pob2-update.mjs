@@ -8,7 +8,9 @@ import { writeFileSync } from "node:fs";
 const { LATEST: latest, PINNED: pinned, GITHUB_REPOSITORY: repo } = process.env;
 if (!/^v[01]\.\d+\.\d+$/.test(latest ?? "")) throw new Error(`Unexpected tag: ${latest}`);
 
-const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...opts }).trim();
+// With stdout passed through (inherit), execFileSync returns null.
+const run = (cmd, args, opts = {}) =>
+  String(execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...opts }) ?? "").trim();
 const branch = `pob2-${latest}`;
 
 if (run("git", ["ls-remote", "--heads", "origin", branch])) {
@@ -31,13 +33,31 @@ run("git", ["config", "user.email", "41898282+github-actions[bot]@users.noreply.
 run("git", ["checkout", "-b", branch]);
 writeFileSync("pob2.version", `${latest}\n`);
 writeFileSync("pob2.commit", `${commit}\n`);
-run("git", ["commit", "-am", `Update PoB2 to ${latest}`]);
+// The new release's items get their pictures in the same pull request (D41). If RePoE can't be
+// reached, the update still goes ahead; the daily picture check catches up later.
+let pictures = "Item pictures: unchanged.";
+try {
+  run("node", ["tools/pipeline/fetch-pob2.mjs"], { stdio: ["ignore", "inherit", "inherit"] });
+  run("node", ["tools/pipeline/item-art.mjs"], { stdio: ["ignore", "inherit", "inherit"] });
+  run("git", ["add", "-A", "apps/web/public/item-art"]);
+  const changed = run("git", ["diff", "--cached", "--name-only", "--", "apps/web/public/item-art"]).split("\n").filter(Boolean).length;
+  if (changed) pictures = `Item pictures: ${changed} files updated from RePoE.`;
+} catch (error) {
+  pictures = `Item pictures: not updated (${String(error.stderr || error.message)
+    .trim()
+    .slice(0, 200)}). The daily picture check will retry.`;
+  run("git", ["reset", "--quiet", "--", "apps/web/public/item-art"]);
+  run("git", ["checkout", "--quiet", "--", "apps/web/public/item-art"]);
+}
+run("git", ["add", "pob2.version", "pob2.commit"]);
+run("git", ["commit", "-m", `Update PoB2 to ${latest}`]);
 run("git", ["push", "origin", branch]);
 
 const releaseUrl = `https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/tag/${latest}`;
 const body = `PoB2 [${latest}](${releaseUrl}) is out; POETool pins ${pinned}.
 
 This branch updates the PoB2 tag and commit pins. CI rebuilds the engine, checks parity against native PoB2 and builds the site.
+${pictures}
 
 - **Parity passes:** merge, and the site deploys with the new PoB2.
 - **A golden build no longer loads** (removed items or passives): run \`pnpm corpus:generate\` on this branch, commit, and let CI run again.

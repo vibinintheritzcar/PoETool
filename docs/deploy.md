@@ -74,8 +74,15 @@ npx wrangler dev
 ## Updating PoB2
 
 The release watcher checks for a new stable PoB2 tag daily and more often around
-launch. It proposes a branch pinning both the tag and its resolved commit. If
-GitHub blocks automatic PR creation, use the link in the workflow's issue.
+launch. It proposes a branch pinning both the tag and its resolved commit, with the
+new release's item pictures from RePoE in the same commit. If GitHub blocks automatic
+PR creation, use the link in the workflow's issue.
+
+The item picture check (`.github/workflows/item-art-update.yml`) runs daily, and hourly
+on 11–13 December. When RePoE has new or changed pictures for the items the pinned PoB2
+knows, it force-pushes them to the `item-art-update` branch and opens or updates one pull
+request. Only `apps/web/public/item-art/` changes; check an item card on the preview and
+merge. Neither workflow merges or deploys anything itself.
 
 For a manual update, review the stable release, resolve the commit behind its tag,
 and record both values in `pob2.version` and `pob2.commit`. Run `pnpm pob2:fetch`,

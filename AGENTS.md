@@ -39,6 +39,8 @@ pnpm dev
 
 Item pictures are committed in `apps/web/public/item-art/`. On patch day, after `pnpm pob2:fetch`,
 run `pnpm catalog:items` to copy new ones from RePoE and commit the changes (D41).
+The "Check for new item pictures" workflow proposes RePoE changes daily on the `item-art-update`
+branch, and PoB2 update PRs include their pictures (see docs/deploy.md).
 
 Dev runs at `localhost:5180`. Keep `vendor/pob2` a real folder for Docker parity. After
 editing `packages/engine/lua/host.lua`, run `pnpm engine:bundle` or copy it to

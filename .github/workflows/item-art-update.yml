@@ -1,0 +1,41 @@
+name: Check for new item pictures
+
+# Daily, and hourly around the PoE 2 1.0 launch (11–13 December), when RePoE re-exports the game.
+# Copies RePoE's pictures for the items the pinned PoB2 knows (tools/pipeline/item-art.mjs) and,
+# when any are new or changed, proposes them on the item-art-update branch for the owner to merge
+# (D41). A PoB2 update brings its own pictures in its pull request. Remove the hourly line after
+# launch week.
+on:
+  schedule:
+    - cron: "17 15 * * *"
+    - cron: "11 * 11-13 12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: item-art-update
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Fetch pinned PoB2 release
+        run: node tools/pipeline/fetch-pob2.mjs
+      - name: Copy item pictures from RePoE
+        run: node tools/pipeline/item-art.mjs
+      - name: Propose the update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/pipeline/propose-item-art-update.mjs
