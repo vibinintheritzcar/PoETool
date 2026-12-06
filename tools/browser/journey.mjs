@@ -29,7 +29,8 @@ try {
   await page.reload();
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("poetool.journey.v1")).character), null);
   assert.equal(await page.getByRole("textbox", { name: "Open your character", exact: true }).inputValue(), "");
-  assert.equal(await page.getByText("Try an example", { exact: true }).count(), 0);
+  // The example stays one click away for a player without a code, in a practice view that never saves.
+  assert.equal(await page.getByRole("link", { name: "Try the example" }).getAttribute("href"), "?practice=1#/plan");
   await page.getByRole("button", { name: "Quick walkthrough", exact: true }).click();
   await tour.getByRole("button", { name: "Skip" }).click();
   await page.reload();
@@ -38,8 +39,10 @@ try {
   await page.getByRole("button", { name: "Open character", exact: true }).click();
   await page.getByRole("link", { name: "See my next upgrade" }).click();
   await page.getByText(/Path of Building measured \d+ changes/).waitFor({ timeout: 90000 });
-  await page.getByRole("link", { name: "Review what to fix" }).waitFor();
-  const other = page.getByText("Other upgrades and goals", { exact: true });
+  await page.getByRole("link", { name: /things to fix|See why on your character/ }).waitFor();
+  // An urgent check-up finding never hides the best measured upgrade.
+  await page.getByText(/^Then your best upgrade$/i).waitFor();
+  const other = page.getByText(/^\d+ more upgrades? · ranked for /);
   await other.click();
   const both = page.getByRole("radio", { name: "Both", exact: true });
   await both.focus();
@@ -86,6 +89,8 @@ try {
   await practicePage.goto(base + "/?practice=1#/plan");
   await practicePage.getByRole("heading", { name: "Your next steps" }).waitFor({ timeout: 60000 });
   assert.equal(await saved(), before);
+  await practicePage.getByRole("link", { name: "Back to my build" }).click();
+  await practicePage.getByRole("heading", { name: "How your character is doing" }).waitFor({ timeout: 60000 });
   await practicePage.close();
   await page.getByRole("button", { name: "Replay walkthrough" }).click();
   await tour.getByRole("button", { name: "Next", exact: true }).click();

@@ -21,8 +21,8 @@ builds you paste are kept in that browser only (unless you ask for AI advice, be
    paste a fresh code to compare the new and previous snapshots.
 
 The import page opens empty. **Quick walkthrough** offers optional first-visit help, and
-**Settings → Replay walkthrough** reopens it. The example is available from Settings in a
-separate practice tab. **Build profiles** saves a named character,
+**Settings → Replay walkthrough** reopens it. **Try the example** (on the import page and in
+Settings) opens a practice build that never touches your own; **Back to my build** leaves it. **Build profiles** saves a named character,
 its target, and checklist progress. **Back up saved profiles** downloads or restores a
 local backup for another browser. Keep backups private if you use personal build codes.
 

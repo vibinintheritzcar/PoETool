@@ -723,6 +723,12 @@ a.example-tag:hover { border-color: var(--ink-2); }
 .alt > svg { width: 20px; height: 20px; color: var(--dim); }
 .alt strong { display: block; font-weight: 650; }
 .alt span { color: var(--dim); font-size: var(--fs-s); }
+.start-tour { align-self: flex-start; margin-top: var(--s3); }
+.fine-print { margin-top: var(--s6); color: var(--dim); font-size: var(--fs-xs); line-height: 1.5; max-width: 60ch; }
+@media (max-width: 520px) {
+  .alt { grid-template-columns: 20px minmax(0, 1fr); }
+  .alt > .btn { grid-column: 2; justify-self: start; }
+}
 
 .howto { padding: var(--s6); }
 .howto h2 { font-size: var(--fs-l); font-weight: 700; margin-bottom: var(--s5); }
@@ -1293,11 +1299,16 @@ a.example-tag:hover { border-color: var(--ink-2); }
 /* Keep the current action first and let the player open detail as needed. */
 .character-actions { margin: var(--s4) 0; }
 .plan-simple { max-width: 720px; margin-inline: auto; }
-.plan-simple > h1 { margin-bottom: var(--s4); }
+.plan-simple > h1 { margin-bottom: var(--s2); }
+/* The column's gap spaces its children; margins on top of it left large holes on phones. */
+.plan-simple > :is(.plan-first, .plan-disclosure) { margin-block: 0; }
+.plan-simple > .plan-kicker { margin: var(--s3) 0 0; }
 .plan-first { display: flex; align-items: flex-start; gap: var(--s3); margin-block: var(--s4); }
 .plan-first > svg { width: 20px; flex: none; color: var(--mark); }
 .plan-first h2 { font-size: var(--fs-l); }
 .plan-first p { color: var(--ink-2); margin-block: var(--s2) var(--s3); }
+.plan-first p.plan-kicker { margin: 0 0 var(--s1); }
+.plan-kicker { color: var(--dim); font-size: var(--fs-xs); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; margin: var(--s5) 0 var(--s2); }
 .plan-disclosure { border-block-start: 1px solid var(--line); margin-block: var(--s3); }
 .plan-disclosure > summary { padding: var(--s3) 0; cursor: pointer; font-weight: 650; color: var(--ink); }
 .plan-disclosure > summary:hover { color: var(--mark-ink); }

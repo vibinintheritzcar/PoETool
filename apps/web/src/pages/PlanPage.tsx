@@ -74,10 +74,11 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
     );
   };
 
-  const first = ranked.find((step) => !j.done.includes(step.id));
+  // The best step stays visible even below an urgent check-up finding: the page is "your next steps".
+  const firstVisible = ranked.find((step) => !j.done.includes(step.id));
   const urgent = checkupUrgent[0];
-  const firstVisible = !urgent && first;
   const alternatives = ranked.filter((step) => step !== firstVisible);
+  const goalLabel = j.goal === "balanced" ? "damage and toughness" : (GOALS.find((g) => g.id === j.goal)?.label.toLowerCase() ?? "");
 
   return (
     <div className="page page-narrow">
@@ -93,15 +94,21 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
           <section className="plate plan-first" aria-labelledby="checkup-note">
             <CircleAlert aria-hidden="true" />
             <div>
+              <p className="plan-kicker">Fix this first</p>
               <h2 id="checkup-note">{urgent.title}</h2>
               <p>{urgent.detail}</p>
-              <a className="btn btn-primary" href={href("character", { checkup: "1" })}>
-                Review what to fix
+              <a className="btn btn-small" href={href("character", { checkup: "1" })}>
+                {checkupUrgent.length > 1 ? `See all ${checkupUrgent.length} things to fix` : "See why on your character"}
               </a>
             </div>
           </section>
         )}
-        {firstVisible && renderStep(firstVisible, j.steps.indexOf(firstVisible))}
+        {firstVisible && (
+          <>
+            <p className="plan-kicker">{urgent ? "Then your best upgrade" : "Your best upgrade"}</p>
+            {renderStep(firstVisible, j.steps.indexOf(firstVisible))}
+          </>
+        )}
 
         {rank.status === "busy" && (
           <p className="engine-progress">
@@ -133,7 +140,11 @@ export function PlanPage({ focusStep }: { focusStep: string | null }) {
         )}
 
         <details className="plan-disclosure" open={!!focusStep}>
-          <summary>{alternatives.length ? "Other upgrades and goals" : "Choose a goal"}</summary>
+          <summary>
+            {alternatives.length
+              ? `${alternatives.length} more ${alternatives.length === 1 ? "upgrade" : "upgrades"} · ranked for ${goalLabel}`
+              : `Ranked for ${goalLabel} · change goal`}
+          </summary>
           <fieldset className="goal-toggle">
             <legend>Rank for</legend>
             <div className="segmented">

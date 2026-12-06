@@ -8,6 +8,17 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
 
 ## 2026-12-06: ranked next steps
 
+### D34 · The example is a practice view, one click from the import page
+
+- **Decision:** "Try the example" opens `?practice=1` in the same tab: the bundled builds (D25),
+  calculated like any paste, with nothing saved. **Back to my build** returns to the player's own
+  journey. Older `#/…?example=1` links open the same view. The import page offers it under the code
+  form; the walkthrough and Settings link to it too. Supersedes PR #34's "separate tab, Settings only".
+- **Why:** a new player without a code yet had no way to see what POETool does except the
+  first-visit walkthrough. Practice mode keeps #34's guarantee that the example never replaces a
+  real character.
+- **Revisit** if guildmates confuse the example with their own build.
+
 ### D33 · Focus: one job, no new features until the guild has used it
 
 - **The job:** a new player who doesn't know why they keep dying pastes their character and leaves

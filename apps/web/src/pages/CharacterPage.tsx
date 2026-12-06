@@ -91,7 +91,7 @@ export function CharacterPage({ showCheckup = false }: { showCheckup?: boolean }
       <div className="charpage">
         <div>
           {j.problems.length > 0 && (
-            <details className="plan-disclosure" open={showCheckup}>
+            <details className="plan-disclosure" open={showCheckup || j.problems.some((p) => p.severity === "high")}>
               <summary>
                 Check-up · {j.problems.length} {j.problems.length === 1 ? "finding" : "findings"}
               </summary>

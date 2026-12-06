@@ -1,3 +1,4 @@
+import { Sparkles } from "lucide-react";
 import { POE_NINJA_URL } from "../app/links.ts";
 import { navigate } from "../app/router.ts";
 import { ImportBox } from "../components/ImportBox.tsx";
@@ -49,12 +50,26 @@ export function StartPage({ showGuide = false, onWalkthrough }: { showGuide?: bo
                 <li>Switch back to POETool and paste the code.</li>
               </ol>
             </details>
+            <div className="alt">
+              <Sparkles aria-hidden="true" strokeWidth={1.75} />
+              <span>
+                <strong>No code yet? Try the example</strong>
+                <span>A level 90 Titan, measured like a pasted build. Your own builds aren't touched.</span>
+              </span>
+              <a className="btn" href="?practice=1#/plan">
+                Try the example
+              </a>
+            </div>
             {onWalkthrough && (
-              <button className="btn btn-quiet" onClick={onWalkthrough}>
+              <button className="btn btn-quiet start-tour" onClick={onWalkthrough}>
                 Quick walkthrough
               </button>
             )}
           </div>
+          <p className="fine-print">
+            Numbers come from Path of Building {__POB_VERSION__}, running in your browser. Your builds stay on this device. POETool is a
+            free fan project, not affiliated with or endorsed by Grinding Gear Games.
+          </p>
         </div>
       </div>
     </div>

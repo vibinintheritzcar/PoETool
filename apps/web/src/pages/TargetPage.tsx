@@ -86,7 +86,7 @@ function TargetPicker() {
                 <span>Your plan still ranks the best upgrades for your character. Add a target later.</span>
               </span>
               <a className="btn" href={href("plan")}>
-                Skip to my plan
+                See my plan
               </a>
             </div>
           </div>

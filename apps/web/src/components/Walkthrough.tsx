@@ -56,7 +56,7 @@ export function Walkthrough({ onClose }: { onClose(): void }) {
               Open my plan
             </a>
           ) : (
-            <a className="btn btn-small" href="?practice=1#/plan" target="_blank" rel="noopener noreferrer">
+            <a className="btn btn-small" href="?practice=1#/plan">
               Try the example
             </a>
           ))}

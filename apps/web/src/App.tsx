@@ -102,6 +102,9 @@ function Shell({ practice }: { practice: boolean }) {
 
   useEffect(() => {
     document.title = `${TITLES[current]} | POETool`;
+    // A new page starts at its top. On phones .main is the scroller, and it kept the last page's position.
+    document.querySelector(".main")?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   }, [current]);
 
   const focus = Number(query.get("focus")) || null;
@@ -113,7 +116,11 @@ function Shell({ practice }: { practice: boolean }) {
         <div>
           {!["start", "plan", "lab", "feedback", "settings", "ai"].includes(current) && <JourneyHeader />}
           {tour && <Walkthrough onClose={closeTour} />}
-          {practice && <p className="practice-note">You’re using the example in a separate practice tab.</p>}
+          {practice && (
+            <p className="practice-note">
+              You’re trying the example. Nothing here changes your own builds. <a href={window.location.pathname}>Back to my build</a>
+            </p>
+          )}
           <PasteCharacter />
           {(j.restoreErrors.character || j.restoreErrors.target) && (
             <div className="paste-status openbox-actions">
@@ -143,7 +150,9 @@ function Shell({ practice }: { practice: boolean }) {
           {current === "character" && <CharacterPage showCheckup={query.has("checkup")} />}
           {current === "profiles" &&
             (practice ? (
-              <p className="page">Use your original POETool tab to manage profiles.</p>
+              <p className="page">
+                Profiles hold your own builds. <a href={window.location.pathname + "#/profiles"}>Leave the example</a> to manage them.
+              </p>
             ) : (
               <ProfilesPage refresh={query.has("refresh")} />
             ))}
@@ -168,8 +177,8 @@ function Shell({ practice }: { practice: boolean }) {
                   </button>
                 )}
                 {!practice && (
-                  <a className="btn btn-quiet" href="?practice=1#/plan" target="_blank" rel="noopener noreferrer">
-                    Open practice build
+                  <a className="btn btn-quiet" href="?practice=1#/plan">
+                    Try the example
                   </a>
                 )}
                 <a className="btn" href={href("ai")}>
@@ -189,6 +198,10 @@ function Shell({ practice }: { practice: boolean }) {
                   />
                 </label>
               )}
+              <p className="fine-print">
+                POETool {__APP_VERSION__} runs Path of Building {__POB_VERSION__} in your browser. It is a free fan project, not affiliated
+                with or endorsed by Grinding Gear Games.
+              </p>
             </div>
           )}
           {current === "lab" && (
@@ -203,7 +216,8 @@ function Shell({ practice }: { practice: boolean }) {
 }
 
 export function App() {
-  const practice = new URLSearchParams(window.location.search).has("practice");
+  // ?practice=1 opens the example without saving anything. Older #/…?example=1 links (D25) do the same.
+  const practice = new URLSearchParams(window.location.search).has("practice") || /[?&]example=1(&|$)/.test(window.location.hash);
   return (
     <JourneyProvider practice={practice}>
       <Shell practice={practice} />
