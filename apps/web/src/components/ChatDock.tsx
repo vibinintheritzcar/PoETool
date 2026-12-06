@@ -54,6 +54,10 @@ function useModels(): ModelInfo[] {
 
 const shortName = (name: string) => name.replace(/^[^:]+:\s*/, "");
 
+/** Below this width the chat slides over the page instead of sitting beside it (app.css). */
+const OVERLAY = "(max-width: 1179px)";
+const overlaid = () => window.matchMedia(OVERLAY).matches;
+
 export function ChatDock() {
   const j = useJourney();
   const ai = useAi();
@@ -85,7 +89,7 @@ export function ChatDock() {
   useEffect(() => {
     if (!chat.open) return;
     inputRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && window.matchMedia("(max-width: 1179px)").matches && setChatOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && overlaid() && setChatOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [chat.open]);
@@ -167,7 +171,17 @@ export function ChatDock() {
   return (
     <>
       {/* Opened from Ask AI in the site header (D44). */}
-      <aside id="chat" className="chat" aria-labelledby="chat-title" hidden={!chat.open}>
+      <aside
+        id="chat"
+        className="chat"
+        aria-labelledby="chat-title"
+        hidden={!chat.open}
+        onClick={(e) => {
+          // A link in the chat (AI settings, a plan step) leads to a page. Where the chat covers the
+          // page, close it so that page is what you see; beside the page it stays open.
+          if (overlaid() && e.target instanceof Element && e.target.closest("a[href]")) setChatOpen(false);
+        }}
+      >
         <header className="chat-head">
           <h2 id="chat-title" className="chat-title">
             <Sparkles aria-hidden="true" strokeWidth={2} />

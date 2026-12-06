@@ -209,6 +209,25 @@ await step("map check", async () => {
   await page.screenshot({ path: `${shots}/map-check.png`, fullPage: true });
 });
 
+// Where the chat covers the page (phones, narrow windows), following its "Set up AI" link closes it
+// so the settings page is what you see. Beside the page (wide screens) it stays open.
+await step("chat links", async () => {
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await phone.goto(base + "/#/start");
+  await phone.getByRole("button", { name: "Ask AI" }).click();
+  await phone.getByRole("link", { name: "Set up AI" }).click();
+  await phone.getByText(/AI is optional/).first().waitFor();
+  assert.equal(await phone.locator("#chat").isVisible(), false, "the chat still covers the settings page on a phone");
+  await phone.close();
+
+  await page.goto(base + "/#/start");
+  if (!(await page.locator("#chat").isVisible())) await page.getByRole("button", { name: "Ask AI" }).click();
+  await page.getByRole("link", { name: "Set up AI" }).click();
+  await page.waitForFunction(() => location.hash.startsWith("#/ai"));
+  assert.equal(await page.locator("#chat").isVisible(), true, "the chat closed beside the page on a wide screen");
+  await page.getByRole("button", { name: "Ask AI" }).click();
+});
+
 await step("ai optional", async () => {
   await page.goto(base + "/#/ai");
   await page
