@@ -13,7 +13,7 @@ The site is **https://poe2.ritzcar.dev**, served as static files by Cloudflare W
 The build runs on GitHub Actions rather than Cloudflare's own Git builds, because it needs Docker
 (Emscripten and the native LuaJIT parity check).
 
-## Deployment access
+## One-time setup
 
 Set up the two GitHub Actions environments before merging the workflow changes.
 
@@ -28,12 +28,12 @@ Set up the two GitHub Actions environments before merging the workflow changes.
   `CLOUDFLARE_PREVIEW_ACCOUNT_ID` there if needed. If Cloudflare cannot scope Worker
   edits to a single Worker, use a separate Cloudflare account for preview. Preview jobs
   skip publishing while this credential is absent. A trusted base revision supplies
-  the publishing CLI through the lockfile, so the new preview path is usable after
+  the publishing CLI through `tools/deploy/package-lock.json`, so the new preview path is usable after
   the workflow and lockfile land on main.
 - Enable GitHub secret scanning, push protection, Dependabot alerts and private
   vulnerability reporting in the repository settings. The Cloud connector returned
   HTTP 403 when asked to enable those settings.
-- Prefer the locked CLI with `pnpm exec wrangler`. Automated dependency updates
+- Install the locked CLI with `npm ci --prefix tools/deploy` and run it from `tools/deploy/node_modules/.bin/wrangler`. Automated dependency updates
   propose new CLI versions and action pins for review.
 
 The first deploy creates the `poetool` Worker and attaches `poe2.ritzcar.dev`. Cloudflare adds

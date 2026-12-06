@@ -11,7 +11,8 @@ const xml = readFileSync(join(goldenDir, "builds", "09-warrior-titan-molten-blas
 const code = (document) => deflateSync(document).toString("base64url");
 const browser = await chromium.launch(process.env.PLAYWRIGHT_EXECUTABLE ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE } : {});
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
   await page.goto(base + "/#/start");
   const tour = page.getByRole("region", { name: "Open your character", exact: true });
   assert.equal(await tour.count(), 0);
@@ -81,7 +82,7 @@ try {
   await page.getByText("Calculation settings differ", { exact: true }).waitFor({ timeout: 60000 });
 
   await page.goto(base + "/#/settings");
-  const practicePage = await page.context().newPage();
+  const practicePage = await context.newPage();
   await practicePage.goto(base + "/?practice=1#/plan");
   await practicePage.getByRole("heading", { name: "Your next steps" }).waitFor({ timeout: 60000 });
   assert.equal(await saved(), before);
@@ -92,7 +93,22 @@ try {
   await page.getByRole("button", { name: "Finish" }).click();
   assert.equal(await saved(), before);
   assert(await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth));
-  console.log("Phone walkthrough, no-target plan, goal keys, calculation settings and transactional replacement passed.");
+
+  await page.goto(base + "/#/profiles?refresh=1");
+  await page.getByRole("textbox", { name: "Path of Building code" }).fill(code(modified));
+  await page.getByRole("button", { name: "Open character", exact: true }).click();
+  await page.getByText("Since your last refresh", { exact: true }).waitFor({ timeout: 60000 });
+  await page.goto(base + "/#/profiles");
+  await page.getByRole("textbox", { name: "Profile name" }).fill("Journey fixture");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await page.getByText("Saved Journey fixture.", { exact: true }).waitFor();
+  await page.getByText("Back up saved profiles", { exact: true }).click();
+  const backup = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download backup" }).click();
+  await page.getByLabel("Restore backup").setInputFiles(await (await backup).path());
+  await page.getByText("Restored 1 profile.", { exact: true }).waitFor();
+  assert.equal(await page.getByText("Journey fixture", { exact: true }).count(), 2);
+  console.log("Empty landing, walkthrough and practice isolation, goal keys, safe replacement, refresh and profile backup passed.");
 } finally {
   await browser.close();
 }
