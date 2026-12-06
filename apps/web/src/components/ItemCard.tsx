@@ -14,7 +14,10 @@ export function splitItemTooltip(lines: TooltipLine[]) {
   const head = firstSep < 0 ? lines.slice(0, 1) : lines.slice(0, firstSep);
   const rest = lines.slice(head.length);
   const at = rest.findIndex((l) => !l.separator && COMPARE.test(plain(l.text ?? "")));
-  const body = (at < 0 ? rest : rest.slice(0, at)).filter((l, i, all) => !(l.separator && (i === 0 || i === all.length - 1)));
+  const body = (at < 0 ? rest : rest.slice(0, at))
+    .filter((l, i, all) => !(l.separator && (i === 0 || i === all.length - 1)))
+    // The game writes "Requires: Level 65, 91 Dex"; PoB leaves out the colon.
+    .map((l) => (l.text && /^Requires /.test(plain(l.text)) ? { ...l, text: l.text.replace("Requires ", "Requires: ") } : l));
   const compare = at < 0 ? [] : rest.slice(at);
   return { head, body, compare };
 }

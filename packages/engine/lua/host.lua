@@ -1025,6 +1025,28 @@ local function nodeTooltip(id)
 	return result
 end
 
+-- The game shows "Item Level: N" under an item's properties; PoB's tooltip leaves it out. It goes
+-- just before the separator above the requirements, or after the name when there's none.
+local function withItemLevel(lines, item)
+	if not item.itemLevel or item.itemLevel <= 0 then return lines end
+	local line = { size = 16, text = "^x7F7F7FItem Level: ^7" .. item.itemLevel }
+	for i, l in ipairs(lines) do
+		if l.text and StripEscapes(l.text):match("^%s*Requires ") then
+			local at = (lines[i - 1] and lines[i - 1].separator) and i - 1 or i
+			table.insert(lines, at, line)
+			return lines
+		end
+	end
+	for i, l in ipairs(lines) do
+		if l.separator then
+			table.insert(lines, i + 1, line)
+			table.insert(lines, i + 2, { separator = true })
+			return lines
+		end
+	end
+	return lines
+end
+
 local function itemTooltip(slotName)
 	local itemsTab = build.itemsTab
 	local slot = itemsTab.slots[slotName]
@@ -1037,7 +1059,7 @@ local function itemTooltip(slotName)
 	local ok, err = pcall(itemsTab.AddItemTooltip, itemsTab, tooltip, item, slot)
 	main.slotOnlyTooltips = slotOnly
 	if not ok then error(err, 0) end
-	return { lines = tooltipLines(tooltip), header = tooltip.tooltipHeader or nil }
+	return { lines = withItemLevel(tooltipLines(tooltip), item), header = tooltip.tooltipHeader or nil }
 end
 
 -- The item a gear step would leave in its slot, with PoB's comparison against what's equipped:
@@ -1066,7 +1088,7 @@ local function changeTooltip(change)
 	local shown, err = pcall(itemsTab.AddItemTooltip, itemsTab, tooltip, item, slot)
 	main.slotOnlyTooltips = slotOnly
 	if not shown then error(err, 0) end
-	return { lines = tooltipLines(tooltip), header = tooltip.tooltipHeader or nil }
+	return { lines = withItemLevel(tooltipLines(tooltip), item), header = tooltip.tooltipHeader or nil }
 end
 
 local function gemTooltipFor(groupIndex, name)

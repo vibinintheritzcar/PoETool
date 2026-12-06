@@ -17,8 +17,20 @@ Where an entry below conflicts with one of them, the entry below wins, and the c
   The owner asked for this on 6 December 2026, during the D33 freeze.
 - **Why:** players recognise items by their tooltip; a grey box with one line didn't say what to
   get. Everything shown comes from PoB, so it matches desktop PoB (principle 1).
-- **Not done:** item pictures. PoB2 has no item art, and none of our permitted data sources maps
-  an item base to its picture. **Revisit** when the owner picks a source (see PR for options).
+- **Item level and "Requires:"** are shown as the game shows them: `host.lua` adds PoB's item
+  level under the properties (PoB's tooltip leaves it out), and the card adds the colon.
+- **Not done: item pictures.** The owner asked for pictures of every item on 6 December 2026.
+  PoB2 ships none, and no permitted source (D8) lists them today:
+  - poe.ninja publishes no API documentation (checked 6 December 2026), so its endpoints count as
+    undocumented. Using them needs poe.ninja's permission.
+  - GGG's documented APIs give each item's `icon` URL (on `web.poecdn.com`), but only through
+    OAuth, which needs GGG to approve an application. With the public stash API, a build-time job
+    could collect a picture for every base type and unique.
+  - Datamined lists (game files, poe2db and the like) are reverse-engineering, which GGG's terms
+    and D8 rule out.
+- **Revisit** when GGG approves an OAuth application or poe.ninja gives permission. Showing
+  pictures from `web.poecdn.com` also needs it in the CSP's `img-src`, and a privacy note: the
+  player's browser would then contact GGG's image server.
 
 ### D38 · One AI chat beside every page, with follow-ups
 
