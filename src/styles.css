@@ -2716,6 +2716,13 @@ button.row-head {
 }
 
 @media (max-width: 1180px) {
+  .top-inner {
+    gap: 14px;
+  }
+  .tab {
+    padding: 0 10px;
+    font-size: 17px;
+  }
   .loot {
     grid-template-columns: 1fr;
   }
@@ -2725,6 +2732,14 @@ button.row-head {
 }
 
 @media (max-width: 1040px) {
+  .brand-badge {
+    display: none;
+  }
+  .league-select {
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .layout {
     grid-template-columns: 1fr;
   }
@@ -2734,6 +2749,33 @@ button.row-head {
   }
   .plan-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 960px) {
+  .top-inner {
+    grid-template-columns: auto minmax(0, 1fr);
+    height: auto;
+    padding: 12px 20px 0;
+    row-gap: 4px;
+  }
+  .tabs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .tab {
+    flex: 1 1 auto;
+    justify-content: center;
+    height: 46px;
+  }
+  .top-right {
+    justify-self: stretch;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  .top-right .status,
+  .league-select {
+    min-width: 0;
   }
 }
 
