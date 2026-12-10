@@ -32,10 +32,10 @@ owner's say-so.
 ## Layout
 | Path | What |
 |---|---|
-| `src/` | The React app (Vite, TypeScript, plain CSS). The look is recorded in [DESIGN.md](DESIGN.md): read it before changing any UI |
+| `src/` | The React app (Vite, TypeScript, plain CSS). The look is recorded in [docs/DESIGN.md](docs/DESIGN.md): read it before changing any UI |
 | `src/styles.css` | Every app style: tokens at the top, then shell, panes, and one section per tab. Tooltips are in `src/ui/tooltip.css` |
 | `public/fonts/` | Self-hosted Oswald (shell), Barlow (body) and Cinzel (tooltip names). Icons come from `lucide-react` |
-| `PRODUCT.md`, `.impeccable/` | Product context and the design contract for the Impeccable design skill; `docs/design/` holds the owner-approved mockups |
+| `docs/PRODUCT.md`, `.impeccable/` | Product context and the design contract for the Impeccable design skill; `docs/design/` holds the owner-approved mockups |
 | `src/items/` | `parse.ts` reads Ctrl+C item text; `markup.ts` the game's `[Keyword\|text]` markup; `baseItem.ts` turns a base type into an item; `samples.ts` test items |
 | `src/data/gameData.ts` | Loads `public/data/` on demand; `artUrl()` for pictures |
 | `src/ui/` | `ItemTooltip`, `SkillTooltip`, `Markup` (glossary on hover), `PasteItem`, `Gallery` (`#/gallery`, every tooltip kind on one page) |
@@ -77,7 +77,7 @@ cd overlay && npm install && npm run dev   # the Windows overlay (needs Rust); s
 ```
 
 ## Status
-- Redesign ("Tooltip First", 2026-12-10): the game's item tooltip is the centrepiece and the verdict is stamped on it. Near-black panes, condensed caps, one gold accent. Built from three owner-approved mockups; see DESIGN.md.
+- Redesign ("Tooltip First", 2026-12-10): the game's item tooltip is the centrepiece and the verdict is stamped on it. Near-black panes, condensed caps, one gold accent. Built from three owner-approved mockups; see `docs/DESIGN.md`.
 - Ascendancies tab (D7, 2026-12-10): interactive browser for all current-patch ascendancy trees with automatic patch-over-patch new/reworked/removed diffs (auto-updates from `0.5` to `1.0` via `pnpm data` once PoB publishes `1_0`), 8-point path planning, and the chat's `lookup_ascendancy` tool.
 - UX & AI onboarding polish (2026-12-10): top-bar league dropdown (`ec.league`), curated OpenRouter model picker (5 free/limited-free, 16 fast paid, 2 premium labelled `costs more`), quiet UI with `?` hover popovers (`HelpTip`), skippable 4-step guided tour (`Tour`), bordered editable character fields, Recent items in Loot, and the 4th tab renamed from **Tonight** to **Plan** (`#/plan` + `#/tonight` alias).
 - M0 Restart: done. The page shows the three parts and what comes first.

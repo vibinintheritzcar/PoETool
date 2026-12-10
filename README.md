@@ -114,7 +114,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 npm run dev
 ```
 
-See [AGENTS.md](AGENTS.md) for architecture notes, [DESIGN.md](DESIGN.md) for the Tooltip First design system, [docs/decisions.md](docs/decisions.md) for product decisions, and [docs/data-sources.md](docs/data-sources.md) for data & art provenance.
+See [AGENTS.md](AGENTS.md) for architecture notes, [docs/DESIGN.md](docs/DESIGN.md) for the Tooltip First design system, [docs/decisions.md](docs/decisions.md) for product decisions, and [docs/data-sources.md](docs/data-sources.md) for data & art provenance.
 
 ---
 

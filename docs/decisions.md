@@ -74,7 +74,7 @@ maxroll, mobalytics) and picked "Tooltip First" from three such directions.
   verdict stamped on its corner (SELL · 4 EX).
 - **Near-black panes, condensed caps, one gold accent.** Rarity colours only on item names.
 - The owner made the reference mockups with Gemini from our prompts:
-  `docs/design/`. DESIGN.md records the system.
+  `docs/design/`. `docs/DESIGN.md` records the system.
 
 ## D7. Ascendancies tab (2026-12-10)
 Guildmates asked for one place to browse all updated and reworked ascendancy trees for PoE2 (ready for `1.0` launch).
