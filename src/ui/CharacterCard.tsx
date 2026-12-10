@@ -1,6 +1,7 @@
-import { Trash2, UserRound } from "lucide-react";
+import { Pencil, Trash2, UserRound } from "lucide-react";
 import { useState } from "react";
 import { CHARACTER_FIELDS, clearCharacter, isEmpty, updateCharacter, useCharacter, type Character } from "../character/store.ts";
+import { HelpTip } from "./HelpTip.tsx";
 
 const show = (c: Character, key: keyof Character) => {
   const v = c[key];
@@ -48,7 +49,8 @@ export function CharacterCard() {
               />
             ) : (
               <button className={`char-value${show(c, key) ? "" : " char-unset"}`} onClick={() => start(key)} aria-label={`Edit ${label}`}>
-                {show(c, key) || `e.g. ${hint}`}
+                <span className="char-value-text">{show(c, key) || `e.g. ${hint}`}</span>
+                <Pencil size={12} className="char-edit-icon" aria-hidden="true" />
               </button>
             )}
           </dd>
@@ -64,19 +66,21 @@ export function CharacterCard() {
           <UserRound aria-hidden="true" />
           {c.name ?? "Your character"}
         </h2>
-        {!empty && (
-          <div className="pane-tools">
+        <div className="pane-tools">
+          <HelpTip
+            align="right"
+            label="About Your character"
+            text='Click any field to edit, or just tell the chat (e.g. "level 52 witch in act 3") or drop a screenshot. Saved only in this browser.'
+          />
+          {!empty && (
             <button className="icon-btn" onClick={() => confirm("Forget this character?") && clearCharacter()} aria-label="Forget this character" title="Forget this character">
               <Trash2 aria-hidden="true" />
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       {empty ? (
-        <>
-          <p className="char-empty">Tell the chat about your character, like "level 52 witch in act 3", or drop a screenshot. Or fill it in here:</p>
-          {fields}
-        </>
+        fields
       ) : (
         <>
           <div className="char-summary">

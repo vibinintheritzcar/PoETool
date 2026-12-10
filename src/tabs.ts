@@ -48,7 +48,7 @@ export const TABS: Tab[] = [
   },
   {
     id: "tonight",
-    label: "Tonight",
+    label: "Plan",
     question: "I have an hour. What should I run, sell and buy?",
     how: [
       "Say how long you have and what you want: currency, levels, a boss.",
@@ -67,5 +67,6 @@ export const STATUS_LABEL: Record<TabStatus, string> = {
 
 export function tabFromHash(hash: string): TabId {
   const id = hash.replace(/^#\/?/, "");
+  if (id === "plan") return "tonight";
   return TABS.some((tab) => tab.id === id) ? (id as TabId) : "loot";
 }
