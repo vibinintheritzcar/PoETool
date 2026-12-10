@@ -976,3 +976,97 @@ button.gem-chip:focus-visible,
   display: grid;
   gap: 2px;
 }
+
+/* ---- Tonight tab ---- */
+.tonight {
+  display: grid;
+  gap: 18px;
+}
+
+.tonight-row {
+  display: flex;
+  gap: 8px;
+}
+
+.tonight-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+}
+
+.tonight-input:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+
+.tonight-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tonight-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.tonight-step {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--bg);
+}
+
+.tonight-step label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.tonight-title {
+  font-weight: 600;
+}
+
+.tonight-kind {
+  font-size: 0.75rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.tonight-done .tonight-title,
+.tonight-done .passive-stats {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.tonight-trade {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.tonight-trade h2 {
+  font-size: 1rem;
+  margin: 0 0 6px;
+}
+
+.tonight-tip {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--teal) 45%, var(--line));
+  background: color-mix(in srgb, var(--teal) 8%, var(--bg));
+  border-radius: 8px;
+  font-size: 0.92rem;
+}

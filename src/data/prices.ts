@@ -100,6 +100,18 @@ export async function priceFor(names: string[]): Promise<PriceAnswer[]> {
   return out;
 }
 
+/** The whole price list players trade in now (else the last league's), for overviews. */
+export async function marketList(): Promise<{ list: PriceList; lastLeague: boolean } | undefined> {
+  const l = await loadLeagues();
+  if (l.current) {
+    const list = await loadList(l.current).catch(() => undefined);
+    if (list) return { list, lastLeague: false };
+  }
+  if (!l.last) return undefined;
+  const list = await loadList(l.last).catch(() => undefined);
+  return list ? { list, lastLeague: !l.current } : undefined;
+}
+
 /** "3.2 div" or "45 ex", the way players say it. */
 export function formatPrice(p: Pick<PriceAnswer, "divine" | "exalted">): string {
   if (p.divine >= 1) return `${p.divine >= 10 ? Math.round(p.divine) : p.divine.toFixed(1)} div`;
