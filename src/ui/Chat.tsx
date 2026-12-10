@@ -1,7 +1,7 @@
 import { ImagePlus, MessagesSquare, SendHorizontal, Settings2, SquarePen } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ask } from "../ai/agent.ts";
-import { forgetKey, getModel, loadModels, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
+import { forgetKey, getModel, groupModels, loadModels, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
 import type { Card } from "../ai/tools.ts";
 import { CardList } from "./Cards.tsx";
 
@@ -71,8 +71,15 @@ function ModelPicker() {
   useEffect(() => {
     loadModels().then(setModels).catch(() => {});
   }, []);
-  const list = models?.filter((m) => m.images || m.id === current).slice(0, 60) ?? [];
-  if (models && !list.some((m) => m.id === current)) list.unshift({ id: current, name: current, inPrice: 0, outPrice: 0, images: false });
+  const grouped = models ? groupModels(models) : undefined;
+  const freeList = grouped?.free ?? [];
+  const paidList = grouped?.paid ?? [];
+  const premiumList = grouped?.premium ?? [];
+  const hasCurrent =
+    freeList.some((m) => m.id === current) ||
+    paidList.some((m) => m.id === current) ||
+    premiumList.some((m) => m.id === current);
+
   return (
     <label className="chat-model">
       Model
@@ -83,12 +90,35 @@ function ModelPicker() {
           setCurrent(e.target.value);
         }}
       >
-        {!models && <option value={current}>{current}</option>}
-        {list.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.name} {m.inPrice ? `($${m.inPrice.toFixed(2)} / $${m.outPrice.toFixed(2)})` : ""}
-          </option>
-        ))}
+        {(!models || !hasCurrent) && <option value={current}>{current}</option>}
+        {freeList.length > 0 && (
+          <optgroup label="Free models">
+            {freeList.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} ({m.limitedFree ? "Limited free" : "Free"}
+                {m.images ? " · images" : ""})
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {paidList.length > 0 && (
+          <optgroup label="Recommended (fast & cheap)">
+            {paidList.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} (${m.inPrice.toFixed(2)} / ${m.outPrice.toFixed(2)})
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {premiumList.length > 0 && (
+          <optgroup label="Premium (costs more)">
+            {premiumList.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} — costs more (${m.inPrice.toFixed(2)} / ${m.outPrice.toFixed(2)})
+              </option>
+            ))}
+          </optgroup>
+        )}
       </select>
     </label>
   );

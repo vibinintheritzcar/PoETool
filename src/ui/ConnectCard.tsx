@@ -2,8 +2,9 @@ import { MessagesSquare } from "lucide-react";
 import { useState } from "react";
 import { looksLikeKey, saveKey, startConnect } from "../ai/openrouter.ts";
 import { SUGGESTIONS } from "./Chat.tsx";
+import { HelpTip } from "./HelpTip.tsx";
 
-/** The chat panel before the AI is connected: what it can do, then how to hook up an OpenRouter account. */
+/** The chat panel before the AI is connected: quiet controls with "?" hover popovers for details. */
 export function ConnectCard({ error }: { error?: string }) {
   const [limit, setLimit] = useState(2);
   const [remember, setRemember] = useState(true);
@@ -17,69 +18,85 @@ export function ConnectCard({ error }: { error?: string }) {
           <MessagesSquare aria-hidden="true" />
           Ask anything
         </h2>
+        <div className="pane-tools">
+          <HelpTip
+            align="right"
+            label="About Ask anything"
+            text="Looks up poe.ninja prices, the PoE2 wiki, gems, ascendancies, and your build guide. Uses your own OpenRouter account — free models are available."
+          />
+        </div>
       </div>
       <div className="pane-body">
-      <p className="connect-intro">Mechanics, prices, loot, your build: the chat looks things up on the wiki and poe.ninja for you. Try:</p>
-      <ul className="connect-examples">
-        {SUGGESTIONS.map((s) => (
-          <li key={s}>{s}</li>
-        ))}
-      </ul>
-      <h3>Connect your AI to start</h3>
-      <p>
-        The AI runs on your own <a href="https://openrouter.ai" target="_blank" rel="noreferrer">OpenRouter</a> account, so you
-        decide what it costs. A typical answer costs well under a cent; a dollar lasts most players weeks.
-      </p>
-      {error && (
-        <p className="connect-error" role="alert">
-          {error}
-        </p>
-      )}
-      <label className="connect-row">
-        Spend limit for this site
-        <select value={limit} onChange={(e) => setLimit(Number(e.target.value))}>
-          {[1, 2, 5, 10].map((n) => (
-            <option key={n} value={n}>
-              ${n}
-            </option>
+        <ul className="connect-examples">
+          {SUGGESTIONS.map((s) => (
+            <li key={s}>{s}</li>
           ))}
-        </select>
-      </label>
-      <label className="connect-row connect-check">
-        <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-        Stay connected on this device
-      </label>
-      <button className="btn btn-primary btn-wide" onClick={() => startConnect(limit, remember)}>
-        Connect with OpenRouter
-      </button>
-      <p className="connect-small">
-        You sign in on openrouter.ai and come straight back. Your key stays in this browser: our site never sees it.{" "}
-        <button className="link" onClick={() => setPaste((p) => !p)}>
-          {paste ? "Hide" : "I already have a key"}
-        </button>
-      </p>
-      {paste && (
-        <form
-          className="connect-paste"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (looksLikeKey(key)) saveKey(key.trim(), remember);
-          }}
-        >
-          <input
-            className="field"
-            type="password"
-            autoComplete="off"
-            placeholder="sk-or-…"
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-            aria-label="OpenRouter key"
+        </ul>
+        <div className="connect-heading">
+          <h3>Connect AI</h3>
+          <HelpTip
+            align="right"
+            label="What is OpenRouter?"
+            text="OpenRouter is one free login for AI models (including free models — no credit card needed). Your key stays in this browser only; this site never sees it."
           />
-          <button className="btn" disabled={!looksLikeKey(key)}>
-            Use key
+        </div>
+        {error && (
+          <p className="connect-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="connect-row">
+          <span className="connect-label">
+            Spend cap
+            <HelpTip
+              align="right"
+              label="What is the spend cap?"
+              text="A hard safety limit on OpenRouter for this site only. Free models always cost $0 — you won't be charged unless you choose to add credit on OpenRouter."
+            />
+          </span>
+          <select value={limit} onChange={(e) => setLimit(Number(e.target.value))} aria-label="Spend cap">
+            {[1, 2, 5, 10].map((n) => (
+              <option key={n} value={n}>
+                ${n} max
+              </option>
+            ))}
+          </select>
+        </div>
+        <label className="connect-row connect-check">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          Stay connected on this device
+        </label>
+        <button className="btn btn-primary btn-wide" onClick={() => startConnect(limit, remember)}>
+          Connect with OpenRouter
+        </button>
+        <p className="connect-small">
+          Free models available ·{" "}
+          <button className="link" onClick={() => setPaste((p) => !p)}>
+            {paste ? "Hide key input" : "Paste an API key"}
           </button>
-        </form>
-      )}
+        </p>
+        {paste && (
+          <form
+            className="connect-paste"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (looksLikeKey(key)) saveKey(key.trim(), remember);
+            }}
+          >
+            <input
+              className="field"
+              type="password"
+              autoComplete="off"
+              placeholder="sk-or-…"
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              aria-label="OpenRouter key"
+            />
+            <button className="btn" disabled={!looksLikeKey(key)}>
+              Use key
+            </button>
+          </form>
+        )}
       </div>
     </section>
   );

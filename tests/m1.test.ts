@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { groupModels, type ModelInfo } from "../src/ai/openrouter.ts";
 import { parseVerdict } from "../src/ai/verdict.ts";
 import { formatPrice, leagueOptions, resolvePriceLeague, toAnswer } from "../src/data/prices.ts";
 import { parseItemText } from "../src/items/parse.ts";
@@ -71,4 +72,32 @@ test("league selection: honours valid choice, falls back cleanly", () => {
   const between = { last: "Runes of Aldur", standard: "Standard" };
   assert.deepEqual(resolvePriceLeague(between, undefined), { league: "Runes of Aldur", lastLeague: true });
   assert.deepEqual(resolvePriceLeague(between, "Standard"), { league: "Standard", lastLeague: false });
+});
+
+test("groupModels curates 5 free, fast paid, and 2 premium models while filtering noisy variants", () => {
+  const sample: ModelInfo[] = [
+    { id: "anthropic/claude-opus-5.5", name: "Claude Opus 5.5", inPrice: 4, outPrice: 20, images: true },
+    { id: "anthropic/claude-sonnet-5.5", name: "Claude Sonnet 5.5", inPrice: 2, outPrice: 10, images: true },
+    { id: "anthropic/claude-opus-5.5:batch", name: "Claude Opus 5.5 (batch)", inPrice: 2, outPrice: 10, images: true },
+    { id: "deepseek/deepseek-v4.1-flash-1017", name: "DeepSeek V4.1 Flash", inPrice: 0.04, outPrice: 0.25, images: true },
+    { id: "meta/muse-spark-1.3-contributor", name: "Muse Spark 1.3 Contributor", inPrice: 0.1, outPrice: 0.2, images: true },
+    { id: "tencent/hy4-flash", name: "Tencent Hy4 Flash", inPrice: 0.07, outPrice: 0.28, images: true },
+    { id: "z-ai/glm-5.3-flash", name: "GLM 5.3 Flash", inPrice: 0.1, outPrice: 0.34, images: true },
+    { id: "meta/muse-ember-1.1:free", name: "Muse Ember Free", inPrice: 0, outPrice: 0, images: true, free: true, limitedFree: false },
+    { id: "google/gemini-promo", name: "Gemini Promo", inPrice: 0, outPrice: 0, images: true, free: true, limitedFree: true },
+    { id: "openrouter/free", name: "Free Router", inPrice: 0, outPrice: 0, images: true, free: true, limitedFree: false },
+  ];
+  const { free, paid, premium } = groupModels(sample);
+  assert.deepEqual(
+    free.map((m) => m.id),
+    ["google/gemini-promo", "meta/muse-ember-1.1:free"],
+  );
+  assert.deepEqual(
+    paid.map((m) => m.id),
+    ["deepseek/deepseek-v4.1-flash-1017", "meta/muse-spark-1.3-contributor", "tencent/hy4-flash", "z-ai/glm-5.3-flash"],
+  );
+  assert.deepEqual(
+    premium.map((m) => m.id),
+    ["anthropic/claude-sonnet-5.5", "anthropic/claude-opus-5.5"],
+  );
 });
