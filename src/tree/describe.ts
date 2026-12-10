@@ -3,7 +3,7 @@
 import type { AscendancyTree } from "../ascendancies/data.ts";
 import { ATTRIBUTES, compareSets, formatStat, pointSplit, pointsUsed, statLines, sumStats, totalPoints, type TreeGraph } from "./graph.ts";
 import { jewelLines, parseJewel } from "./jewels.ts";
-import { activeLoadout, attrsOf, compareLoadout, setsOf, type Loadout, type TreeState } from "./store.ts";
+import { activeLoadout, attrsOf, compareLoadout, compareLoadoutStats, setsOf, type Loadout, type TreeState } from "./store.ts";
 
 const names = (g: TreeGraph, ids: number[], kinds: string) =>
   ids
@@ -46,16 +46,20 @@ export function describeTree(g: TreeGraph, ascendancies: AscendancyTree[], state
     : compareLoadout(state);
   if (compareWith && !b) lines.push(`No other loadout called "${compareWith}".`);
   if (b) {
-    const c = compareSets(g, a.nodes, b.nodes, attrs, attrsOf(b));
+    const c = compareSets(g, a.nodes, b.nodes);
+    const groups = compareLoadoutStats(g, a, b);
+    const labels = ["Main tree", "Weapon set I only", "Weapon set II only"];
     lines.push(
       `Compared with "${b.name}" (${[b.ascendancy, b.className].filter(Boolean).join(" ") || "no class"}): ${pointsUsed(g, c.onlyA)} points only in "${a.name}", ${pointsUsed(g, c.onlyB)} only in "${b.name}", ${pointsUsed(g, c.both)} shared.`,
       `Notables only in "${a.name}": ${c.notablesA.map((n) => n.name).join(", ") || "none"}. Only in "${b.name}": ${c.notablesB.map((n) => n.name).join(", ") || "none"}.`,
-      c.stats.length
-        ? `Stat differences ("${a.name}" vs "${b.name}"): ${c.stats
-            .slice(0, 30)
-            .map((d) => `${d.template.replace(/\+?#/g, "#")}: ${d.a.join("/") || 0} vs ${d.b.join("/") || 0}`)
-            .join("; ")}`
-        : "Their passives give the same stats.",
+      ...(groups.length
+        ? groups.map(({ mode, stats }) =>
+            `${labels[mode]} passive stat differences ("${a.name}" vs "${b.name}"): ${stats
+              .slice(0, 10)
+              .map((d) => `${d.template.replace(/\+?#/g, "#")}: ${d.a.join("/") || 0} vs ${d.b.join("/") || 0}`)
+              .join("; ")}`,
+          )
+        : ["Their main tree and weapon set passives give the same stats."]),
     );
   }
   return lines.filter(Boolean).join("\n");

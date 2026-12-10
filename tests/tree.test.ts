@@ -31,6 +31,7 @@ import {
   addLoadout,
   attrsOf,
   compareLoadout,
+  compareLoadoutStats,
   deleteLoadout,
   duplicateLoadout,
   patchLoadout,
@@ -407,6 +408,25 @@ test("the chat's tree description names what's taken and the comparison", () => 
   const withSets = describeTree(g, [], s, 10);
   assert.match(withSets, /Weapon set passives: set I 1\/24, set II 1\/24/);
   assert.match(withSets, /Weapon set II only: \+5 to Intelligence/);
+});
+
+test("loadouts with the same nodes show differences by weapon set in Compare and chat", () => {
+  let state = addLoadout(readTreeState(memoryStorage()), { name: "Main", nodes: [2, 3, 5] });
+  state = addLoadout(state, { name: "Swapped", nodes: [2, 3, 5], sets: { "3": 1, "5": 2 } });
+  const [main, swapped] = state.loadouts;
+  const groups = compareLoadoutStats(g, main, swapped);
+  assert.deepEqual(
+    groups.map(({ mode, stats }) => [mode, stats.map(({ template, a, b }) => [template, a, b])]),
+    [
+      [0, [["#% increased Ignite Magnitude", [20], []], ["#% increased Fire Damage", [10], []]]],
+      [1, [["#% increased Fire Damage", [], [10]]]],
+      [2, [["#% increased Ignite Magnitude", [], [20]]]],
+    ],
+  );
+  const summary = describeTree(g, [], selectLoadout(state, main.id), 10, "Swapped");
+  assert.match(summary, /3 shared/);
+  assert.match(summary, /Weapon set I only passive stat differences .*Fire Damage: 0 vs 10/);
+  assert.match(summary, /Weapon set II only passive stat differences .*Ignite Magnitude: 0 vs 20/);
 });
 
 // ---- The real tree ----

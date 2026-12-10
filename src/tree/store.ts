@@ -2,7 +2,7 @@
 // `ec.tree`), like the character and the build. The functions that change them are pure, so
 // they're easy to test; the hook below reads and writes the real storage.
 import { useEffect, useState } from "react";
-import type { AllocMode, Attribute, WeaponSet } from "./graph.ts";
+import { diffStats, statLines, type AllocMode, type Attribute, type TreeGraph, type WeaponSet } from "./graph.ts";
 
 export interface Loadout {
   id: string;
@@ -223,6 +223,21 @@ export function setsOf(l: Pick<Loadout, "sets"> | undefined): Map<number, Weapon
 
 export function attrsOf(l: Pick<Loadout, "attrs"> | undefined): Map<number, Attribute> {
   return new Map(Object.entries(l?.attrs ?? {}).map(([k, v]) => [Number(k), v]));
+}
+
+/** Compare shared passives independently from the bonuses that apply to each weapon set. */
+export function compareLoadoutStats(graph: TreeGraph, a: Loadout, b: Loadout) {
+  const setsA = setsOf(a);
+  const setsB = setsOf(b);
+  const attrsA = attrsOf(a);
+  const attrsB = attrsOf(b);
+  return ([0, 1, 2] as const).map((mode) => ({
+    mode,
+    stats: diffStats(
+      statLines(graph, a.nodes.filter((id) => (setsA.get(id) ?? 0) === mode), attrsA),
+      statLines(graph, b.nodes.filter((id) => (setsB.get(id) ?? 0) === mode), attrsB),
+    ),
+  })).filter(({ stats }) => stats.length > 0);
 }
 
 /** Map -> the stored { "id": value } shape (undefined when empty). */

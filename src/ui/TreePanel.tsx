@@ -60,6 +60,7 @@ import {
   activeLoadout,
   addLoadout,
   compareLoadout,
+  compareLoadoutStats,
   deleteLoadout,
   duplicateLoadout,
   patchLoadout,
@@ -219,9 +220,10 @@ function ImportBox({ tree, onDone }: { tree: Tree; onDone: (message: string) => 
 /** What's only in A, only in B, in both, and the stats that differ. */
 function ComparePane({ graph, a, b, loadouts }: { graph: TreeGraph; a: Loadout; b?: Loadout; loadouts: Loadout[] }) {
   const [all, setAll] = useState(false);
-  const cmp = useMemo(() => (b ? compareSets(graph, a.nodes, b.nodes, attrsOf(a), attrsOf(b)) : undefined), [graph, a, b]);
+  const cmp = useMemo(() => (b ? compareSets(graph, a.nodes, b.nodes) : undefined), [graph, a, b]);
+  const groups = useMemo(() => (b ? compareLoadoutStats(graph, a, b) : []), [graph, a, b]);
   const others = loadouts.filter((l) => l.id !== a.id);
-  const rows = cmp ? (all ? cmp.stats : cmp.stats.slice(0, 10)) : [];
+  const statCount = groups.reduce((count, { stats }) => count + stats.length, 0);
   const nums = (vals: number[], i: number) => Math.round((vals[i] ?? 0) * 100) / 100;
 
   return (
@@ -295,38 +297,43 @@ function ComparePane({ graph, a, b, loadouts }: { graph: TreeGraph; a: Loadout; 
                 ))}
               </div>
             )}
-            {rows.length > 0 ? (
+            {groups.length > 0 ? (
               <>
                 <h3 className="tree-mini-title">Stat differences</h3>
-                <ul className="tree-stat-diff">
-                  {rows.map((r) => {
-                    let i = 0;
-                    const parts = r.template.split(/(\+?#)/);
-                    return (
-                      <li key={r.template}>
-                        {parts.map((part, k) => {
-                          if (part !== "#" && part !== "+#") return <span key={k}>{part}</span>;
-                          const at = i++;
-                          return (
-                            <span key={k} className="tree-ab">
-                              <span className="tree-a">{nums(r.a, at)}</span>
-                              <span className="tree-slash">/</span>
-                              <span className="tree-b">{nums(r.b, at)}</span>
-                            </span>
-                          );
-                        })}
-                      </li>
-                    );
-                  })}
-                </ul>
-                {cmp.stats.length > 10 && (
+                {groups.map(({ mode, stats }) => (
+                  <div key={mode}>
+                    <h4 className="tree-mini-title">{mode === 0 ? SET_NAME[mode] : `${SET_NAME[mode]} only`}</h4>
+                    <ul className="tree-stat-diff">
+                      {(all ? stats : stats.slice(0, 10)).map((r) => {
+                        let i = 0;
+                        const parts = r.template.split(/(\+?#)/);
+                        return (
+                          <li key={r.template}>
+                            {parts.map((part, k) => {
+                              if (part !== "#" && part !== "+#") return <span key={k}>{part}</span>;
+                              const at = i++;
+                              return (
+                                <span key={k} className="tree-ab">
+                                  <span className="tree-a">{nums(r.a, at)}</span>
+                                  <span className="tree-slash">/</span>
+                                  <span className="tree-b">{nums(r.b, at)}</span>
+                                </span>
+                              );
+                            })}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+                {groups.some(({ stats }) => stats.length > 10) && (
                   <button type="button" className="link tree-more" onClick={() => setAll(!all)}>
-                    {all ? "Show fewer" : `Show all ${cmp.stats.length}`}
+                    {all ? "Show fewer" : `Show all ${statCount}`}
                   </button>
                 )}
               </>
             ) : (
-              <p className="muted tree-note">Their passives give the same stats.</p>
+              <p className="muted tree-note">Their main tree and weapon set passives give the same stats.</p>
             )}
           </>
         )}
@@ -351,6 +358,7 @@ function TotalsPane({ graph, loadout, ascNodes }: { graph: TreeGraph; loadout: L
       setTotals: ([1, 2] as const).map((set) => add(statLines(graph, loadout.nodes.filter((id) => sets.get(id) === set), attrs))),
     };
   }, [graph, loadout, ascNodes]);
+  const statCount = totals.length + setTotals[0].length + setTotals[1].length;
   return (
     <section className="pane tree-totals" aria-labelledby="tree-totals-title">
       <div className="pane-head">
@@ -358,7 +366,7 @@ function TotalsPane({ graph, loadout, ascNodes }: { graph: TreeGraph; loadout: L
           <Sigma aria-hidden="true" />
           What it gives
         </h2>
-        <span className="pane-sub">{totals.length + setTotals[0].length + setTotals[1].length ? `${totals.length + setTotals[0].length + setTotals[1].length} stats` : "Nothing yet"}</span>
+        <span className="pane-sub">{statCount ? `${statCount} stats` : keystones.length ? undefined : "Nothing yet"}</span>
         <div className="pane-tools">
           <button
             type="button"
@@ -384,7 +392,7 @@ function TotalsPane({ graph, loadout, ascNodes }: { graph: TreeGraph; loadout: L
             ))}
           </ul>
         )}
-        {totals.length ? (
+        {totals.length > 0 && (
           <ul className="tree-total-list">
             {totals.map((t) => (
               <li key={t}>
@@ -392,9 +400,8 @@ function TotalsPane({ graph, loadout, ascNodes }: { graph: TreeGraph; loadout: L
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="muted tree-empty">Take some passives and their stats add up here.</p>
         )}
+        {!statCount && !keystones.length && <p className="muted tree-empty">Take some passives and their stats add up here.</p>}
         {setTotals.map(
           (list, i) =>
             list.length > 0 && (
