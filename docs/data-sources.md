@@ -13,6 +13,7 @@ Use only these. Ask the owner before adding one.
 | PoB codes, pobb.in | A player's or a guide's build | Decoded in the browser (base64 + zlib → XML), read only. pobb.in links are fetched through the Worker (`/api/pobb/<id>`, only the id goes into the URL, cached a day), because pobb.in sends no CORS headers |
 | [Path of Building for PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) tree data | Passive node names, kinds, stats, links and positions | `pnpm data` (`tools/data/build-tree.mjs`) trims the newest `src/TreeData/<version>/tree.json` into `public/data/tree.json` (committed). MIT licence |
 | Path of Building's tree art sheets | Passive node icons and frames on the Tree tab | `pnpm data` runs `tools/data/build-tree-art.py` (Python 3.14+ with Pillow), which reads the `src/TreeData/<version>/*.dds.zst` texture sheets and writes two WebP atlases and a map to `public/data/tree-art/` (committed, about 1.2 MB). Players' browsers only load our copy. Art © Grinding Gear Games (see [NOTICE.md](NOTICE.md)). Added 2026-12-10 when the owner asked for the tree to look like the game's; RePoE's art host has almost none of these pictures |
+| GitHub Issues API | Bug reports out (write only) | The Worker opens an issue for each "Report a bug" (`worker/report.ts`, D8) with a fine-grained token limited to this repo's issues. It reads nothing back but the new issue's number |
 | Player screenshots | Filling the character, reading items | Sent from the browser to the player's own chosen OpenRouter model |
 
 ## Not allowed

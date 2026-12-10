@@ -37,6 +37,20 @@ export function forgetKey() {
   window.dispatchEvent(new Event("ec-ai-key"));
 }
 
+// ---- Free models only ----
+// OpenRouter only accepts a positive key limit: 0 counts as invalid and falls back to NO limit. So
+// "Free models only" asks for the smallest cap it allows (1 cent) and the app offers free models only.
+const FREE_ONLY = "ec.ai.freeOnly";
+export const FREE_ONLY_CAP = 0.01;
+export const isFreeOnly = () => localStorage.getItem(FREE_ONLY) === "1";
+export function setFreeOnly(on: boolean) {
+  if (on) localStorage.setItem(FREE_ONLY, "1");
+  else localStorage.removeItem(FREE_ONLY);
+}
+/** What players are told about free-model allowances (OpenRouter's limits page, 2026-12). */
+export const FREE_ALLOWANCE =
+  "Free models allow 50 messages a day. A one-time $10 deposit on OpenRouter raises that to 1,000 a day, for good: the $10 never has to be spent and you never deposit again.";
+
 export const looksLikeKey = (s: string) => /^sk-or-[A-Za-z0-9-]{20,}$/.test(s.trim());
 
 // ---- Connect (OAuth PKCE) ----
@@ -49,7 +63,9 @@ const base64url = (bytes: Uint8Array) =>
 
 const callbackUrl = () => `${window.location.origin}/`;
 
+/** `limitUsd` 0 means free models only (a 1-cent cap, see FREE_ONLY_CAP). */
 export async function startConnect(limitUsd: number, remember: boolean) {
+  setFreeOnly(limitUsd === 0);
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(48)));
   const state = base64url(crypto.getRandomValues(new Uint8Array(16)));
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
@@ -59,7 +75,7 @@ export async function startConnect(limitUsd: number, remember: boolean) {
   url.searchParams.set("code_challenge", base64url(digest));
   url.searchParams.set("code_challenge_method", "S256");
   url.searchParams.set("key_label", "Exile Companion");
-  url.searchParams.set("limit", String(limitUsd));
+  url.searchParams.set("limit", String(limitUsd === 0 ? FREE_ONLY_CAP : limitUsd));
   url.searchParams.set("state", state);
   window.location.assign(url.href);
 }
@@ -294,7 +310,12 @@ export async function complete(messages: Message[], opts: { tools?: ToolSpec[]; 
     const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
     if (res.status === 401) throw new AiError("OpenRouter didn't accept your key. Connect again.");
     if (res.status === 402) throw new CreditError("Out of OpenRouter credit (or $0 balance). Switch to a free model or top up on openrouter.ai.");
-    if (res.status === 429) throw new AiError("OpenRouter says slow down. Try again in a moment.");
+    if (res.status === 429)
+      throw new AiError(
+        getModel().endsWith(":free") || /free|per.?day|daily/i.test(body.error?.message ?? "")
+          ? `OpenRouter's free limit was reached. Wait a minute, or if you've sent a lot today, try again tomorrow. ${FREE_ALLOWANCE}`
+          : "OpenRouter says slow down. Try again in a moment.",
+      );
     throw new AiError(body.error?.message ? `OpenRouter: ${body.error.message}` : `OpenRouter answered ${res.status}.`);
   }
   const data = (await res.json()) as { choices?: { message: Completion["message"] }[]; usage?: { cost?: number }; error?: { message?: string } };

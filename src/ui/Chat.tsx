@@ -1,7 +1,7 @@
-import { ImagePlus, MessagesSquare, SendHorizontal, Settings2, SquarePen } from "lucide-react";
+import { ImagePlus, MessagesSquare, SendHorizontal, Settings2, SquarePen, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ask } from "../ai/agent.ts";
-import { CreditError, forgetKey, getModel, groupModels, loadModels, pickFreeModel, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
+import { ask, HELPER_NAME } from "../ai/agent.ts";
+import { CreditError, forgetKey, FREE_ALLOWANCE, getModel, groupModels, isFreeOnly, loadModels, pickFreeModel, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
 import type { Card } from "../ai/tools.ts";
 import { CardList } from "./Cards.tsx";
 
@@ -19,6 +19,25 @@ const STORE = "ec.chat";
 const KEEP = 40;
 const HISTORY = 12;
 export const SUGGESTIONS = ["What should I do next?", "Where do I get more Spirit?", "What do my resistances need to be for the next act?"];
+
+const PENDING = "ec.chat.pending";
+
+/** A question asked before the AI was connected, answered as soon as it is. */
+export function setPendingQuestion(text: string | undefined) {
+  if (text) sessionStorage.setItem(PENDING, text);
+  else sessionStorage.removeItem(PENDING);
+}
+export const getPendingQuestion = () => sessionStorage.getItem(PENDING) ?? undefined;
+
+/** The helper's opening message, shown in an empty chat (connected or not). */
+export function Greeting() {
+  return (
+    <div className="msg msg-assistant msg-greet">
+      <p className="msg-from">{HELPER_NAME}</p>
+      <p>Hi! Ask me about mechanics, prices, loot or your build. I look things up for the current patch instead of guessing.</p>
+    </div>
+  );
+}
 
 /** Other parts of the app (the Loot tab) can hand the chat a message or screenshot. */
 export function sendToChat(text: string, image?: string) {
@@ -76,9 +95,11 @@ function ModelPicker() {
     return () => window.removeEventListener("ec-ai-model", onModel);
   }, []);
   const grouped = models ? groupModels(models) : undefined;
+  // A free-only key can't pay for anything, so paid models aren't offered.
+  const freeOnly = isFreeOnly();
   const freeList = grouped?.free ?? [];
-  const paidList = grouped?.paid ?? [];
-  const premiumList = grouped?.premium ?? [];
+  const paidList = freeOnly ? [] : (grouped?.paid ?? []);
+  const premiumList = freeOnly ? [] : (grouped?.premium ?? []);
   const hasCurrent =
     freeList.some((m) => m.id === current) ||
     paidList.some((m) => m.id === current) ||
@@ -128,7 +149,7 @@ function ModelPicker() {
   );
 }
 
-export function Chat() {
+export function Chat({ onClose }: { onClose?: () => void } = {}) {
   const [entries, setEntries] = useState<Entry[]>(loadEntries);
   const [input, setInput] = useState("");
   const [image, setImage] = useState<string>();
@@ -171,6 +192,15 @@ export function Chat() {
     }
   }
 
+  // A question asked before connecting gets its answer now.
+  useEffect(() => {
+    const pending = getPendingQuestion();
+    if (!pending) return;
+    setPendingQuestion(undefined);
+    void send(pending);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     const on = (e: Event) => {
       const { text, image: img } = (e as CustomEvent<{ text: string; image?: string }>).detail;
@@ -208,11 +238,20 @@ export function Chat() {
           <button className="icon-btn" onClick={() => setSettings((s) => !s)} aria-expanded={settings} aria-label="Chat settings" title="Chat settings">
             <Settings2 aria-hidden="true" />
           </button>
+          {onClose && (
+            <button className="icon-btn" onClick={onClose} aria-label="Close the chat" title="Close">
+              <X aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
       {settings && (
         <div className="chat-settings">
           <ModelPicker />
+          <p className="chat-settings-note">
+            {isFreeOnly() ? "Free models only. For paid models, disconnect and connect again with a spend cap. " : ""}
+            {FREE_ALLOWANCE}
+          </p>
           <button className="link" onClick={() => forgetKey()}>
             Disconnect
           </button>
@@ -220,14 +259,16 @@ export function Chat() {
       )}
       <div className="chat-log" aria-live="polite">
         {entries.length === 0 && (
-          <div className="chat-empty">
-            <p>Mechanics, prices, loot, your build. Try:</p>
-            {SUGGESTIONS.map((s) => (
-              <button key={s} className="chip" onClick={() => send(s)}>
-                {s}
-              </button>
-            ))}
-          </div>
+          <>
+            <Greeting />
+            <div className="chat-suggest" aria-label="Suggested questions">
+              {SUGGESTIONS.map((s) => (
+                <button key={s} type="button" className="chip" onClick={() => send(s)}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          </>
         )}
         {entries.map((e, i) => (
           <div key={i} className={`msg msg-${e.role}${e.error ? " msg-error" : ""}`}>

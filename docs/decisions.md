@@ -87,7 +87,21 @@ The owner chose to add **Ascendancies** as its own top-level tab rather than tuc
 - **Interactive 8-point planner + AI tool:** players can click nodes to allocate/prune shortest paths
   up to 8 points, filter to updated ascendancies, and ask the chat via `lookup_ascendancy`.
 
-## D8. A full passive tree with saved loadouts (2026-12-10)
+## D8. Bug reports go to GitHub issues, no sign-in (2026-12-10)
+The owner wanted guildmates to report bugs from the web app and the overlay without signing in,
+and chose GitHub issues (over a Discord channel) as where reports land.
+
+- **"Report a bug"** in the top bar and the overlay's footer: one box (what went wrong), two
+  optional ones (what they were doing, a Discord name), and opt-in ticks for the character and
+  the last item checked. The app adds the tab, browser, league, AI model, build commit and the
+  last few errors. Never the AI key.
+- **The Worker forwards, it doesn't store:** `POST /api/report` posts the issue with a
+  fine-grained token kept as a Worker secret (Issues only, this repo only). Same-origin only, a
+  honeypot field, and 3 reports a minute per address.
+- **Reports are public** (the repo is), so the form says so, and player text is put in code blocks
+  so it can't mention people or embed links and images.
+
+## D9. A full passive tree with saved loadouts (2026-12-10)
 The owner asked for a full interactive passive tree on 2026-12-10, because players couldn't explore
 the tree or keep different loadouts to compare. This was the owner's call, ahead of guild feedback
 like D3 to D5, and it overrides "one part at a time" and "don't bring back old parts" for this

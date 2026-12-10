@@ -6,7 +6,7 @@
 
 [![Live App](https://img.shields.io/badge/Live_App-poe2.ritzcar.dev-f5c542?style=for-the-badge)](https://poe2.ritzcar.dev)
 [![Windows Overlay](https://img.shields.io/badge/Windows_Overlay-Download_Release-1e2027?style=for-the-badge&logo=windows)](https://github.com/vibinintheritzcar/PoETool/releases)
-[![PoE2 1.0 Ready](https://img.shields.io/badge/PoE2-1.0_Ready-1e2027?style=for-the-badge)](https://poe2.ritzcar.dev/#/ascendancies)
+[![PoE2 1.0 Ready](https://img.shields.io/badge/PoE2-1.0_Ready-1e2027?style=for-the-badge)](https://poe2.ritzcar.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1e2027?style=for-the-badge)](LICENSE)
 
 <br />
