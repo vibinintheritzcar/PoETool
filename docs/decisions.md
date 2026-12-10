@@ -48,6 +48,23 @@ tabs are now live; the overlay (M4) is what's left.
   names are priced from poe.ninja again before they're shown.
 - The plan and its ticks stay in the browser (localStorage `ec.tonight`).
 
+## D5. The overlay is a Tauri tray app around the live site (2026-12-10)
+The owner asked to start the overlay (M4) before guild feedback, like D3 and D4.
+- **Tauri 2, Windows only.** Tauri 3 is still alpha. Installer is NSIS, per-user, unsigned for now
+  (SmartScreen warns once); releases come from tags `overlay-v*`.
+- **The window loads poe2.ritzcar.dev/#/overlay,** a compact Loot view, rather than a bundled copy
+  of the app: one codebase, and fixes ship without a reinstall. It needs the internet, which the
+  prices and AI need anyway.
+- **Clipboard only, one action per key press:** Ctrl+C (or Ctrl+Alt+C for mod tiers) sent only
+  while the game is the active window, the player's clipboard restored after. No memory reading.
+- **One hotkey, set by pressing it** (the owner's call): a key combination or a mouse button
+  (middle, mouse 4, mouse 5, optionally with Ctrl/Alt/Shift), recorded after "Change", the way
+  most programs do it. Ctrl+Shift+D until changed (Exiled Exchange 2 uses Ctrl+D). The overlay
+  window itself listens, so there's no system-wide keyboard hook; a mouse hotkey uses a mouse hook
+  that only acts, and swallows the click, while the game is active.
+- **The remote page gets four commands only** (hide the window, open a link in the browser, listen
+  for and save a new hotkey), allowed for poe2.ritzcar.dev and localhost.
+
 ## D6. A new look: "Tooltip First" (2026-12-10)
 The owner asked for a full redesign. (D5 is the overlay, in its own PR.) After two rounds of more
 unusual directions, the owner asked for something closer to what PoE players already use (poe.ninja,

@@ -1,0 +1,205 @@
+// Talking to the game, the way trade overlays such as Exiled Exchange 2 do: one Ctrl+C per key
+// press, then read the clipboard. Nothing reads or changes the game's memory or files.
+//
+// Copying and a mouse-button hotkey only act while Path of Exile 2 is the active window.
+
+use crate::settings::Mods;
+use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::mpsc::Sender;
+use std::sync::OnceLock;
+use std::thread::sleep;
+use std::time::Duration;
+
+/// Does the copied text look like an item from the game?
+pub fn looks_like_item(text: &str) -> bool {
+    let t = text.trim_start();
+    (t.starts_with("Item Class:") || t.starts_with("Rarity:")) && t.contains("--------")
+}
+
+/// Copies the item under the cursor and returns its text, putting the player's clipboard back.
+pub fn copy_item(mod_tiers: bool) -> Option<String> {
+    let mut clipboard = arboard::Clipboard::new().ok()?;
+    let before = clipboard.get_text().ok();
+    let _ = clipboard.clear();
+    send_copy(mod_tiers);
+    let mut found = None;
+    // The game takes a moment to fill the clipboard.
+    for _ in 0..30 {
+        sleep(Duration::from_millis(20));
+        if let Ok(text) = clipboard.get_text() {
+            if looks_like_item(&text) {
+                found = Some(text);
+                break;
+            }
+        }
+    }
+    if let Some(text) = before {
+        let _ = clipboard.set_text(text);
+    }
+    found
+}
+
+static MOUSE_BUTTON: AtomicU8 = AtomicU8::new(0);
+static MOUSE_MODS: AtomicU8 = AtomicU8::new(0);
+static MOUSE_TX: OnceLock<Sender<()>> = OnceLock::new();
+
+fn mods_bits(m: Mods) -> u8 {
+    m.ctrl as u8 | (m.alt as u8) << 1 | (m.shift as u8) << 2
+}
+
+/// Makes a mouse button (3 middle, 4 back, 5 forward) with these modifiers the hotkey in game,
+/// or none with button 0 (when the hotkey is a key combination, or while a new one is chosen).
+pub fn set_mouse_hotkey(button: u8, mods: Mods) {
+    MOUSE_MODS.store(mods_bits(mods), Ordering::SeqCst);
+    MOUSE_BUTTON.store(button, Ordering::SeqCst);
+}
+
+/// Starts watching the mouse; each press of the mouse hotkey in game is sent to `tx`.
+pub fn watch_mouse(tx: Sender<()>) {
+    if MOUSE_TX.set(tx).is_ok() {
+        #[cfg(windows)]
+        win::start_mouse_hook();
+    }
+}
+
+#[cfg(windows)]
+mod win {
+    use super::{mods_bits, Mods, Ordering, MOUSE_BUTTON, MOUSE_MODS, MOUSE_TX};
+    use windows::Win32::Foundation::{HINSTANCE, LPARAM, LRESULT, POINT, WPARAM};
+    use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        GetAsyncKeyState, MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
+        KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC, VIRTUAL_KEY, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        CallNextHookEx, GetCursorPos, GetForegroundWindow, GetMessageW, GetWindowTextW, SetWindowsHookExW, HHOOK, MSG,
+        MSLLHOOKSTRUCT, WH_MOUSE_LL, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
+    };
+
+    pub fn game_focused() -> bool {
+        unsafe {
+            let hwnd = GetForegroundWindow();
+            if hwnd.0.is_null() {
+                return false;
+            }
+            let mut buf = [0u16; 256];
+            let n = GetWindowTextW(hwnd, &mut buf);
+            String::from_utf16_lossy(&buf[..n.max(0) as usize]).starts_with("Path of Exile")
+        }
+    }
+
+    pub fn cursor() -> Option<(i32, i32)> {
+        let mut p = POINT::default();
+        unsafe { GetCursorPos(&mut p).ok()? };
+        Some((p.x, p.y))
+    }
+
+    fn down(vk: VIRTUAL_KEY) -> bool {
+        unsafe { GetAsyncKeyState(vk.0 as i32) < 0 }
+    }
+
+    fn key(vk: VIRTUAL_KEY, up: bool) -> INPUT {
+        INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: vk,
+                    wScan: unsafe { MapVirtualKeyW(vk.0 as u32, MAPVK_VK_TO_VSC) } as u16,
+                    dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) },
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        }
+    }
+
+    /// One Ctrl+C (or Ctrl+Alt+C). Modifiers the player is still holding from the hotkey are
+    /// let go first, so the game sees exactly this combination.
+    pub fn send_copy(mod_tiers: bool) {
+        let mut inputs = Vec::new();
+        for vk in [VK_SHIFT, VK_MENU, VK_CONTROL, VK_LWIN, VK_RWIN] {
+            if down(vk) {
+                inputs.push(key(vk, true));
+            }
+        }
+        let c = VIRTUAL_KEY(0x43);
+        inputs.push(key(VK_CONTROL, false));
+        if mod_tiers {
+            inputs.push(key(VK_MENU, false));
+        }
+        inputs.push(key(c, false));
+        inputs.push(key(c, true));
+        if mod_tiers {
+            inputs.push(key(VK_MENU, true));
+        }
+        inputs.push(key(VK_CONTROL, true));
+        unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+    }
+
+    unsafe extern "system" fn mouse_hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+        let want = MOUSE_BUTTON.load(Ordering::SeqCst);
+        if code >= 0 && want != 0 {
+            let msg = wparam.0 as u32;
+            let info = &*(lparam.0 as *const MSLLHOOKSTRUCT);
+            let button = match msg {
+                WM_MBUTTONDOWN | WM_MBUTTONUP => 3,
+                WM_XBUTTONDOWN | WM_XBUTTONUP => match (info.mouseData >> 16) & 0xffff {
+                    1 => 4,
+                    2 => 5,
+                    _ => 0,
+                },
+                _ => 0,
+            };
+            let mods = Mods { ctrl: down(VK_CONTROL), alt: down(VK_MENU), shift: down(VK_SHIFT) };
+            if button == want && MOUSE_MODS.load(Ordering::SeqCst) == mods_bits(mods) && game_focused() {
+                if msg == WM_MBUTTONDOWN || msg == WM_XBUTTONDOWN {
+                    if let Some(tx) = MOUSE_TX.get() {
+                        let _ = tx.send(());
+                    }
+                }
+                // The game doesn't also get the click: the button belongs to the overlay.
+                return LRESULT(1);
+            }
+        }
+        CallNextHookEx(HHOOK::default(), code, wparam, lparam)
+    }
+
+    /// A low-level mouse hook needs a thread with a message loop of its own.
+    pub fn start_mouse_hook() {
+        std::thread::spawn(|| unsafe {
+            let module = GetModuleHandleW(None).unwrap_or_default();
+            if SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook), HINSTANCE(module.0), 0).is_err() {
+                return;
+            }
+            let mut msg = MSG::default();
+            while GetMessageW(&mut msg, None, 0, 0).as_bool() {}
+        });
+    }
+}
+
+#[cfg(windows)]
+pub use win::{cursor, game_focused, send_copy};
+
+#[cfg(not(windows))]
+pub fn game_focused() -> bool {
+    false
+}
+#[cfg(not(windows))]
+pub fn cursor() -> Option<(i32, i32)> {
+    None
+}
+#[cfg(not(windows))]
+pub fn send_copy(_mod_tiers: bool) {}
+
+#[cfg(test)]
+mod tests {
+    use super::looks_like_item;
+
+    #[test]
+    fn items_are_recognised() {
+        assert!(looks_like_item("Item Class: Rings\nRarity: Rare\nDire Loop\nRuby Ring\n--------\nItem Level: 80"));
+        assert!(looks_like_item("Rarity: Currency\nExalted Orb\n--------\nStack Size: 1/20"));
+        assert!(!looks_like_item("hello"));
+        assert!(!looks_like_item("Rarity: Rare but no sections"));
+    }
+}

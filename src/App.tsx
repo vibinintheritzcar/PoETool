@@ -10,11 +10,13 @@ import { Chat } from "./ui/Chat.tsx";
 import { ConnectCard } from "./ui/ConnectCard.tsx";
 import { Gallery } from "./ui/Gallery.tsx";
 import { LootPanel } from "./ui/LootPanel.tsx";
+import { Overlay } from "./ui/Overlay.tsx";
 import { TonightPanel } from "./ui/TonightPanel.tsx";
 import { isTourDone, Tour } from "./ui/Tour.tsx";
 import { useConnected } from "./ui/useAi.ts";
 
 const isGallery = () => window.location.hash === "#/gallery";
+const isOverlay = () => window.location.hash === "#/overlay" || window.location.hash.startsWith("#/overlay?");
 
 /** Which league prices come from: defaults to the running league (or last league), with a selector to switch. */
 function LeagueStatus() {
@@ -69,6 +71,7 @@ function LeagueStatus() {
 export function App() {
   const [active, setActive] = useState<TabId>(() => tabFromHash(window.location.hash));
   const [gallery, setGallery] = useState(isGallery);
+  const [overlay, setOverlay] = useState(isOverlay);
   const [connectError, setConnectError] = useState<string>();
   const [tourOpen, setTourOpen] = useState(() => !isGallery() && !isTourDone());
   const connected = useConnected();
@@ -77,6 +80,7 @@ export function App() {
     const onHash = () => {
       setActive(tabFromHash(window.location.hash));
       setGallery(isGallery());
+      setOverlay(isOverlay());
     };
     window.addEventListener("hashchange", onHash);
     finishConnectIfReturning().catch((e: Error) => setConnectError(e.message));
@@ -84,6 +88,7 @@ export function App() {
   }, []);
 
   const tab = TABS.find((t) => t.id === active)!;
+  if (overlay) return <Overlay connectError={connectError} />;
 
   return (
     <div className="shell">

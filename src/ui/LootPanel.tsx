@@ -1,4 +1,4 @@
-import { History, Image, MessageCircleQuestion, ScanSearch, Search, TrendingDown, TrendingUp } from "lucide-react";
+import { ExternalLink, History, Image, MessageCircleQuestion, ScanSearch, Search, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CreditError, pickFreeModel } from "../ai/openrouter.ts";
 import { judgeItem, type Verdict } from "../ai/verdict.ts";
@@ -11,6 +11,9 @@ import { imageToDataUrl, sendToChat } from "./Chat.tsx";
 import { HelpTip } from "./HelpTip.tsx";
 import { ItemTooltip } from "./ItemTooltip.tsx";
 import { useConnected } from "./useAi.ts";
+
+/** The overlay app (overlay/) sends copied items to its page with this event. */
+export const OVERLAY_ITEM_EVENT = "ec-overlay-item";
 
 /** The word stamped on the tooltip and set large in the verdict panel. */
 const VERDICT_WORD: Record<Verdict["verdict"], string> = {
@@ -55,8 +58,11 @@ function PasteBox({ id, rows, label, onText }: { id: string; rows: number; label
   );
 }
 
-/** Paste an item (Ctrl+C in game): its tooltip with the verdict stamped on it, the price and a trade link. */
-export function LootPanel() {
+/**
+ * Paste an item (Ctrl+C in game): its tooltip with the verdict stamped on it, the price and a trade link.
+ * In the Windows overlay (compact) there's no paste box: items arrive from the tray app's hotkey.
+ */
+export function LootPanel({ compact = false }: { compact?: boolean }) {
   const connected = useConnected();
   const [result, setResult] = useState<Result>();
   const [recent, setRecent] = useState<Result[]>([]);
@@ -124,6 +130,32 @@ export function LootPanel() {
     return onLeagueChange(() => void read(result.text));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result?.text]);
+
+  // In overlay mode, receive copied items from the Tauri tray app (or Ctrl+V / ?sample= for testing).
+  useEffect(() => {
+    if (!compact) return;
+    const onItem = (e: Event) => void read(String((e as CustomEvent<string>).detail ?? ""));
+    const onWindowPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      const text = e.clipboardData?.getData("text");
+      if (text) void read(text);
+    };
+    window.addEventListener(OVERLAY_ITEM_EVENT, onItem);
+    window.addEventListener("paste", onWindowPaste);
+    return () => {
+      window.removeEventListener(OVERLAY_ITEM_EVENT, onItem);
+      window.removeEventListener("paste", onWindowPaste);
+    };
+  });
+
+  useEffect(() => {
+    if (!compact) return;
+    const m = /[?&]sample=(currency|unique)\b/i.exec(window.location.hash + window.location.search);
+    if (m) void read(m[1].toLowerCase() === "currency" ? CURRENCY : UNIQUE_BOOTS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compact]);
+
   const ready = result && "trade" in result;
   useEffect(() => {
     if (ready && connected && !verdict && !judging) void judge(result);
@@ -143,7 +175,16 @@ export function LootPanel() {
     </label>
   );
 
+  if (compact && !result && !error) return null;
+
   if (!result) {
+    if (compact) {
+      return error ? (
+        <p className="paste-error" role="alert">
+          {error}
+        </p>
+      ) : null;
+    }
     return (
       <section className="pane loot-start" aria-labelledby="loot-start-title">
         <div className="pane-head">
@@ -186,6 +227,77 @@ export function LootPanel() {
   const kind = verdict?.verdict;
   const stamp = verdict ? `${VERDICT_WORD[verdict.verdict]}${result.price ? ` · ${priceText(result.price)}` : ""}` : undefined;
   const priced = ["Unique", "Currency", "Gem"].includes(result.item.rarity);
+
+  // Compact Tooltip-First layout for the Windows overlay (#/overlay, docs/design/overlay.jpg).
+  if (compact) {
+    return (
+      <div className="overlay-loot">
+        {error && (
+          <p className="paste-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className={`stamped${kind ? ` v-${kind}` : ""}`}>
+          {stamp && (
+            <span className="stamp" key={stamp}>
+              {stamp}
+            </span>
+          )}
+          <ItemTooltip item={result.item} />
+        </div>
+        <section className={`pane verdict-pane overlay-verdict${kind ? ` v-${kind}` : ""}`} aria-live="polite">
+          <div className="pane-body">
+            <p className="overlay-v-label">Verdict</p>
+            <div className="v-row">
+              {verdict ? (
+                <p className="v-word overlay-v-word">{VERDICT_WORD[verdict.verdict]}</p>
+              ) : (
+                <p className="v-word overlay-v-word v-word-wait">
+                  {judging ? "Judging…" : connected ? (verdictError ? "No verdict" : "Checking…") : "Price only"}
+                </p>
+              )}
+              {result.price && <span className="v-price overlay-v-price">{priceText(result.price)}</span>}
+            </div>
+            {verdict && <p className="v-headline">{verdict.headline}</p>}
+            {verdictError && (
+              <p className="paste-error" role="alert">
+                {verdictError.text}{" "}
+                {verdictError.credit && (
+                  <>
+                    <button className="link" onClick={() => void pickFreeModel().then(() => judge(result))}>
+                      Switch to free &amp; retry
+                    </button>
+                    {" · "}
+                  </>
+                )}
+                <button className="link" onClick={() => judge(result)}>
+                  Try again
+                </button>
+              </p>
+            )}
+            {!result.price && "trade" in result && priced && <p className="v-meta">No poe.ninja listings</p>}
+            <div className="v-actions">
+              {result.trade ? (
+                <a className="btn btn-primary" href={result.trade} target="_blank" rel="noreferrer">
+                  <Search aria-hidden="true" />
+                  Search trade
+                </a>
+              ) : (
+                <button className="btn btn-primary" disabled>
+                  <Search aria-hidden="true" />
+                  {"trade" in result ? "No trade" : "Finding…"}
+                </button>
+              )}
+              <a className="btn" href="https://poe2.ritzcar.dev/" target="_blank" rel="noreferrer">
+                <ExternalLink aria-hidden="true" />
+                Full app
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="loot">

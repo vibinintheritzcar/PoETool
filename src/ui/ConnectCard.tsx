@@ -4,8 +4,11 @@ import { DEFAULT_MODEL, FREE_DEFAULT_MODEL, looksLikeKey, saveKey, setModel, sta
 import { SUGGESTIONS } from "./Chat.tsx";
 import { HelpTip } from "./HelpTip.tsx";
 
-/** The chat panel before the AI is connected: quiet controls with "?" hover popovers for details. */
-export function ConnectCard({ error }: { error?: string }) {
+/**
+ * The chat panel before the AI is connected: quiet controls with "?" hover popovers for details.
+ * In the overlay (verdictsOnly) there's no chat, so it only asks to connect for verdicts.
+ */
+export function ConnectCard({ error, verdictsOnly = false }: { error?: string; verdictsOnly?: boolean }) {
   const [limit, setLimit] = useState(2);
   const [freeFirst, setFreeFirst] = useState(true);
   const [remember, setRemember] = useState(true);
@@ -21,30 +24,38 @@ export function ConnectCard({ error }: { error?: string }) {
       <div className="pane-head">
         <h2 className="pane-title" id="connect-title">
           <MessagesSquare aria-hidden="true" />
-          Ask anything
+          {verdictsOnly ? "Connect AI for verdicts" : "Ask anything"}
         </h2>
         <div className="pane-tools">
           <HelpTip
             align="right"
-            label="About Ask anything"
-            text="Looks up poe.ninja prices, the PoE2 wiki, gems, ascendancies, and your build guide. Uses your own OpenRouter account — free models are available."
+            label={verdictsOnly ? "What is OpenRouter?" : "About Ask anything"}
+            text={
+              verdictsOnly
+                ? "OpenRouter is one free login for AI models (including free models — no credit card needed). Your key stays in this browser only."
+                : "Looks up poe.ninja prices, the PoE2 wiki, gems, ascendancies, and your build guide. Uses your own OpenRouter account — free models are available."
+            }
           />
         </div>
       </div>
       <div className="pane-body">
-        <ul className="connect-examples">
-          {SUGGESTIONS.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
-        <div className="connect-heading">
-          <h3>Connect AI</h3>
-          <HelpTip
-            align="right"
-            label="What is OpenRouter?"
-            text="OpenRouter is one free login for AI models (including free models — no credit card needed). Your key stays in this browser only; this site never sees it."
-          />
-        </div>
+        {!verdictsOnly && (
+          <>
+            <ul className="connect-examples">
+              {SUGGESTIONS.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ul>
+            <div className="connect-heading">
+              <h3>Connect AI</h3>
+              <HelpTip
+                align="right"
+                label="What is OpenRouter?"
+                text="OpenRouter is one free login for AI models (including free models — no credit card needed). Your key stays in this browser only; this site never sees it."
+              />
+            </div>
+          </>
+        )}
         {error && (
           <p className="connect-error" role="alert">
             {error}
