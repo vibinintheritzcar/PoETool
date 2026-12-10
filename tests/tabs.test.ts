@@ -1,0 +1,17 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { TABS, tabFromHash } from "../src/tabs.ts";
+
+test("hash picks the matching tab", () => {
+  assert.equal(tabFromHash("#/build"), "build");
+  assert.equal(tabFromHash("#tonight"), "tonight");
+});
+
+test("unknown or empty hash falls back to Loot", () => {
+  assert.equal(tabFromHash(""), "loot");
+  assert.equal(tabFromHash("#/plan"), "loot");
+});
+
+test("only one part is next at a time", () => {
+  assert.equal(TABS.filter((tab) => tab.status === "next").length, 1);
+});

@@ -1,4 +1,2 @@
-packages:
-  - "apps/*"
-  - "packages/*"
-  - "workers/*"
+minimumReleaseAgeExclude:
+  - '@cloudflare/workers-types@5.20261208.1'

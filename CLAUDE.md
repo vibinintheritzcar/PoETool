@@ -1,2 +1,1 @@
-@PROJECT_CONTEXT.md
 @AGENTS.md
