@@ -1,3 +1,4 @@
+import { ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { artUrl, findBase, loadItems, type ItemData } from "../data/gameData.ts";
 import type { ParsedItem, ParsedMod } from "../items/parse.ts";
@@ -84,11 +85,14 @@ function ModLine({ mod }: { mod: ParsedMod }) {
 }
 
 /** A tooltip for a pasted item (or a base type turned into one with baseToItem). */
-export function ItemTooltip({ item }: { item: ParsedItem }) {
+export function ItemTooltip({ item, showModPool = false }: { item: ParsedItem; showModPool?: boolean }) {
   const data = useItemData();
   const rarity = RARITY_CLASS[item.rarity] ?? "normal";
   const unique = item.rarity === "Unique" ? data?.uniques[item.name] : undefined;
   const base = data ? findBase(data, item.name, item.baseType) : undefined;
+  const modPoolBase = showModPool && ["Normal", "Magic", "Rare", "Unique"].includes(item.rarity)
+    ? item.baseType ?? (item.rarity === "Normal" || item.unidentified ? item.name : base?.[0])
+    : undefined;
   const art = artUrl(unique?.art ?? base?.[1].art);
   const groups: ParsedMod[][] = [
     item.mods.filter((m) => m.kind === "enchant"),
@@ -166,6 +170,17 @@ export function ItemTooltip({ item }: { item: ParsedItem }) {
               }}
             />
           </div>
+        )}
+        {modPoolBase && (
+          <a
+            className="link link-quiet tt-mod-pool"
+            href={`https://poe2db.tw/us/${encodeURIComponent(modPoolBase.replace(/['’]/g, "").replace(/\s+/g, "_"))}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            View mod pool
+            <ExternalLink size={14} aria-hidden="true" />
+          </a>
         )}
       </div>
     </article>
