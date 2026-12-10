@@ -11,9 +11,9 @@ interface TourStep {
 
 const STEPS: TourStep[] = [
   {
-    selector: ".loot-start, .item-pane, a.tab[href='#/loot']",
+    selector: "#paste-item, a.tab[href='#/loot']",
     title: "Check any item: copy, then paste",
-    body: "In game, hover an item and press Ctrl+C. Then click the box here and press Ctrl+V. You get its tooltip, price and trade link. That's all this site needs: nothing to install.",
+    body: "In game, hover an item and press Ctrl+C. Paste it here to see the tooltip, price and trade link. The web app works on its own.",
   },
   {
     selector: ".overlay-link, a.tab[href='#/loot']",
@@ -87,6 +87,13 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
       }
       return undefined;
     };
+    const target = find();
+    const header = document.querySelector(".top");
+    const bounds = target?.getBoundingClientRect();
+    if (target && bounds && !header?.contains(target) &&
+      (bounds.top < (header?.getBoundingClientRect().bottom ?? 0) + 8 || bounds.bottom > window.innerHeight - 16)) {
+      target.scrollIntoView({ block: "center" });
+    }
     // Measured every frame while the tour is open: fonts loading, the league list filling in or a
     // pane growing all move things without a resize or scroll event.
     let frame = 0;
@@ -96,9 +103,10 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
       const r = el?.getBoundingClientRect();
       let next: Rect | undefined;
       if (r && r.width > 0 && r.height > 0) {
-        const top = Math.max(8, r.top);
-        const height = Math.max(40, Math.min(r.bottom, window.innerHeight - 16) - top);
-        next = { top, left: r.left, width: r.width, height };
+        const visibleTop = el && header?.contains(el) ? 8 : (header?.getBoundingClientRect().bottom ?? 0) + 8;
+        const top = Math.max(visibleTop, r.top);
+        const height = Math.min(r.bottom, window.innerHeight - 16) - top;
+        if (height > 0) next = { top, left: r.left, width: r.width, height };
       }
       const key = next ? `${Math.round(next.top)},${Math.round(next.left)},${Math.round(next.width)},${Math.round(next.height)}` : "";
       if (key !== last) {

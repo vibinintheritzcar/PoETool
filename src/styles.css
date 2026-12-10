@@ -269,6 +269,10 @@ kbd {
   color: var(--faint);
 }
 
+.overlay-intro-mobile {
+  display: none;
+}
+
 .bridge-pill {
   display: inline-flex;
   align-items: center;
@@ -2735,10 +2739,10 @@ button.row-head {
 
 @media (max-width: 760px) {
   .top-inner {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr);
     height: auto;
     padding: 12px 16px 0;
-    row-gap: 4px;
+    gap: 4px 8px;
   }
   .brand-name {
     font-size: 19px;
@@ -2765,13 +2769,31 @@ button.row-head {
     display: none;
   }
   .top-right {
+    width: 100%;
+    justify-content: flex-end;
     gap: 4px;
     min-width: 0;
+  }
+  .top-right .status,
+  .league-select {
+    min-width: 0;
+  }
+  .top-right .dot {
+    display: none;
+  }
+  .top-right > .icon-btn {
+    flex: none;
   }
   .league-select {
     max-width: 136px;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .loot-start .overlay-intro {
+    display: none;
+  }
+  .loot-start .overlay-intro-mobile {
+    display: inline;
   }
   .asc-classes {
     grid-template-columns: 1fr;

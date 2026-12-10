@@ -516,8 +516,11 @@ function OverlayLink() {
         </>
       ) : (
         <>
-          Rather not alt-tab? The optional <strong>desktop companion</strong> for Windows copies the item with one hotkey and shows the
-          answer over the game.{" "}
+          <span className="overlay-intro">
+            Rather not alt-tab? The optional <strong>desktop companion</strong> for Windows copies the item with one hotkey and shows the
+            answer over the game.{" "}
+          </span>
+          <span className="overlay-intro-mobile">Optional Windows companion. </span>
           <a className="link" href={COMPANION_DOWNLOAD} target="_blank" rel="noreferrer">
             Download it
           </a>
