@@ -1,7 +1,8 @@
-import { HelpCircle } from "lucide-react";
+import { HelpCircle, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { finishConnectIfReturning } from "./ai/openrouter.ts";
 import { getSelectedLeague, leagueOptions, loadLeagues, onLeagueChange, resolvePriceLeague, setSelectedLeague, type Leagues } from "./data/prices.ts";
+import { applySyncFromHash } from "./sync/code.ts";
 import { TABS, tabFromHash, type TabId } from "./tabs.ts";
 import { AscendanciesPanel } from "./ui/AscendanciesPanel.tsx";
 import { BuildPanel } from "./ui/BuildPanel.tsx";
@@ -11,6 +12,7 @@ import { ConnectCard } from "./ui/ConnectCard.tsx";
 import { Gallery } from "./ui/Gallery.tsx";
 import { LootPanel } from "./ui/LootPanel.tsx";
 import { Overlay } from "./ui/Overlay.tsx";
+import { SyncModal } from "./ui/SyncModal.tsx";
 import { TonightPanel } from "./ui/TonightPanel.tsx";
 import { isTourDone, Tour } from "./ui/Tour.tsx";
 import { useConnected } from "./ui/useAi.ts";
@@ -74,6 +76,8 @@ export function App() {
   const [overlay, setOverlay] = useState(isOverlay);
   const [connectError, setConnectError] = useState<string>();
   const [tourOpen, setTourOpen] = useState(() => !isGallery() && !isTourDone());
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [syncToast, setSyncToast] = useState(false);
   const connected = useConnected();
 
   useEffect(() => {
@@ -84,6 +88,14 @@ export function App() {
     };
     window.addEventListener("hashchange", onHash);
     finishConnectIfReturning().catch((e: Error) => setConnectError(e.message));
+    applySyncFromHash()
+      .then((ok) => {
+        if (ok) {
+          setSyncToast(true);
+          window.setTimeout(() => setSyncToast(false), 3500);
+        }
+      })
+      .catch(() => {});
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
@@ -108,15 +120,26 @@ export function App() {
           <div className="top-right">
             <LeagueStatus />
             {!gallery && (
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => setTourOpen(true)}
-                aria-label="Quick tour"
-                title="Quick tour"
-              >
-                <HelpCircle size={17} aria-hidden="true" />
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => setSyncOpen(true)}
+                  aria-label="Open on phone or tablet"
+                  title="Sync to phone (QR code)"
+                >
+                  <Smartphone size={17} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => setTourOpen(true)}
+                  aria-label="Quick tour"
+                  title="Quick tour"
+                >
+                  <HelpCircle size={17} aria-hidden="true" />
+                </button>
+              </>
             )}
             <a
               className="icon-btn"
@@ -165,6 +188,12 @@ export function App() {
         Made for our guild. Not affiliated with or endorsed by Grinding Gear Games. Prices from poe.ninja; game data from RePoE.
       </footer>
       <Tour open={tourOpen && !gallery} onClose={() => setTourOpen(false)} />
+      <SyncModal open={syncOpen && !gallery} onClose={() => setSyncOpen(false)} />
+      {syncToast && (
+        <div className="sync-toast" role="status">
+          Setup synced from link
+        </div>
+      )}
     </div>
   );
 }
