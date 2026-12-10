@@ -6,6 +6,8 @@ export type TabStatus = "live" | "next" | "later";
 
 export interface Tab {
   id: TabId;
+  /** The address after #/; the id when not set. Plan keeps its old id "tonight" for saved data. */
+  path?: string;
   label: string;
   question: string;
   how: string[];
@@ -48,6 +50,7 @@ export const TABS: Tab[] = [
   },
   {
     id: "tonight",
+    path: "plan",
     label: "Plan",
     question: "I have an hour. What should I run, sell and buy?",
     how: [
@@ -64,6 +67,8 @@ export const STATUS_LABEL: Record<TabStatus, string> = {
   next: "Coming next",
   later: "Coming later",
 };
+
+export const tabHash = (tab: Tab) => `#/${tab.path ?? tab.id}`;
 
 export function tabFromHash(hash: string): TabId {
   const id = hash.replace(/^#\/?/, "").split("/")[0];

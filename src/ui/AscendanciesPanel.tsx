@@ -412,7 +412,7 @@ export function AscendanciesPanel() {
                       {t.isNew ? (
                         <span className="asc-pill-badge">New</span>
                       ) : t.changedNotables > 0 ? (
-                        <span className="asc-pill-count" title={`${t.changedNotables} notable(s) updated in ${patch}`}>
+                        <span className="asc-pill-count" title={`${t.changedNotables} ${t.changedNotables === 1 ? "notable" : "notables"} updated in ${patch}`}>
                           {t.changedNotables}
                         </span>
                       ) : null}

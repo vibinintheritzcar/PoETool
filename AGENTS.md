@@ -79,7 +79,7 @@ cd overlay && npm install && npm run dev   # the Windows overlay (needs Rust); s
 ## Status
 - Redesign ("Tooltip First", 2026-12-10): the game's item tooltip is the centrepiece and the verdict is stamped on it. Near-black panes, condensed caps, one gold accent. Built from three owner-approved mockups; see `docs/DESIGN.md`.
 - Ascendancies tab (D7, 2026-12-10): interactive browser for all current-patch ascendancy trees with automatic patch-over-patch new/reworked/removed diffs (auto-updates from `0.5` to `1.0` via `pnpm data` once PoB publishes `1_0`), 8-point path planning, and the chat's `lookup_ascendancy` tool.
-- UX & AI onboarding polish (2026-12-10): top-bar league dropdown (`ec.league`), curated OpenRouter model picker (5 free/limited-free, 16 fast paid, 2 premium labelled `costs more`), quiet UI with `?` hover popovers (`HelpTip`), skippable 4-step guided tour (`Tour`), bordered editable character fields, Recent items in Loot, and the 4th tab renamed from **Tonight** to **Plan** (`#/plan` + `#/tonight` alias).
+- UX & AI onboarding polish (2026-12-10): top-bar league dropdown (`ec.league`), curated OpenRouter model picker (5 free/limited-free, 16 fast paid, 2 premium labelled `costs more`), quiet UI with `?` hover popovers (`HelpTip`), skippable 4-step guided tour (`Tour`), bordered editable character fields, Recent items in Loot, and the 4th tab renamed from **Tonight** to **Plan** (the tab links to `#/plan`; `#/tonight` still opens it; its id and saved data stay `tonight`).
 - M0 Restart: done. The page shows the three parts and what comes first.
 - Tooltips and game data: item tooltips (pasted or from a base type) and skill/support gem
   tooltips at any level, with glossary hovers. The Loot tab has a paste box that shows the tooltip.
