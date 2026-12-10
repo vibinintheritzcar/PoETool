@@ -2,9 +2,11 @@
 // Path of Exile 2, and a small always-on-top window shows the Loot answer for it: the live site's
 // #/overlay page, so the web app does all the work and updates without a reinstall.
 
+mod bridge;
 mod game;
 mod settings;
 
+use bridge::Bridge;
 use settings::{check_hotkey, parse_mouse, Mods, Settings};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -44,6 +46,7 @@ const INIT_SCRIPT: &str = r#"
 struct State {
     settings: Mutex<Settings>,
     path: PathBuf,
+    bridge: Bridge,
     busy: AtomicBool,
     /// The page is waiting for the player to press a new hotkey.
     listening: AtomicBool,
@@ -128,6 +131,7 @@ fn trigger(app: &AppHandle) {
             let copied = game::copy_item(mod_tiers);
             log(&format!("copied an item: {}", copied.as_ref().map(|t| t.lines().nth(2).unwrap_or("").to_string()).unwrap_or_else(|| "no".into())));
             if let Some(text) = copied {
+                state.bridge.push_item(text.clone());
                 if let Some(window) = app.get_webview_window(WINDOW) {
                     place_near_cursor(&app, &window);
                     page_event(&window, "ec-overlay-item", serde_json::Value::String(text));
@@ -276,9 +280,12 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![hide_overlay, open_external, listen_for_hotkey, set_hotkey])
         .setup(|app| {
             let handle = app.handle().clone();
-            let path = app.path().app_config_dir()?.join("settings.json");
+            let config_dir = app.path().app_config_dir()?;
+            let path = config_dir.join("settings.json");
             let settings = Settings::load(&path);
-            app.manage(State { settings: Mutex::new(settings.clone()), path, busy: AtomicBool::new(false), listening: AtomicBool::new(false) });
+            let bridge = Bridge::new(config_dir.join("sync.json"));
+            bridge.start();
+            app.manage(State { settings: Mutex::new(settings.clone()), path, bridge, busy: AtomicBool::new(false), listening: AtomicBool::new(false) });
 
             let url = site_url().parse().map_err(|e| format!("bad overlay URL: {e}"))?;
             let info_settings = settings.clone();

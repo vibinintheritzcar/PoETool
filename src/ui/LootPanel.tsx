@@ -131,17 +131,17 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result?.text]);
 
-  // In overlay mode, receive copied items from the Tauri tray app (or Ctrl+V / ?sample= for testing).
+  // Receive hotkeyed items from the Tauri tray app (both in #/overlay and beamed via localhost bridge).
   useEffect(() => {
-    if (!compact) return;
     const onItem = (e: Event) => void read(String((e as CustomEvent<string>).detail ?? ""));
+    window.addEventListener(OVERLAY_ITEM_EVENT, onItem);
+    if (!compact) return () => window.removeEventListener(OVERLAY_ITEM_EVENT, onItem);
     const onWindowPaste = (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
       const text = e.clipboardData?.getData("text");
       if (text) void read(text);
     };
-    window.addEventListener(OVERLAY_ITEM_EVENT, onItem);
     window.addEventListener("paste", onWindowPaste);
     return () => {
       window.removeEventListener(OVERLAY_ITEM_EVENT, onItem);
