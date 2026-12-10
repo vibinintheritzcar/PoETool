@@ -1,6 +1,6 @@
 import { MessagesSquare, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { DEFAULT_MODEL, FREE_DEFAULT_MODEL, looksLikeKey, saveKey, setModel, startConnect } from "../ai/openrouter.ts";
+import { DEFAULT_MODEL, FREE_ALLOWANCE, FREE_DEFAULT_MODEL, looksLikeKey, saveKey, setFreeOnly, setModel, startConnect } from "../ai/openrouter.ts";
 import { getPendingQuestion, Greeting, setPendingQuestion, SUGGESTIONS } from "./Chat.tsx";
 import { HelpTip } from "./HelpTip.tsx";
 
@@ -82,12 +82,12 @@ function ChatPreview({ error, onClose }: { error?: string; onClose?: () => void 
 
 /** The connect button, with its settings folded away under "Options". */
 function ConnectControls({ error }: { error?: string }) {
-  const [limit, setLimit] = useState(2);
+  const [limit, setLimit] = useState(0);
   const [freeFirst, setFreeFirst] = useState(true);
   const [remember, setRemember] = useState(true);
   const [paste, setPaste] = useState(false);
   const [key, setKey] = useState("");
-  const preferModel = () => setModel(freeFirst ? FREE_DEFAULT_MODEL : DEFAULT_MODEL);
+  const preferModel = () => setModel(freeFirst || limit === 0 ? FREE_DEFAULT_MODEL : DEFAULT_MODEL);
 
   return (
     <>
@@ -108,6 +108,7 @@ function ConnectControls({ error }: { error?: string }) {
       >
         Connect with OpenRouter
       </button>
+      <p className="connect-small connect-allowance">{FREE_ALLOWANCE}</p>
       <details className="chat-connect-options">
         <summary>Options</summary>
         <div className="chat-connect-grid">
@@ -117,21 +118,23 @@ function ConnectControls({ error }: { error?: string }) {
               <HelpTip
                 align="right"
                 label="What is the spend cap?"
-                text="A hard safety limit on OpenRouter for this site only. Free models always cost $0: you won't be charged unless you choose to add credit on OpenRouter."
+                text="The most this site can ever spend from your OpenRouter account. Free models only: just free models, and nothing can be charged. Pick a dollar amount to also use paid models."
               />
             </span>
             <select value={limit} onChange={(e) => setLimit(Number(e.target.value))} aria-label="Spend cap">
-              {[1, 2, 5, 10].map((n) => (
+              {[0, 1, 2, 5, 10].map((n) => (
                 <option key={n} value={n}>
-                  ${n} max
+                  {n === 0 ? "Free models only" : `$${n} max`}
                 </option>
               ))}
             </select>
           </div>
-          <label className="connect-row connect-check">
-            <input type="checkbox" checked={freeFirst} onChange={(e) => setFreeFirst(e.target.checked)} />
-            Start with a free model ($0)
-          </label>
+          {limit > 0 && (
+            <label className="connect-row connect-check">
+              <input type="checkbox" checked={freeFirst} onChange={(e) => setFreeFirst(e.target.checked)} />
+              Start with a free model ($0)
+            </label>
+          )}
           <label className="connect-row connect-check">
             <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
             Stay connected on this device
@@ -143,6 +146,7 @@ function ConnectControls({ error }: { error?: string }) {
                 e.preventDefault();
                 if (looksLikeKey(key)) {
                   preferModel();
+                  setFreeOnly(limit === 0);
                   saveKey(key.trim(), remember);
                 }
               }}
@@ -173,14 +177,14 @@ function ConnectControls({ error }: { error?: string }) {
 
 /** The overlay has no chat, so it only asks to connect for verdicts. */
 function ConnectForVerdicts({ error }: { error?: string }) {
-  const [limit, setLimit] = useState(2);
+  const [limit, setLimit] = useState(0);
   const [freeFirst, setFreeFirst] = useState(true);
   const [remember, setRemember] = useState(true);
   const [paste, setPaste] = useState(false);
   const [key, setKey] = useState("");
 
   function applyPreferredModel() {
-    setModel(freeFirst ? FREE_DEFAULT_MODEL : DEFAULT_MODEL);
+    setModel(freeFirst || limit === 0 ? FREE_DEFAULT_MODEL : DEFAULT_MODEL);
   }
 
   return (
@@ -210,7 +214,7 @@ function ConnectForVerdicts({ error }: { error?: string }) {
             <HelpTip
               align="right"
               label="What is the spend cap?"
-              text="A hard safety limit on OpenRouter for this site only. Free models always cost $0 — you won't be charged unless you choose to add credit on OpenRouter."
+              text="The most this site can ever spend from your OpenRouter account. Free models only: just free models, and nothing can be charged. Pick a dollar amount to also use paid models."
             />
           </span>
           <select value={limit} onChange={(e) => setLimit(Number(e.target.value))} aria-label="Spend cap">
@@ -221,10 +225,12 @@ function ConnectForVerdicts({ error }: { error?: string }) {
             ))}
           </select>
         </div>
-        <label className="connect-row connect-check">
-          <input type="checkbox" checked={freeFirst} onChange={(e) => setFreeFirst(e.target.checked)} />
-          Start with a free model ($0)
-        </label>
+        {limit > 0 && (
+          <label className="connect-row connect-check">
+            <input type="checkbox" checked={freeFirst} onChange={(e) => setFreeFirst(e.target.checked)} />
+            Start with a free model ($0)
+          </label>
+        )}
         <label className="connect-row connect-check">
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
           Stay connected on this device
@@ -238,6 +244,7 @@ function ConnectForVerdicts({ error }: { error?: string }) {
         >
           Connect with OpenRouter
         </button>
+        <p className="connect-small connect-allowance">{FREE_ALLOWANCE}</p>
         <p className="connect-small">
           Free models available ·{" "}
           <button className="link" onClick={() => setPaste((p) => !p)}>
@@ -251,6 +258,7 @@ function ConnectForVerdicts({ error }: { error?: string }) {
               e.preventDefault();
               if (looksLikeKey(key)) {
                 applyPreferredModel();
+                setFreeOnly(limit === 0);
                 saveKey(key.trim(), remember);
               }
             }}

@@ -1834,6 +1834,7 @@ button.row-head {
 
 .chat-settings {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
@@ -1960,6 +1961,20 @@ button.row-head {
 .chat-connect-lead strong {
   color: var(--text);
   font-weight: 600;
+}
+
+.connect-allowance {
+  margin: 0;
+  color: var(--faint) !important;
+  line-height: 1.45;
+}
+
+.chat-settings-note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--faint);
 }
 
 .chat-connect-options summary {

@@ -1,7 +1,7 @@
 import { ImagePlus, MessagesSquare, SendHorizontal, Settings2, SquarePen, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ask, HELPER_NAME } from "../ai/agent.ts";
-import { CreditError, forgetKey, getModel, groupModels, loadModels, pickFreeModel, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
+import { CreditError, forgetKey, FREE_ALLOWANCE, getModel, groupModels, isFreeOnly, loadModels, pickFreeModel, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
 import type { Card } from "../ai/tools.ts";
 import { CardList } from "./Cards.tsx";
 
@@ -95,9 +95,11 @@ function ModelPicker() {
     return () => window.removeEventListener("ec-ai-model", onModel);
   }, []);
   const grouped = models ? groupModels(models) : undefined;
+  // A free-only key can't pay for anything, so paid models aren't offered.
+  const freeOnly = isFreeOnly();
   const freeList = grouped?.free ?? [];
-  const paidList = grouped?.paid ?? [];
-  const premiumList = grouped?.premium ?? [];
+  const paidList = freeOnly ? [] : (grouped?.paid ?? []);
+  const premiumList = freeOnly ? [] : (grouped?.premium ?? []);
   const hasCurrent =
     freeList.some((m) => m.id === current) ||
     paidList.some((m) => m.id === current) ||
@@ -246,6 +248,10 @@ export function Chat({ onClose }: { onClose?: () => void } = {}) {
       {settings && (
         <div className="chat-settings">
           <ModelPicker />
+          <p className="chat-settings-note">
+            {isFreeOnly() ? "Free models only. For paid models, disconnect and connect again with a spend cap. " : ""}
+            {FREE_ALLOWANCE}
+          </p>
           <button className="link" onClick={() => forgetKey()}>
             Disconnect
           </button>
