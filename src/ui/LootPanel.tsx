@@ -350,7 +350,7 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
             <HelpTip
               align="right"
               label="About verdicts and prices"
-              text="Prices come from poe.ninja for the selected league (some unique categories empty out between leagues). Connect AI on the right for a keep, sell, or equip verdict tailored to your character."
+              text="Prices come from poe.ninja for the selected league (some unique categories empty out between leagues). Connect AI in the chat (bottom-right button) for a keep, sell, or equip verdict tailored to your character."
             />
           </div>
         </div>
@@ -448,7 +448,7 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
             <button
               className="btn"
               disabled={!connected}
-              title={connected ? "Send this item to Ask anything" : "Connect AI on the right to ask about this item"}
+              title={connected ? "Send this item to Ask anything" : "Connect AI in the chat (bottom-right button) to ask about this item"}
               onClick={() => sendToChat(`Tell me more about this item for my character:\n\n${result.text}`)}
             >
               <MessageCircleQuestion aria-hidden="true" />
