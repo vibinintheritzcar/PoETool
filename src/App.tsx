@@ -4,7 +4,7 @@ import { finishConnectIfReturning } from "./ai/openrouter.ts";
 import { getSelectedLeague, leagueOptions, loadLeagues, onLeagueChange, resolvePriceLeague, setSelectedLeague, type Leagues } from "./data/prices.ts";
 import { startBridgeSync } from "./sync/bridge.ts";
 import { applySyncFromHash } from "./sync/code.ts";
-import { TABS, tabFromHash, type TabId } from "./tabs.ts";
+import { TABS, tabFromHash, tabHash, type TabId } from "./tabs.ts";
 import { AscendanciesPanel } from "./ui/AscendanciesPanel.tsx";
 import { BuildPanel } from "./ui/BuildPanel.tsx";
 import { CharacterCard } from "./ui/CharacterCard.tsx";
@@ -129,7 +129,7 @@ export function App() {
           </a>
           <nav className="tabs" aria-label="Parts">
             {TABS.map((t) => (
-              <a key={t.id} href={`#/${t.id}`} className="tab" aria-current={t.id === active && !gallery ? "page" : undefined}>
+              <a key={t.id} href={tabHash(t)} className="tab" aria-current={t.id === active && !gallery ? "page" : undefined}>
                 {t.label}
               </a>
             ))}
