@@ -38,7 +38,7 @@ test("the market summary keeps liquid items, groups them and lists risers", () =
   };
   const text = marketSummary(list, true);
   assert.match(text, /Runes of Aldur, last league/);
-  assert.match(text, /- currency: Divine Orb 1\.0 div, Perfect Jeweller's Orb 250 ex/);
+  assert.match(text, /- currency: Divine Orb 1 div, Perfect Jeweller's Orb 250 ex/);
   assert.match(text, /- Ritual \(omens\): Omen of Light 10 ex/);
   assert.doesNotMatch(text, /Rare Thing/); // one listing: not a real price
   assert.doesNotMatch(text, /Redbeak/); // uniques aren't farming targets

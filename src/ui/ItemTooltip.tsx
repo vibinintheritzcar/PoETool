@@ -23,17 +23,51 @@ function useItemData() {
 
 function Requirements({ item }: { item: ParsedItem }) {
   const r = item.requirements;
-  const parts = [
-    r.level ? `Level ${r.level}` : undefined,
-    r.str ? `${r.str} Str` : undefined,
-    r.dex ? `${r.dex} Dex` : undefined,
-    r.int ? `${r.int} Int` : undefined,
-  ].filter(Boolean);
-  if (!parts.length) return null;
+  const attrs: { labelBefore?: string; value: string; labelAfter?: string }[] = [];
+  if (r.level) attrs.push({ labelBefore: "Level ", value: String(r.level) });
+  if (r.str) attrs.push({ value: String(r.str), labelAfter: " Str" });
+  if (r.dex) attrs.push({ value: String(r.dex), labelAfter: " Dex" });
+  if (r.int) attrs.push({ value: String(r.int), labelAfter: " Int" });
+  if (!attrs.length) return null;
   return (
     <p className="tt-line tt-dim">
-      Requires <span className="tt-value">{parts.join(", ")}</span>
+      Requires:{" "}
+      {attrs.map((a, i) => (
+        <span key={i}>
+          {i > 0 ? ", " : null}
+          {a.labelBefore}
+          <span className="tt-value">{a.value}</span>
+          {a.labelAfter}
+        </span>
+      ))}
     </p>
+  );
+}
+
+/** Ornate side filigree crest for the item header, tinted via currentColor (--tt-accent). */
+function HeaderCrest({ side }: { side: "l" | "r" }) {
+  return (
+    <svg className={`tt-crest tt-crest-${side}`} viewBox="0 0 36 52" fill="none" aria-hidden="true">
+      <path
+        d="M1 2 C10 2, 16 8, 22 16 C27 22, 31 24, 34 26 C31 28, 27 30, 22 36 C16 44, 10 50, 1 50"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M1 8 C9 9, 15 15, 19 21 C22 24, 25 25, 28 26 C25 27, 22 28, 19 31 C15 37, 9 43, 1 44"
+        stroke="currentColor"
+        strokeWidth="1.1"
+        opacity="0.72"
+      />
+      <path
+        d="M5 18 C11 19, 14 22, 18 26 C14 30, 11 33, 5 34 C9 29, 9 23, 5 18 Z"
+        fill="currentColor"
+        opacity="0.28"
+        stroke="currentColor"
+        strokeWidth="1"
+      />
+      <circle cx="10" cy="26" r="2.2" fill="currentColor" opacity="0.85" />
+    </svg>
   );
 }
 
@@ -68,19 +102,12 @@ export function ItemTooltip({ item }: { item: ParsedItem }) {
   return (
     <article className={`tt tt-${rarity}`} aria-label={`${item.name}${item.baseType ? `, ${item.baseType}` : ""}`}>
       <header className="tt-head">
+        <HeaderCrest side="l" />
         <h3 className="tt-name">{item.name}</h3>
         {item.baseType && <p className="tt-base">{item.baseType}</p>}
+        <HeaderCrest side="r" />
       </header>
       <div className="tt-body">
-        {art && (
-          <img
-            className="tt-art"
-            src={art}
-            alt=""
-            loading="lazy"
-            onError={(e) => (e.currentTarget.style.display = "none")}
-          />
-        )}
         {(item.itemClass || item.tags.length > 0) && (
           <p className="tt-line tt-dim">{item.tags.length ? item.tags.join(", ") : item.itemClass}</p>
         )}
@@ -126,6 +153,20 @@ export function ItemTooltip({ item }: { item: ParsedItem }) {
             {flag[0].toUpperCase() + flag.slice(1)}
           </p>
         ))}
+        {art && (
+          <div className="tt-art-wrap">
+            <img
+              className="tt-art"
+              src={art}
+              alt=""
+              loading="lazy"
+              onError={(e) => {
+                const wrap = e.currentTarget.parentElement;
+                if (wrap) wrap.style.display = "none";
+              }}
+            />
+          </div>
+        )}
       </div>
     </article>
   );

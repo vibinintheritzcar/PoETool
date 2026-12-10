@@ -1,3 +1,4 @@
+import { MessagesSquare } from "lucide-react";
 import { useState } from "react";
 import { looksLikeKey, saveKey, startConnect } from "../ai/openrouter.ts";
 import { SUGGESTIONS } from "./Chat.tsx";
@@ -10,8 +11,14 @@ export function ConnectCard({ error }: { error?: string }) {
   const [key, setKey] = useState("");
 
   return (
-    <section className="connect" aria-label="Ask anything">
-      <h2>Ask anything</h2>
+    <section className="pane connect" aria-labelledby="connect-title">
+      <div className="pane-head">
+        <h2 className="pane-title" id="connect-title">
+          <MessagesSquare aria-hidden="true" />
+          Ask anything
+        </h2>
+      </div>
+      <div className="pane-body">
       <p className="connect-intro">Mechanics, prices, loot, your build: the chat looks things up on the wiki and poe.ninja for you. Try:</p>
       <ul className="connect-examples">
         {SUGGESTIONS.map((s) => (
@@ -42,7 +49,7 @@ export function ConnectCard({ error }: { error?: string }) {
         <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
         Stay connected on this device
       </label>
-      <button className="btn btn-primary" onClick={() => startConnect(limit, remember)}>
+      <button className="btn btn-primary btn-wide" onClick={() => startConnect(limit, remember)}>
         Connect with OpenRouter
       </button>
       <p className="connect-small">
@@ -60,6 +67,7 @@ export function ConnectCard({ error }: { error?: string }) {
           }}
         >
           <input
+            className="field"
             type="password"
             autoComplete="off"
             placeholder="sk-or-…"
@@ -72,6 +80,7 @@ export function ConnectCard({ error }: { error?: string }) {
           </button>
         </form>
       )}
+      </div>
     </section>
   );
 }

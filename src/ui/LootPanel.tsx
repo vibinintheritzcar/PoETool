@@ -1,20 +1,22 @@
+import { ClipboardPaste, Image, MessageCircleQuestion, ScanSearch, Search, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { judgeItem, type Verdict } from "../ai/verdict.ts";
 import { findBase, loadItems } from "../data/gameData.ts";
-import { priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
+import { formatPrice, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
 import { ItemParseError, parseItemText, type ParsedItem } from "../items/parse.ts";
+import { UNIQUE_BOOTS } from "../items/samples.ts";
 import { tradeQueryFor, tradeUrl } from "../items/trade.ts";
-import { PriceTag } from "./Cards.tsx";
 import { imageToDataUrl, sendToChat } from "./Chat.tsx";
 import { ItemTooltip } from "./ItemTooltip.tsx";
 import { useConnected } from "./useAi.ts";
 
-const VERDICT_LABEL: Record<Verdict["verdict"], string> = {
-  equip: "Equip it",
-  keep: "Keep it",
-  sell: "Sell it",
-  salvage: "Salvage it",
-  vendor: "Vendor it",
+/** The word stamped on the tooltip and set large in the verdict panel. */
+const VERDICT_WORD: Record<Verdict["verdict"], string> = {
+  equip: "Equip",
+  keep: "Keep",
+  sell: "Sell",
+  salvage: "Salvage",
+  vendor: "Vendor",
 };
 
 interface Result {
@@ -24,7 +26,34 @@ interface Result {
   trade?: string;
 }
 
-/** Paste an item (Ctrl+C in game): tooltip, market price, trade link, and the AI's verdict. */
+const priceText = (p: PriceAnswer) => (p.name === "Divine Orb" ? `${Math.round(p.exalted)} ex` : formatPrice(p));
+
+function PasteBox({ id, rows, label, onText }: { id: string; rows: number; label: string; onText: (text: string, file?: File) => void }) {
+  return (
+    <>
+      <label className="sr-only" htmlFor={id}>
+        {label}
+      </label>
+      <textarea
+        id={id}
+        className="paste-box"
+        rows={rows}
+        placeholder="Paste an item here (Ctrl+V)"
+        onChange={(e) => onText(e.target.value)}
+        onPaste={(e) => {
+          const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
+          if (file) {
+            e.preventDefault();
+            onText("", file);
+          }
+        }}
+        spellCheck={false}
+      />
+    </>
+  );
+}
+
+/** Paste an item (Ctrl+C in game): its tooltip with the verdict stamped on it, the price and a trade link. */
 export function LootPanel() {
   const connected = useConnected();
   const [result, setResult] = useState<Result>();
@@ -40,7 +69,6 @@ export function LootPanel() {
     setVerdict(undefined);
     setVerdictError(undefined);
     if (!text.trim()) {
-      setResult(undefined);
       setError(undefined);
       return;
     }
@@ -48,7 +76,6 @@ export function LootPanel() {
     try {
       item = parseItemText(text);
     } catch (e) {
-      setResult(undefined);
       setError(e instanceof ItemParseError ? e.message : "Couldn't read that item.");
       return;
     }
@@ -85,94 +112,181 @@ export function LootPanel() {
   useEffect(() => {
     if (ready && connected && !verdict && !judging) void judge(result);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, connected]);
+  }, [ready, connected, result?.text]);
 
   async function screenshot(file: File | undefined | null) {
     if (!file?.type.startsWith("image/")) return;
     sendToChat("Look at the items in this screenshot. For each one worth mentioning, say keep, sell, salvage or equip for my character, and why. Check prices for uniques and currency.", await imageToDataUrl(file));
   }
 
+  const onPaste = (text: string, file?: File) => (file ? void screenshot(file) : void read(text));
+  const screenshotLink = (
+    <label className="link">
+      send a stash screenshot to the chat
+      <input type="file" accept="image/*" hidden onChange={(e) => void screenshot(e.target.files?.[0])} />
+    </label>
+  );
+
+  if (!result) {
+    return (
+      <section className="pane loot-start" aria-labelledby="loot-start-title">
+        <div className="pane-head">
+          <h2 className="pane-title" id="loot-start-title">
+            <ScanSearch aria-hidden="true" />
+            Check an item
+          </h2>
+        </div>
+        <div className="pane-body">
+          <p className="lead">Keep it, sell it, salvage it, or is it an upgrade for you?</p>
+          <ol className="steps-list">
+            <li>
+              <ClipboardPaste aria-hidden="true" />
+              <span>
+                In game, hover an item and press <kbd>Ctrl</kbd> <kbd>C</kbd> (<kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>C</kbd> shows mod tiers).
+              </span>
+            </li>
+            <li>
+              <Sparkles aria-hidden="true" />
+              <span>Paste it below: you get its tooltip, a verdict for your character, the price and a trade search.</span>
+            </li>
+          </ol>
+          <PasteBox id="paste-item" rows={6} label="Paste an item" onText={onPaste} />
+          {error && (
+            <p className="paste-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="loot-actions">
+            <button className="btn btn-sm" onClick={() => void read(UNIQUE_BOOTS)}>
+              Try a sample item
+            </button>
+            <span>
+              <Image aria-hidden="true" width={15} height={15} style={{ verticalAlign: "-3px", marginRight: 6 }} />
+              Or {screenshotLink}
+              {connected ? "" : " (needs the AI connected)"}
+            </span>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const kind = verdict?.verdict;
+  const stamp = verdict ? `${VERDICT_WORD[verdict.verdict]}${result.price ? ` · ${priceText(result.price)}` : ""}` : undefined;
+  const priced = ["Unique", "Currency", "Gem"].includes(result.item.rarity);
+
   return (
     <div className="loot">
-      <label className="paste-label" htmlFor="paste-item">
-        Paste an item
-      </label>
-      <textarea
-        id="paste-item"
-        className="paste-box"
-        rows={5}
-        placeholder="In game, hover an item and press Ctrl+C (or Ctrl+Alt+C for mod tiers), then paste here."
-        onChange={(e) => void read(e.target.value)}
-        onPaste={(e) => {
-          const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
-          if (file) {
-            e.preventDefault();
-            void screenshot(file);
-          }
-        }}
-        spellCheck={false}
-      />
-      <p className="loot-or">
-        Or{" "}
-        <label className="link">
-          send a stash screenshot to the chat
-          <input type="file" accept="image/*" hidden onChange={(e) => void screenshot(e.target.files?.[0])} />
-        </label>
-        {connected ? "" : " (needs the AI connected)"}.
-      </p>
-      {error && (
-        <p className="paste-error" role="alert">
-          {error}
-        </p>
-      )}
-      {result && (
-        <div className="loot-result">
-          <ItemTooltip item={result.item} />
-          <div className="loot-side">
-            {verdict && (
-              <div className={`verdict verdict-${verdict.verdict}`}>
-                <p className="verdict-label">{VERDICT_LABEL[verdict.verdict]}</p>
-                <p className="verdict-headline">{verdict.headline}</p>
-                <ul>
+      <section className="pane item-pane" aria-labelledby="item-title">
+        <div className="pane-head">
+          <h2 className="pane-title" id="item-title">
+            <ScanSearch aria-hidden="true" />
+            Inspected item
+          </h2>
+        </div>
+        <div className="pane-body">
+          <div className={`stamped${kind ? ` v-${kind}` : ""}`}>
+            {stamp && (
+              <span className="stamp" key={stamp}>
+                {stamp}
+              </span>
+            )}
+            <ItemTooltip item={result.item} />
+          </div>
+          <div className="repaste">
+            <PasteBox id="paste-item" rows={2} label="Paste another item" onText={onPaste} />
+            {error && (
+              <p className="paste-error" role="alert">
+                {error}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className={`pane verdict-pane${kind ? ` v-${kind}` : ""}`} aria-labelledby="verdict-title" aria-live="polite">
+        <div className="pane-head">
+          <h2 className="pane-title" id="verdict-title">
+            <span className={`dot${judging ? " dot-busy" : ""}`} aria-hidden="true" />
+            Verdict
+          </h2>
+        </div>
+        <div className="pane-body">
+          <div className="v-row">
+            {verdict ? (
+              <p className="v-word">{VERDICT_WORD[verdict.verdict]}</p>
+            ) : (
+              <p className="v-word v-word-wait">{judging ? "Judging for your character…" : connected ? (verdictError ? "No verdict" : "Waiting for the price…") : "Price only"}</p>
+            )}
+            {result.price && <span className="v-price">{priceText(result.price)}</span>}
+          </div>
+
+          {verdict && (
+            <>
+              <p className="v-headline">{verdict.headline}</p>
+              {verdict.reasons.length > 0 && (
+                <ul className="v-reasons">
                   {verdict.reasons.map((r) => (
                     <li key={r}>{r}</li>
                   ))}
                 </ul>
-                {verdict.cost > 0 && <p className="msg-meta">cost ${verdict.cost.toFixed(5)}</p>}
-              </div>
-            )}
-            {judging && <p className="verdict-wait">Judging this for your character…</p>}
-            {verdictError && (
-              <p className="paste-error" role="alert">
-                {verdictError}{" "}
-                <button className="link" onClick={() => judge(result)}>
-                  Try again
-                </button>
-              </p>
-            )}
-            {!connected && <p className="verdict-wait">Connect the AI (right) to get a keep, sell or equip verdict.</p>}
-            {result.price && (
-              <div className="price-list">
-                <PriceTag price={result.price} />
-                <span className="credit">Price from poe.ninja</span>
-              </div>
-            )}
-            {"trade" in result && !result.price && ["Unique", "Currency", "Gem"].includes(result.item.rarity) && (
-              <p className="verdict-wait">No market price for this one.</p>
-            )}
-            {result.trade && (
-              <a className="btn btn-trade" href={result.trade} target="_blank" rel="noreferrer">
-                Search trade ↗
+              )}
+            </>
+          )}
+          {verdictError && (
+            <p className="paste-error" role="alert">
+              {verdictError}{" "}
+              <button className="link" onClick={() => judge(result)}>
+                Try again
+              </button>
+            </p>
+          )}
+          {!connected && <p className="v-headline">Connect your AI (right) for a keep, sell or equip verdict made for your character.</p>}
+
+          {result.price ? (
+            <dl className="tiles">
+              {result.price.change !== undefined && (
+                <div className="tile">
+                  <dt>7 days</dt>
+                  <dd className={result.price.change >= 0 ? "up" : "down"}>
+                    {result.price.change >= 0 ? <TrendingUp aria-hidden="true" /> : <TrendingDown aria-hidden="true" />}
+                    {result.price.change >= 0 ? "Up" : "Down"} {Math.abs(Math.round(result.price.change))}%
+                  </dd>
+                  <small>{result.price.divine >= 1 ? `${Math.round(result.price.exalted).toLocaleString()} exalted each` : `${result.price.divine.toFixed(result.price.divine >= 0.1 ? 2 : 3)} divine each`}</small>
+                </div>
+              )}
+              {result.price.listings !== undefined && (
+                <div className="tile">
+                  <dt>Listed</dt>
+                  <dd>{result.price.listings.toLocaleString()}</dd>
+                  <small>{result.price.thin ? "Few listed: check trade" : result.price.lastLeague ? `${result.price.league}, last league` : result.price.league}</small>
+                </div>
+              )}
+            </dl>
+          ) : (
+            "trade" in result && priced && <p className="v-meta">No market price for this one on poe.ninja.</p>
+          )}
+
+          <div className="v-actions">
+            {result.trade ? (
+              <a className="btn btn-primary" href={result.trade} target="_blank" rel="noreferrer">
+                <Search aria-hidden="true" />
+                Search trade
               </a>
-            )}
-            {connected && (
-              <button className="link" onClick={() => sendToChat(`Tell me more about this item for my character:\n\n${result.text}`)}>
-                Ask the chat about it
+            ) : (
+              <button className="btn btn-primary" disabled>
+                <Search aria-hidden="true" />
+                {"trade" in result ? "No trade search" : "Finding trade…"}
               </button>
             )}
+            <button className="btn" disabled={!connected} onClick={() => sendToChat(`Tell me more about this item for my character:\n\n${result.text}`)}>
+              <MessageCircleQuestion aria-hidden="true" />
+              Ask why
+            </button>
           </div>
+          {verdict && verdict.cost > 0 && <p className="v-meta">AI cost ${verdict.cost.toFixed(5)}</p>}
         </div>
-      )}
+      </section>
     </div>
   );
 }

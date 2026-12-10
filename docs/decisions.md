@@ -47,3 +47,14 @@ tabs are now live; the overlay (M4) is what's left.
   items per category, and 7-day risers), the character and the guide's current stage. Sell and buy
   names are priced from poe.ninja again before they're shown.
 - The plan and its ticks stay in the browser (localStorage `ec.tonight`).
+
+## D6. A new look: "Tooltip First" (2026-12-10)
+The owner asked for a full redesign. (D5 is the overlay, in its own PR.) After two rounds of more
+unusual directions, the owner asked for something closer to what PoE players already use (poe.ninja,
+maxroll, mobalytics) and picked "Tooltip First" from three such directions.
+
+- **The game's tooltip is the hero.** Every item answer shows the item as the game draws it, with the
+  verdict stamped on its corner (SELL · 4 EX).
+- **Near-black panes, condensed caps, one gold accent.** Rarity colours only on item names.
+- The owner made the reference mockups with Gemini from our prompts:
+  `docs/design/`. DESIGN.md records the system.
