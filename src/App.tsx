@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { finishConnectIfReturning } from "./ai/openrouter.ts";
-import { loadLeagues, type Leagues } from "./data/prices.ts";
+import { getSelectedLeague, leagueOptions, loadLeagues, onLeagueChange, resolvePriceLeague, setSelectedLeague, type Leagues } from "./data/prices.ts";
 import { TABS, tabFromHash, type TabId } from "./tabs.ts";
 import { BuildPanel } from "./ui/BuildPanel.tsx";
 import { CharacterCard } from "./ui/CharacterCard.tsx";
@@ -13,23 +13,53 @@ import { useConnected } from "./ui/useAi.ts";
 
 const isGallery = () => window.location.hash === "#/gallery";
 
-/** Which league prices come from: the running league, or the last one between leagues. */
+/** Which league prices come from: defaults to the running league (or last league), with a selector to switch. */
 function LeagueStatus() {
   const [leagues, setLeagues] = useState<Leagues>();
   const [failed, setFailed] = useState(false);
+  const [selected, setSelected] = useState<string | undefined>(getSelectedLeague);
   useEffect(() => {
     loadLeagues()
       .then(setLeagues)
       .catch(() => setFailed(true));
+    return onLeagueChange(() => setSelected(getSelectedLeague()));
   }, []);
-  const label = leagues ? (leagues.current ?? (leagues.last ? `${leagues.last} · last league` : leagues.standard)) : failed ? "Prices offline" : "Loading prices";
-  const dot = leagues ? (leagues.current ? "dot-live" : "dot-old") : failed ? "" : "dot-busy";
+
+  if (!leagues) {
+    return (
+      <p className="status" title="Prices come from poe.ninja for this league">
+        <span className={`dot ${failed ? "" : "dot-busy"}`} aria-hidden="true" />
+        <span className="status-text">{failed ? "Prices offline" : "Loading prices"}</span>
+        <span className="status-short">{failed ? "Offline" : ""}</span>
+      </p>
+    );
+  }
+
+  const options = leagueOptions(leagues);
+  const active = resolvePriceLeague(leagues, selected);
+  const dot = active.lastLeague ? "dot-old" : "dot-live";
+
   return (
-    <p className="status" title="Prices come from poe.ninja for this league">
+    <div className="status">
       <span className={`dot ${dot}`} aria-hidden="true" />
-      <span className="status-text">{label}</span>
-      <span className="status-short">{leagues ? (leagues.current ? "Live prices" : "Last league") : failed ? "Offline" : ""}</span>
-    </p>
+      <label className="sr-only" htmlFor="league-select">
+        League for prices and trade links
+      </label>
+      <select
+        id="league-select"
+        className="league-select"
+        value={active.league}
+        onChange={(e) => setSelectedLeague(e.target.value)}
+        title="League for poe.ninja prices and trade links"
+      >
+        {options.map((o) => (
+          <option key={o.name} value={o.name}>
+            {o.name}
+            {o.last ? " · last league" : ""}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 
