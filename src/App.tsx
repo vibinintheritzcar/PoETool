@@ -76,7 +76,7 @@ export function App() {
   const [gallery, setGallery] = useState(isGallery);
   const [overlay, setOverlay] = useState(isOverlay);
   const [connectError, setConnectError] = useState<string>();
-  const [tourOpen, setTourOpen] = useState(() => !isGallery() && !isTourDone());
+  const [tourOpen, setTourOpen] = useState(() => !isGallery() && !isOverlay() && tabFromHash(window.location.hash) === "loot" && !isTourDone());
   const [bridgeOnline, setBridgeOnline] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [syncToast, setSyncToast] = useState(false);
