@@ -263,6 +263,12 @@ kbd {
   gap: 8px;
 }
 
+.overlay-link {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--faint);
+}
+
 .bridge-pill {
   display: inline-flex;
   align-items: center;

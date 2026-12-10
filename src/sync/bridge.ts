@@ -7,6 +7,38 @@ import { getCharacter, isEmpty, updateCharacter, type Character } from "../chara
 import { getSelectedLeague, onLeagueChange, setSelectedLeague } from "../data/prices.ts";
 
 export const BRIDGE_URL = "http://127.0.0.1:41937";
+const LINK_KEY = "ec.bridge";
+export const BRIDGE_LINK_EVENT = "ec-bridge-link";
+/** The tray app's "Open the full app" lands here; the page links itself and moves on to Loot. */
+export const LINK_HASH = "#link-overlay";
+
+// A browser tab only looks for the overlay once the player links it: reaching 127.0.0.1 from a
+// website makes Chrome ask for local network access, which nobody without the overlay should see.
+export function isBridgeLinked(): boolean {
+  try {
+    return localStorage.getItem(LINK_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setBridgeLinked(on: boolean) {
+  try {
+    if (on) localStorage.setItem(LINK_KEY, "1");
+    else localStorage.removeItem(LINK_KEY);
+  } catch {
+    // Private mode: the link lasts only for this page.
+  }
+  window.dispatchEvent(new CustomEvent(BRIDGE_LINK_EVENT, { detail: on }));
+}
+
+/** Links this tab when it was opened from the tray app's link. Returns true if it did. */
+export function linkFromHash(): boolean {
+  if (window.location.hash !== LINK_HASH) return false;
+  history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/loot`);
+  setBridgeLinked(true);
+  return true;
+}
 const ASC_PLANS_KEY = "ec.ascendancies";
 
 export interface BridgeState {
