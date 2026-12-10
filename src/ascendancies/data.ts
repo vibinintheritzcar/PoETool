@@ -62,6 +62,28 @@ export function formatPatch(version: string | undefined): string {
   return version ? version.replace(/_/g, ".") : "";
 }
 
+/** "Blood Mage" -> "blood-mage" for shareable #/ascendancies/<slug> URLs. */
+export function ascendancySlug(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Match an ascendancy from a URL slug, e.g. "blood-mage" -> Blood Mage. */
+export function findAscendancyBySlug(trees: AscendancyTree[], slug: string | undefined): AscendancyTree | undefined {
+  if (!slug) return undefined;
+  const target = ascendancySlug(slug);
+  return trees.find((t) => ascendancySlug(t.name) === target);
+}
+
+/** Extract the optional slug from "#/ascendancies/blood-mage". */
+export function slugFromHash(hash: string): string | undefined {
+  const m = /^#\/?ascendancies\/([^/?#]+)/i.exec(hash);
+  return m ? decodeURIComponent(m[1]) : undefined;
+}
+
 /** Group ascendancies by base class in a predictable order. */
 export function groupByClass(trees: AscendancyTree[]): { className: string; trees: AscendancyTree[] }[] {
   const map = new Map<string, AscendancyTree[]>();

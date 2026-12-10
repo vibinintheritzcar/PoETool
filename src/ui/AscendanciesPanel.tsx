@@ -1,22 +1,50 @@
-import { GitBranch, MessageCircleQuestion, RotateCcw, Sparkles } from "lucide-react";
+import { Check, GitBranch, Link2, MessageCircleQuestion, RotateCcw, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
+  ascendancySlug,
   findAscendancy,
+  findAscendancyBySlug,
   formatPatch,
   groupByClass,
   loadAscendancies,
   pointsSpent,
+  slugFromHash,
   toggleAscendancyNode,
   type AscendancyData,
   type AscendancyNode,
   type AscendancyTree,
 } from "../ascendancies/data.ts";
 import { useCharacter } from "../character/store.ts";
+import { artUrl } from "../data/gameData.ts";
 import { sendToChat } from "./Chat.tsx";
 
 const MAX_POINTS = 8;
+const PLANS_KEY = "ec.ascendancies";
+
+function loadPlans(): Record<string, number[]> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PLANS_KEY) ?? "{}") as Record<string, unknown>;
+    const out: Record<string, number[]> = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (Array.isArray(v)) out[k] = v.map(Number).filter(Number.isFinite);
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function savePlans(plans: Record<string, number[]>) {
+  try {
+    localStorage.setItem(PLANS_KEY, JSON.stringify(plans));
+  } catch {
+    // Ignore storage errors in private mode.
+  }
+}
 
 function pickDefault(data: AscendancyData, charAsc?: string): string {
+  const fromHash = findAscendancyBySlug(data.ascendancies, slugFromHash(window.location.hash));
+  if (fromHash) return fromHash.name;
   if (charAsc) {
     const match = findAscendancy(data.ascendancies, charAsc);
     if (match) return match.name;
@@ -85,6 +113,7 @@ function TreeCanvas({
   onClickNode: (id: number) => void;
 }) {
   const byId = useMemo(() => new Map(tree.nodes.map((n) => [n.id, n])), [tree]);
+  const [failedIcons, setFailedIcons] = useState<Set<string>>(() => new Set());
 
   // Deduplicate undirected edges so each connection renders once.
   const edges = useMemo(() => {
@@ -104,7 +133,12 @@ function TreeCanvas({
 
   return (
     <div className="asc-canvas-wrap">
-      <svg className="asc-svg" viewBox="0 0 1000 1000" role="img" aria-label={`${tree.name} ascendancy passive tree`}>
+      <svg className="asc-svg" viewBox="-40 -25 1080 1050" role="img" aria-label={`${tree.name} ascendancy passive tree`}>
+        <defs>
+          <clipPath id="asc-notable-clip">
+            <circle r="24" />
+          </clipPath>
+        </defs>
         <g className="asc-edges">
           {edges.map(([a, b]) => {
             const active = allocated.has(a.id) && allocated.has(b.id);
@@ -128,6 +162,8 @@ function TreeCanvas({
             const isOn = isStart || allocated.has(n.id);
             const isSelected = selectedId === n.id;
             const r = isStart ? 30 : isNotable ? 28 : 16;
+            const iconSrc = isNotable ? artUrl(n.icon) : undefined;
+            const showIcon = Boolean(iconSrc && !failedIcons.has(iconSrc));
 
             return (
               <g
@@ -156,11 +192,30 @@ function TreeCanvas({
                 ) : (
                   <circle r={r} className="asc-shape" />
                 )}
-                {isNotable && <circle r={r - 6} className="asc-inner-ring" />}
+                {showIcon && (
+                  <image
+                    href={iconSrc}
+                    x={-24}
+                    y={-24}
+                    width={48}
+                    height={48}
+                    clipPath="url(#asc-notable-clip)"
+                    preserveAspectRatio="xMidYMid slice"
+                    className={isOn ? "asc-node-img asc-node-img-on" : "asc-node-img"}
+                    onError={() =>
+                      setFailedIcons((prev) => {
+                        const next = new Set(prev);
+                        next.add(iconSrc!);
+                        return next;
+                      })
+                    }
+                  />
+                )}
+                {isNotable && <circle r={r - 3} className="asc-inner-ring" />}
                 {n.change && <circle cx={r - 3} cy={-(r - 3)} r={7} className={`asc-dot asc-dot-${n.change}`} />}
                 {(isNotable || isStart) && (
-                  <text y={r + 22} textAnchor="middle" className="asc-label">
-                    {n.name.length > 22 ? `${n.name.slice(0, 20)}…` : n.name}
+                  <text y={isStart ? -(r + 12) : r + 21} textAnchor="middle" className="asc-label">
+                    {n.name.length > 20 ? `${n.name.slice(0, 18)}…` : n.name}
                   </text>
                 )}
               </g>
@@ -181,7 +236,22 @@ export function AscendanciesPanel() {
   const [selectedName, setSelectedName] = useState<string>("");
   const [hoveredId, setHoveredId] = useState<number>();
   const [focusedId, setFocusedId] = useState<number>();
-  const [plans, setPlans] = useState<Record<string, number[]>>({});
+  const [plans, setPlans] = useState<Record<string, number[]>>(loadPlans);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    savePlans(plans);
+  }, [plans]);
+
+  useEffect(() => {
+    if (!data) return;
+    const onHash = () => {
+      const hit = findAscendancyBySlug(data.ascendancies, slugFromHash(window.location.hash));
+      if (hit) setSelectedName(hit.name);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [data]);
 
   useEffect(() => {
     loadAscendancies()
@@ -262,6 +332,17 @@ export function AscendanciesPanel() {
     setSelectedName(name);
     setHoveredId(undefined);
     setFocusedId(undefined);
+    setCopied(false);
+    window.history.replaceState(null, "", `#/ascendancies/${ascendancySlug(name)}`);
+  }
+
+  function copyShareLink() {
+    if (!activeTree) return;
+    const url = `${window.location.origin}${window.location.pathname}#/ascendancies/${ascendancySlug(activeTree.name)}`;
+    navigator.clipboard?.writeText(url).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    }).catch(() => {});
   }
 
   function clickNode(id: number) {
@@ -364,6 +445,10 @@ export function AscendanciesPanel() {
                   Reset
                 </button>
               )}
+              <button type="button" className="btn btn-sm" onClick={copyShareLink} title="Copy link to this ascendancy">
+                {copied ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                {copied ? "Copied" : "Link"}
+              </button>
               <button
                 type="button"
                 className="btn btn-sm"

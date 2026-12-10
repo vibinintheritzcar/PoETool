@@ -66,7 +66,7 @@ export const STATUS_LABEL: Record<TabStatus, string> = {
 };
 
 export function tabFromHash(hash: string): TabId {
-  const id = hash.replace(/^#\/?/, "");
+  const id = hash.replace(/^#\/?/, "").split("/")[0];
   if (id === "plan") return "tonight";
   return TABS.some((tab) => tab.id === id) ? (id as TabId) : "loot";
 }
