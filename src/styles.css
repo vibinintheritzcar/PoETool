@@ -2086,9 +2086,20 @@ button.row-head {
 
 .asc-inner-ring {
   fill: none;
-  stroke: color-mix(in srgb, var(--muted) 35%, transparent);
+  stroke: color-mix(in srgb, var(--muted) 45%, transparent);
   stroke-width: 1.5;
   pointer-events: none;
+}
+
+.asc-node-img {
+  opacity: 0.72;
+  transition: opacity 140ms ease-out;
+  pointer-events: none;
+}
+
+.asc-node:hover .asc-node-img,
+.asc-node-img-on {
+  opacity: 1;
 }
 
 .asc-node:hover .asc-shape,

@@ -2,10 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  ascendancySlug,
   findAscendancy,
+  findAscendancyBySlug,
   formatPatch,
   groupByClass,
   pointsSpent,
+  slugFromHash,
   toggleAscendancyNode,
   type AscendancyData,
   type AscendancyTree,
@@ -63,4 +66,8 @@ test("committed ascendancies.json loads cleanly with 0.5 trees and 0.4 diff", ()
   assert.ok((bloodMage?.changedNotables ?? 0) > 0);
   const martialArtist = findAscendancy(data.ascendancies, "martial artist");
   assert.equal(martialArtist?.isNew, true);
+  assert.equal(ascendancySlug("Smith of Kitava"), "smith-of-kitava");
+  assert.equal(findAscendancyBySlug(data.ascendancies, "blood-mage")?.name, "Blood Mage");
+  assert.equal(slugFromHash("#/ascendancies/blood-mage"), "blood-mage");
+  assert.equal(slugFromHash("#/ascendancies"), undefined);
 });
