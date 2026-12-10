@@ -50,7 +50,7 @@ owner's say-so.
 | `src/build/` | Build tab logic: `pob.ts` decodes PoB codes and reads stages (trees, skill sets, item sets paired by title), `pobItem.ts` PoB item text, `compare.ts` what's left (gems, nearest passives), `store.ts` guide/own build/ticks in localStorage, `load.ts` pobb.in and the tree |
 | `src/ui/BuildPanel.tsx` | The Build tab |
 | `src/ascendancies/data.ts` | Ascendancy tree loader, class grouping and 8-point path planner |
-| `src/ui/AscendanciesPanel.tsx` | The Ascendancies tab: all current-patch trees, `0.4 → 0.5` reworked/new diffs, 8-point planner |
+| `src/ui/AscendanciesPanel.tsx` | The Ascendancies tab: all current-patch trees, automatic patch-over-patch reworked/new diffs, 8-point planner |
 | `src/tonight/plan.ts` | Tonight: the market summary for the AI, the plan request (JSON) and its parser |
 | `src/ui/TonightPanel.tsx` | The Tonight tab: one sentence in, a checklist with prices out |
 | `public/data/tree.json`, `public/data/ascendancies.json` | Passive tree and ascendancy trees + patch diff from Path of Building (`tools/data/build-tree.mjs`, run by `pnpm data`) |
@@ -78,7 +78,7 @@ cd overlay && npm install && npm run dev   # the Windows overlay (needs Rust); s
 
 ## Status
 - Redesign ("Tooltip First", 2026-12-10): the game's item tooltip is the centrepiece and the verdict is stamped on it. Near-black panes, condensed caps, one gold accent. Built from three owner-approved mockups; see DESIGN.md.
-- Ascendancies tab (D7, 2026-12-10): interactive browser for all 22 patch `0.5` ascendancy trees with automatic `0.4 → 0.5` new/reworked/removed diffs, 8-point path planning, and the chat's `lookup_ascendancy` tool.
+- Ascendancies tab (D7, 2026-12-10): interactive browser for all current-patch ascendancy trees with automatic patch-over-patch new/reworked/removed diffs (auto-updates from `0.5` to `1.0` via `pnpm data` once PoB publishes `1_0`), 8-point path planning, and the chat's `lookup_ascendancy` tool.
 - UX & AI onboarding polish (2026-12-10): top-bar league dropdown (`ec.league`), curated OpenRouter model picker (5 free/limited-free, 16 fast paid, 2 premium labelled `costs more`), quiet UI with `?` hover popovers (`HelpTip`), skippable 4-step guided tour (`Tour`), bordered editable character fields, Recent items in Loot, and the 4th tab renamed from **Tonight** to **Plan** (`#/plan` + `#/tonight` alias).
 - M0 Restart: done. The page shows the three parts and what comes first.
 - Tooltips and game data: item tooltips (pasted or from a base type) and skill/support gem

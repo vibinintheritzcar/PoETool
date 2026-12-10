@@ -28,7 +28,7 @@ const STEPS: TourStep[] = [
   {
     selector: ".tabs",
     title: "Build · Ascendancies · Plan",
-    body: "Switch tabs anytime to follow a PoB guide, browse 0.5 ascendancy reworks, or generate a farming plan.",
+    body: "Switch tabs anytime to follow a PoB guide, browse ascendancy reworks, or generate a farming plan.",
   },
 ];
 
