@@ -1,13 +1,20 @@
 import { useEffect, useState } from "react";
+import { finishConnectIfReturning } from "./ai/openrouter.ts";
 import { STATUS_LABEL, TABS, tabFromHash, type TabId } from "./tabs.ts";
+import { CharacterCard } from "./ui/CharacterCard.tsx";
+import { Chat } from "./ui/Chat.tsx";
+import { ConnectCard } from "./ui/ConnectCard.tsx";
 import { Gallery } from "./ui/Gallery.tsx";
-import { PasteItem } from "./ui/PasteItem.tsx";
+import { LootPanel } from "./ui/LootPanel.tsx";
+import { useConnected } from "./ui/useAi.ts";
 
 const isGallery = () => window.location.hash === "#/gallery";
 
 export function App() {
   const [active, setActive] = useState<TabId>(() => tabFromHash(window.location.hash));
   const [gallery, setGallery] = useState(isGallery);
+  const [connectError, setConnectError] = useState<string>();
+  const connected = useConnected();
 
   useEffect(() => {
     const onHash = () => {
@@ -15,6 +22,7 @@ export function App() {
       setGallery(isGallery());
     };
     window.addEventListener("hashchange", onHash);
+    finishConnectIfReturning().catch((e: Error) => setConnectError(e.message));
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
@@ -32,12 +40,7 @@ export function App() {
         </div>
         <nav className="tabs" aria-label="Parts">
           {TABS.map((t) => (
-            <a
-              key={t.id}
-              href={`#/${t.id}`}
-              className="tab"
-              aria-current={t.id === active && !gallery ? "page" : undefined}
-            >
+            <a key={t.id} href={`#/${t.id}`} className="tab" aria-current={t.id === active && !gallery ? "page" : undefined}>
               {t.label}
             </a>
           ))}
@@ -49,36 +52,31 @@ export function App() {
           <Gallery />
         </main>
       ) : (
-      <main className="main">
-        <p className="intro">
-          One place for Path of Exile 2: prices, builds and what to do next, with an AI that knows
-          your character.
-        </p>
-
-        <section className="panel" aria-labelledby="panel-title">
-          <span className={`badge badge-${tab.status}`}>{STATUS_LABEL[tab.status]}</span>
-          <h1 id="panel-title">{tab.question}</h1>
-          <ol className="how">
-            {tab.how.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ol>
-          {tab.id === "loot" && <PasteItem />}
-        </section>
-
-        <aside className="ask">
-          <h2>Ask anything</h2>
-          <p>
-            A chat on every tab that looks things up for you: mechanics, quests, prices, builds.
-            You'll connect your own OpenRouter account, so it costs the site nothing and you control
-            the spend.
-          </p>
-        </aside>
-      </main>
+        <div className="layout">
+          <main className="main">
+            <section className="panel" aria-labelledby="panel-title">
+              {tab.status !== "live" && <span className={`badge badge-${tab.status}`}>{STATUS_LABEL[tab.status]}</span>}
+              <h1 id="panel-title">{tab.question}</h1>
+              {tab.status === "live" ? (
+                tab.id === "loot" && <LootPanel />
+              ) : (
+                <ol className="how">
+                  {tab.how.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          </main>
+          <aside className="side">
+            <CharacterCard />
+            {connected ? <Chat /> : <ConnectCard error={connectError} />}
+          </aside>
+        </div>
       )}
 
       <footer className="foot">
-        Made for our guild. Not affiliated with or endorsed by Grinding Gear Games.
+        Made for our guild. Not affiliated with or endorsed by Grinding Gear Games. Prices from poe.ninja; game data from RePoE.
       </footer>
     </div>
   );

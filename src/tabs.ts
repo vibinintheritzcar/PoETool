@@ -22,7 +22,7 @@ export const TABS: Tab[] = [
       "Or drop a screenshot of your stash.",
       "You get a verdict, a price from poe.ninja and a trade search link.",
     ],
-    status: "next",
+    status: "live",
   },
   {
     id: "build",
@@ -33,7 +33,7 @@ export const TABS: Tab[] = [
       "Tell it where you are, or paste your own PoB code.",
       "It tracks your steps and explains each one.",
     ],
-    status: "later",
+    status: "next",
   },
   {
     id: "tonight",
@@ -50,7 +50,7 @@ export const TABS: Tab[] = [
 
 export const STATUS_LABEL: Record<TabStatus, string> = {
   live: "Ready",
-  next: "Coming first",
+  next: "Coming next",
   later: "Coming later",
 };
 
