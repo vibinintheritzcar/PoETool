@@ -955,6 +955,8 @@ button.gem-chip:focus-visible,
   font-size: 0.88rem;
   color: var(--muted);
   margin: 10px 0 0;
+}
+
 .connect h3 {
   font-size: 0.95rem;
   margin: 18px 0 6px;
