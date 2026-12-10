@@ -1,4 +1,4 @@
-import { Trash2, UserRound } from "lucide-react";
+import { Pencil, Trash2, UserRound } from "lucide-react";
 import { useState } from "react";
 import { CHARACTER_FIELDS, clearCharacter, isEmpty, updateCharacter, useCharacter, type Character } from "../character/store.ts";
 
@@ -48,7 +48,8 @@ export function CharacterCard() {
               />
             ) : (
               <button className={`char-value${show(c, key) ? "" : " char-unset"}`} onClick={() => start(key)} aria-label={`Edit ${label}`}>
-                {show(c, key) || `e.g. ${hint}`}
+                <span className="char-value-text">{show(c, key) || `e.g. ${hint}`}</span>
+                <Pencil size={12} className="char-edit-icon" aria-hidden="true" />
               </button>
             )}
           </dd>

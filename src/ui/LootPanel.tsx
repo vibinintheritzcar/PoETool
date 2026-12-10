@@ -1,10 +1,10 @@
-import { ClipboardPaste, Image, MessageCircleQuestion, ScanSearch, Search, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
+import { ClipboardPaste, History, Image, Keyboard, MessageCircleQuestion, ScanSearch, Search, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { judgeItem, type Verdict } from "../ai/verdict.ts";
 import { findBase, loadItems } from "../data/gameData.ts";
 import { formatPrice, onLeagueChange, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
 import { ItemParseError, parseItemText, type ParsedItem } from "../items/parse.ts";
-import { UNIQUE_BOOTS } from "../items/samples.ts";
+import { CURRENCY, UNIQUE_BOOTS } from "../items/samples.ts";
 import { tradeQueryFor, tradeUrl } from "../items/trade.ts";
 import { imageToDataUrl, sendToChat } from "./Chat.tsx";
 import { ItemTooltip } from "./ItemTooltip.tsx";
@@ -38,7 +38,7 @@ function PasteBox({ id, rows, label, onText }: { id: string; rows: number; label
         id={id}
         className="paste-box"
         rows={rows}
-        placeholder="Paste an item here (Ctrl+V)"
+        placeholder="Paste item text (Ctrl+V) — or press your overlay hotkey in-game"
         onChange={(e) => onText(e.target.value)}
         onPaste={(e) => {
           const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
@@ -57,6 +57,7 @@ function PasteBox({ id, rows, label, onText }: { id: string; rows: number; label
 export function LootPanel() {
   const connected = useConnected();
   const [result, setResult] = useState<Result>();
+  const [recent, setRecent] = useState<Result[]>([]);
   const [error, setError] = useState<string>();
   const [verdict, setVerdict] = useState<Verdict>();
   const [judging, setJudging] = useState(false);
@@ -79,8 +80,10 @@ export function LootPanel() {
       setError(e instanceof ItemParseError ? e.message : "Couldn't read that item.");
       return;
     }
+    const next: Result = { text, item };
     setError(undefined);
-    setResult({ text, item });
+    setResult(next);
+    setRecent((prev) => [next, ...prev.filter((r) => r.text !== text)].slice(0, 5));
     const data = await loadItems().catch(() => undefined);
     const base = data ? findBase(data, item.name, item.baseType)?.[0] : undefined;
     // Only uniques, currency, gems and the like have market prices; rares are judged by the AI.
@@ -90,7 +93,11 @@ export function LootPanel() {
       tradeLeague().catch(() => "Standard"),
     ]);
     const q = tradeQueryFor(item, base);
-    if (id === run.current) setResult({ text, item, price, trade: q ? tradeUrl(league, q) : undefined });
+    if (id === run.current) {
+      const settled: Result = { text, item, price, trade: q ? tradeUrl(league, q) : undefined };
+      setResult(settled);
+      setRecent((prev) => prev.map((r) => (r.text === text ? settled : r)));
+    }
   }
 
   async function judge(r: Result) {
@@ -147,12 +154,18 @@ export function LootPanel() {
             <li>
               <ClipboardPaste aria-hidden="true" />
               <span>
-                In game, hover an item and press <kbd>Ctrl</kbd> <kbd>C</kbd> (<kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>C</kbd> shows mod tiers).
+                In game, hover an item and press <span className="kbd-group"><kbd>Ctrl</kbd>+<kbd>C</kbd></span> (<span className="kbd-group"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd></span> includes mod tiers), then paste below with <span className="kbd-group"><kbd>Ctrl</kbd>+<kbd>V</kbd></span>.
+              </span>
+            </li>
+            <li>
+              <Keyboard aria-hidden="true" />
+              <span>
+                Have the Windows overlay hotkey set? Just hover an item in game and press your hotkey to send it straight here.
               </span>
             </li>
             <li>
               <Sparkles aria-hidden="true" />
-              <span>Paste it below: you get its tooltip, a verdict for your character, the price and a trade search.</span>
+              <span>You get its game tooltip, live poe.ninja price, a trade search link, and (with AI connected) a character verdict.</span>
             </li>
           </ol>
           <PasteBox id="paste-item" rows={6} label="Paste an item" onText={onPaste} />
@@ -162,13 +175,16 @@ export function LootPanel() {
             </p>
           )}
           <div className="loot-actions">
+            <button className="btn btn-sm" onClick={() => void read(CURRENCY)}>
+              Try sample currency
+            </button>
             <button className="btn btn-sm" onClick={() => void read(UNIQUE_BOOTS)}>
-              Try a sample item
+              Try sample unique
             </button>
             <span>
               <Image aria-hidden="true" width={15} height={15} style={{ verticalAlign: "-3px", marginRight: 6 }} />
               Or {screenshotLink}
-              {connected ? "" : " (needs the AI connected)"}
+              {connected ? "" : " (needs AI connected)"}
             </span>
           </div>
         </div>
@@ -200,6 +216,9 @@ export function LootPanel() {
           </div>
           <div className="repaste">
             <PasteBox id="paste-item" rows={2} label="Paste another item" onText={onPaste} />
+            <p className="repaste-hint">
+              Hover an item in game and press <span className="kbd-group"><kbd>Ctrl</kbd>+<kbd>C</kbd></span> then <span className="kbd-group"><kbd>Ctrl</kbd>+<kbd>V</kbd></span> here, or use your overlay hotkey.
+            </p>
             {error && (
               <p className="paste-error" role="alert">
                 {error}
@@ -209,6 +228,7 @@ export function LootPanel() {
         </div>
       </section>
 
+      <div className="loot-right">
       <section className={`pane verdict-pane${kind ? ` v-${kind}` : ""}`} aria-labelledby="verdict-title" aria-live="polite">
         <div className="pane-head">
           <h2 className="pane-title" id="verdict-title">
@@ -269,7 +289,13 @@ export function LootPanel() {
               )}
             </dl>
           ) : (
-            "trade" in result && priced && <p className="v-meta">No market price for this one on poe.ninja.</p>
+            "trade" in result && (
+              <p className="v-meta">
+                {priced
+                  ? "No poe.ninja listings for this item right now (some unique categories go empty between leagues) — check Search trade below."
+                  : "Rare and magic items don't have fixed poe.ninja prices — use Search trade or connect AI for a verdict."}
+              </p>
+            )
           )}
 
           <div className="v-actions">
@@ -284,14 +310,66 @@ export function LootPanel() {
                 {"trade" in result ? "No trade search" : "Finding trade…"}
               </button>
             )}
-            <button className="btn" disabled={!connected} onClick={() => sendToChat(`Tell me more about this item for my character:\n\n${result.text}`)}>
+            <button
+              className="btn"
+              disabled={!connected}
+              title={connected ? "Send this item to Ask anything for a deeper explanation" : "Connect your AI on the right to ask about this item"}
+              onClick={() => sendToChat(`Tell me more about this item for my character:\n\n${result.text}`)}
+            >
               <MessageCircleQuestion aria-hidden="true" />
-              Ask why
+              {verdict ? "Explain verdict" : "Ask AI about item"}
             </button>
           </div>
           {verdict && verdict.cost > 0 && <p className="v-meta">AI cost ${verdict.cost.toFixed(5)}</p>}
         </div>
       </section>
+
+      <section className="pane recent-pane" aria-labelledby="recent-title">
+        <div className="pane-head">
+          <h2 className="pane-title" id="recent-title">
+            <History aria-hidden="true" />
+            {recent.length > 1 ? "Recent items" : "Quick tips"}
+          </h2>
+          {recent.length > 1 && <span className="pane-sub">{recent.length} checked</span>}
+        </div>
+        <div className="pane-body">
+          {recent.length > 1 ? (
+            <div className="recent-list">
+              {recent.map((r) => {
+                const isCur = r.text === result.text;
+                return (
+                  <button
+                    key={r.text}
+                    type="button"
+                    className={`row-card recent-row${isCur ? " row-card-next" : ""}`}
+                    onClick={() => void read(r.text)}
+                  >
+                    <span className={`gear-name r-${r.item.rarity.toLowerCase()}`}>{r.item.name}</span>
+                    <span className="recent-price">{r.price ? priceText(r.price) : r.item.baseType ?? r.item.rarity}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <ul className="loot-tips">
+              <li>
+                Press <span className="kbd-group"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd></span> in game instead of <span className="kbd-group"><kbd>Ctrl</kbd>+<kbd>C</kbd></span> to include mod tiers (T1–T10) in the tooltip and AI verdict.
+              </li>
+              <li>
+                Drop a full stash screenshot into the paste box (or {screenshotLink}) to spot the best drops at once.
+              </li>
+              <li>
+                Want to test live prices right now?{" "}
+                <button type="button" className="link" onClick={() => void read(CURRENCY)}>
+                  Try an Exalted Orb
+                </button>
+                .
+              </li>
+            </ul>
+          )}
+        </div>
+      </section>
+      </div>
     </div>
   );
 }
