@@ -149,7 +149,7 @@ export function App() {
               <>
                 <button
                   type="button"
-                  className="icon-btn"
+                  className="icon-btn hide-phone"
                   onClick={() => setSyncOpen(true)}
                   aria-label="Open on phone or tablet"
                   title="Sync to phone (QR code)"
@@ -168,7 +168,7 @@ export function App() {
               </>
             )}
             <a
-              className="icon-btn"
+              className="icon-btn hide-phone"
               href="https://github.com/vibinintheritzcar/PoETool"
               target="_blank"
               rel="noreferrer"
