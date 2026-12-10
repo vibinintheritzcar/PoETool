@@ -19,7 +19,8 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
 
 const SITE: &str = "https://poe2.ritzcar.dev/#/overlay";
-const FULL_APP: &str = "https://poe2.ritzcar.dev/";
+// Opening the full app from the tray links that browser tab to the overlay (see src/sync/bridge.ts).
+const FULL_APP: &str = "https://poe2.ritzcar.dev/#link-overlay";
 const WINDOW: &str = "overlay";
 const TRAY: &str = "tray";
 const WIDTH: f64 = 440.0;

@@ -1,6 +1,7 @@
 import { ExternalLink, History, Image, MessageCircleQuestion, ScanSearch, Search, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CreditError, pickFreeModel } from "../ai/openrouter.ts";
+import { BRIDGE_LINK_EVENT, isBridgeLinked, setBridgeLinked } from "../sync/bridge.ts";
 import { judgeItem, type Verdict } from "../ai/verdict.ts";
 import { findBase, loadItems } from "../data/gameData.ts";
 import { formatPrice, onLeagueChange, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
@@ -219,6 +220,7 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
               {screenshotLink}
             </span>
           </div>
+          <OverlayLink />
         </div>
       </section>
     );
@@ -486,5 +488,36 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
       )}
       </div>
     </div>
+  );
+}
+
+// Lets a browser tab receive items from the desktop overlay. Off until the player asks, because
+// Chrome asks for local network access the first time a site reaches the overlay on this PC.
+function OverlayLink() {
+  const [linked, setLinked] = useState(isBridgeLinked);
+  useEffect(() => {
+    const on = () => setLinked(isBridgeLinked());
+    window.addEventListener(BRIDGE_LINK_EVENT, on);
+    return () => window.removeEventListener(BRIDGE_LINK_EVENT, on);
+  }, []);
+  return (
+    <p className="overlay-link">
+      {linked ? (
+        <>
+          Items from the desktop overlay open here.{" "}
+          <button type="button" className="link link-quiet" onClick={() => setBridgeLinked(false)}>
+            Unlink
+          </button>
+        </>
+      ) : (
+        <>
+          Using the desktop overlay?{" "}
+          <button type="button" className="link" onClick={() => setBridgeLinked(true)}>
+            Send its items to this tab
+          </button>{" "}
+          (Chrome will ask to connect to devices on your network: allow it.)
+        </>
+      )}
+    </p>
   );
 }

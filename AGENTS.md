@@ -108,7 +108,7 @@ cd overlay && npm install && npm run dev   # the Windows overlay (needs Rust); s
   site next to the cursor. Tested on Windows 11 with a Notepad stand-in titled "Path of Exile 2 …"
   (key hotkey, recording keys and mouse button 4, mouse hotkey), not yet in the real game: check
   Ctrl+Alt+C timing and that the game window title starts with "Path of Exile". The page side
-  only works once this is deployed (the overlay loads the live site). **Next: show all of it to
+  only works once this is deployed (the overlay loads the live site). Browser tabs talk to the overlay's loopback bridge (`src/sync/bridge.ts`) only after the player links them (Loot tab link, or the tray's "Open the full app", which opens `#link-overlay`): reaching 127.0.0.1 makes Chrome ask for local network access, so it must never happen unasked. The overlay window itself always syncs. **Next: show all of it to
   3–5 guildmates.**
 - Between leagues poe.ninja only prices Standard currency, so prices fall back to the last league
   and say "last league". Trade links use the running league, else Standard.

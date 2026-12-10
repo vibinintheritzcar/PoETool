@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const DONE_KEY = "ec.tour.done";
 
@@ -59,6 +59,12 @@ function markTourDone() {
 export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<Rect>();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [cardHeight, setCardHeight] = useState(180);
+  useLayoutEffect(() => {
+    const h = cardRef.current?.offsetHeight;
+    if (h && h !== cardHeight) setCardHeight(h);
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -68,24 +74,35 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
   useEffect(() => {
     if (!open) return;
     const step = STEPS[stepIndex];
+    // Selectors are tried in order, so a step can fall back (the Loot pane, else the Loot tab).
+    const find = () => {
+      for (const sel of step.selector.split(",")) {
+        const el = document.querySelector(sel.trim());
+        if (el && el.getClientRects().length) return el;
+      }
+      return undefined;
+    };
+    // Measured every frame while the tour is open: fonts loading, the league list filling in or a
+    // pane growing all move things without a resize or scroll event.
+    let frame = 0;
+    let last = "";
     const measure = () => {
-      const el = document.querySelector(step.selector);
-      if (!el) {
-        setRect(undefined);
-        return;
+      const el = find();
+      const r = el?.getBoundingClientRect();
+      let next: Rect | undefined;
+      if (r && r.width > 0 && r.height > 0) {
+        const top = Math.max(8, r.top);
+        const height = Math.max(40, Math.min(r.bottom, window.innerHeight - 16) - top);
+        next = { top, left: r.left, width: r.width, height };
       }
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) {
-        setRect(undefined);
-        return;
+      const key = next ? `${Math.round(next.top)},${Math.round(next.left)},${Math.round(next.width)},${Math.round(next.height)}` : "";
+      if (key !== last) {
+        last = key;
+        setRect(next);
       }
-      const clampedTop = Math.max(8, r.top);
-      const clampedHeight = Math.max(40, Math.min(r.bottom, window.innerHeight - 16) - clampedTop);
-      setRect({ top: clampedTop, left: r.left, width: r.width, height: clampedHeight });
+      frame = requestAnimationFrame(measure);
     };
     measure();
-    window.addEventListener("resize", measure);
-    window.addEventListener("scroll", measure, true);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") finish();
       if (e.key === "ArrowRight") setStepIndex((i) => Math.min(STEPS.length - 1, i + 1));
@@ -93,8 +110,7 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
     };
     window.addEventListener("keydown", onKey);
     return () => {
-      window.removeEventListener("resize", measure);
-      window.removeEventListener("scroll", measure, true);
+      cancelAnimationFrame(frame);
       window.removeEventListener("keydown", onKey);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -114,13 +130,18 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
   const cardWidth = Math.min(340, window.innerWidth - 32);
   let cardStyle: React.CSSProperties;
   if (rect) {
-    const spaceBelow = window.innerHeight - (rect.top + rect.height);
-    const placeBelow = spaceBelow >= 190 || rect.top < 190;
-    const top = placeBelow
-      ? Math.min(window.innerHeight - 190, rect.top + rect.height + 14)
-      : Math.max(16, rect.top - 175);
-    const left = Math.max(16, Math.min(window.innerWidth - cardWidth - 16, rect.left + rect.width / 2 - cardWidth / 2));
-    cardStyle = { top, left, width: cardWidth };
+    // Below the target, else above, else beside it (left, then right), else over its lower edge.
+    const gap = 14;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const bottom = rect.top + rect.height;
+    const centredLeft = Math.max(16, Math.min(vw - cardWidth - 16, rect.left + rect.width / 2 - cardWidth / 2));
+    const sideTop = Math.max(16, Math.min(vh - cardHeight - 16, rect.top));
+    if (vh - bottom - gap >= cardHeight + 16) cardStyle = { top: bottom + gap, left: centredLeft, width: cardWidth };
+    else if (rect.top - gap >= cardHeight + 16) cardStyle = { top: rect.top - gap - cardHeight, left: centredLeft, width: cardWidth };
+    else if (rect.left - gap >= cardWidth + 16) cardStyle = { top: sideTop, left: rect.left - gap - cardWidth, width: cardWidth };
+    else if (vw - (rect.left + rect.width) - gap >= cardWidth + 16) cardStyle = { top: sideTop, left: rect.left + rect.width + gap, width: cardWidth };
+    else cardStyle = { top: Math.max(16, vh - cardHeight - 16), left: centredLeft, width: cardWidth };
   } else {
     cardStyle = { top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: cardWidth };
   }
@@ -140,7 +161,7 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
           aria-hidden="true"
         />
       )}
-      <div className="tour-card" style={cardStyle}>
+      <div className="tour-card" style={cardStyle} ref={cardRef}>
         <div className="tour-head">
           <span className="tour-count">
             {stepIndex + 1} / {STEPS.length}
