@@ -6,6 +6,7 @@
 //   GET /api/art/<path>              a game picture from RePoE (item art, skill icons)
 //   GET /api/ninja/leagues           current, last and Standard league names
 //   GET /api/ninja/prices?league=    every price poe.ninja has for a league, in one list
+//   GET /api/pobb/<id>               a pobb.in build's PoB code (pobb.in allows no browser calls)
 // Everything is read-only and cached at the edge. The wiki is not here: its bot protection
 // blocks Workers, so the app reads a weekly snapshot instead (tools/data/build-wiki.mjs).
 
@@ -19,6 +20,8 @@ const ART_SOURCE = "https://repoe-fork.github.io/poe2/";
 // Only WebP pictures under the game's 2D art folders: never an arbitrary URL.
 const ART_PATH = /^Art\/(2DItems|2DArt)\/[A-Za-z0-9_\-/]+\.webp$/;
 const ART_MAX_AGE = 60 * 60 * 24 * 30;
+const POBB_TTL = 60 * 60 * 24;
+const UA = "Exile Companion (https://poe2.ritzcar.dev)";
 
 const json = (status: number, body: unknown, maxAge = 0) =>
   new Response(JSON.stringify(body), {
@@ -73,6 +76,17 @@ async function api(request: Request, url: URL, ctx: ExecutionContext): Promise<R
   if (path.startsWith("/api/art/")) return art(request, decodeURIComponent(path.slice("/api/art/".length)), ctx);
 
   try {
+    const pobb = /^\/api\/pobb\/([\w-]{6,40})$/.exec(path);
+    if (pobb) {
+      // Only the id goes into the URL we fetch. Pastes don't change, so cache for a day.
+      return await cached(request, ctx, POBB_TTL, async () => {
+        const res = await fetch(`https://pobb.in/${pobb[1]}/raw`, { headers: { "User-Agent": UA } });
+        if (res.status === 404) return json(404, { error: "no-build" });
+        const code = (await res.text()).trim();
+        if (!res.ok || !/^[\w=+/-]{20,}$/.test(code) || code.length > 2_000_000) throw new Error(`pobb.in ${res.status}`);
+        return json(200, { code }, POBB_TTL);
+      });
+    }
     if (path === "/api/ninja/leagues") {
       return await cached(request, ctx, LEAGUE_TTL, async () => json(200, await leagues(), LEAGUE_TTL));
     }

@@ -716,6 +716,245 @@ body {
   font-size: 0.88rem;
 }
 
+/* ---- Build tab ---- */
+.build {
+  --unique: #c9773a;
+  --rare: #e7c94b;
+  --magic: #8888ff;
+  display: grid;
+  gap: 18px;
+}
+
+.build-intro,
+.build-sub,
+.build-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.paste-note {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.build-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.build-name {
+  margin: 0 0 2px;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.build-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.build-stage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+
+.build-stage select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+}
+
+.build-you {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.build-you p {
+  margin: 0;
+}
+
+.build-you summary,
+.build-notes summary {
+  cursor: pointer;
+  color: var(--teal);
+}
+
+.build-you .pob-paste {
+  margin-top: 10px;
+}
+
+.build-section {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.build-section h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.build-section h3 {
+  font-size: 0.92rem;
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+.build-done {
+  margin: 0;
+  color: var(--teal);
+  font-size: 0.92rem;
+}
+
+.gem-groups {
+  display: grid;
+  gap: 8px;
+}
+
+.gem-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gem-chip {
+  font: inherit;
+  font-size: 0.86rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gold) 60%, var(--line));
+  background: color-mix(in srgb, var(--gold) 12%, var(--bg));
+  color: var(--text);
+}
+
+.gem-chip.gem-support {
+  border-color: var(--line);
+  background: var(--bg);
+}
+
+.gem-chip.gem-have {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+}
+
+button.gem-chip {
+  cursor: pointer;
+}
+
+button.gem-chip:focus-visible,
+.gear-slot:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.passives {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.passive {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--bg);
+}
+
+.passive-keystone {
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--line));
+}
+
+.passive-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.passive-name {
+  font-weight: 600;
+}
+
+.passive-kind,
+.passive-points {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.passive-points {
+  margin-left: auto;
+}
+
+.passive-stats {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.gear-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.gear-slot {
+  font: inherit;
+  text-align: left;
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.gear-slot[aria-expanded="true"] {
+  border-color: var(--teal);
+}
+
+.gear-label {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.gear-name {
+  font-size: 0.88rem;
+}
+
+.gear-unique .gear-name {
+  color: var(--unique);
+}
+
+.gear-rare .gear-name {
+  color: var(--rare);
+}
+
+.gear-magic .gear-name {
+  color: var(--magic);
+}
+
+.build-notes pre {
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--muted);
+  margin: 10px 0 0;
 .connect h3 {
   font-size: 0.95rem;
   margin: 18px 0 6px;

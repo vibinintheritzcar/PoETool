@@ -43,7 +43,10 @@ owner's say-so.
 | `src/data/prices.ts` | poe.ninja prices via the Worker; current league, else last league (labelled) |
 | `src/items/trade.ts` | Official trade2 search links (links only) |
 | `src/ui/` (M1) | `LootPanel`, `Chat` (images, cards, model picker), `CharacterCard` (click to edit), `ConnectCard`, `Cards` |
-| `worker/index.ts` | Worker for `/api/*` only: health, art, `/api/ninja/*` (`ninja.ts`). All read-only and edge-cached; prices only for leagues poe.ninja lists. No wiki route: the wiki blocks Workers |
+| `worker/index.ts` | Worker for `/api/*` only: health, art, `/api/ninja/*` (`ninja.ts`), `/api/pobb/<id>` (a pobb.in build's code). All read-only and edge-cached; prices only for leagues poe.ninja lists. No wiki route: the wiki blocks Workers |
+| `src/build/` | Build tab logic: `pob.ts` decodes PoB codes and reads stages (trees, skill sets, item sets paired by title), `pobItem.ts` PoB item text, `compare.ts` what's left (gems, nearest passives), `store.ts` guide/own build/ticks in localStorage, `load.ts` pobb.in and the tree |
+| `src/ui/BuildPanel.tsx` | The Build tab |
+| `public/data/tree.json` | Passive tree from Path of Building (`tools/data/build-tree.mjs`, run by `pnpm data`) |
 | `src/data/wikiSnapshot.ts` | Search and read the wiki snapshot in the browser; unique item stats |
 | `public/data/wiki/` | The wiki snapshot (committed): `index.json` for search, `pages/<n>.json` text shards, `uniques.json` |
 | `tools/data/build-wiki.mjs` | Rebuilds the wiki snapshot (`pnpm wiki`), weekly and on patch day. `wikitext.mjs` turns wikitext into plain text |
@@ -59,7 +62,7 @@ pnpm dev          # app at http://localhost:5173
 pnpm test
 pnpm build        # typecheck + build into dist/
 pnpm worker:dev   # build, then run the Worker and app together with wrangler (needed for pictures)
-pnpm data         # rebuild public/data/ from RePoE
+pnpm data         # rebuild public/data/ from RePoE, and the passive tree from Path of Building
 pnpm wiki         # rebuild the wiki snapshot (5–8 minutes, polite)
 ```
 
@@ -76,7 +79,13 @@ pnpm wiki         # rebuild the wiki snapshot (5–8 minutes, polite)
 - M1 Loot + Ask: built. Connect your own OpenRouter key (default model
   `deepseek/deepseek-v4.1-flash-1017`, changeable in chat settings), character card filled by the
   chat or by hand, Loot verdict + poe.ninja price + trade link for a pasted item, stash screenshots
-  sent to the chat, chat with wiki/price/gem/item lookups shown as cards. **Next: show 3–5
-  guildmates before starting Build (D2).**
+  sent to the chat, chat with wiki/price/gem/item lookups shown as cards.
+- M2 Build: built (D3: started before guild feedback, on the owner's call). Paste a guide's PoB code
+  or pobb.in link; the tab picks the stage from the character's level and shows gems still to get,
+  the nearest notables/keystones/ascendancy to take, and the guide's gear. Players paste their own
+  PoB to compare automatically, or tick things off. The chat's `guide_step` tool sees all of it.
+  Tested with one real pobb.in build (single stage) and a made-up multi-stage guide: try real
+  guides with several stages and fix how stages pair up if they read wrong. **Next: show Loot and
+  Build to 3–5 guildmates before starting Tonight (D2, D3).**
 - Between leagues poe.ninja only prices Standard currency, so prices fall back to the last league
   and say "last league". Trade links use the running league, else Standard.

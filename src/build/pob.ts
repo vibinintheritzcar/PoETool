@@ -1,0 +1,200 @@
+// Path of Building codes and pobb.in links: decode them and read what a build (a guide's, or the
+// player's own) contains. Read only: no PoB maths, just what the build says to take.
+//
+// A PoB code is the build's XML, zlib-compressed, then base64 with - and _ for + and /.
+// A guide often has several passive trees, skill sets and item sets, one per stage ("Level 30",
+// "Act 3", "Endgame"). PoB pairs them into loadouts by matching titles, or by {1,2} tags in them;
+// we do the same and fall back to their order.
+import { parsePobItem } from "./pobItem.ts";
+import type { ParsedItem } from "../items/parse.ts";
+import { child, childrenOf, parseXml, type XmlNode } from "./xml.ts";
+
+export interface BuildGem {
+  name: string;
+  level: number;
+  quality: number;
+  support: boolean;
+  enabled: boolean;
+}
+
+export interface SkillGroup {
+  label?: string;
+  slot?: string;
+  enabled: boolean;
+  gems: BuildGem[];
+}
+
+export interface GearSlot {
+  slot: string;
+  item: ParsedItem;
+}
+
+export interface BuildStage {
+  title: string;
+  /** The character level this stage is for, when the title says (Level 30, Act 3, Endgame…). */
+  level?: number;
+  nodes: number[];
+  skills: SkillGroup[];
+  gear: GearSlot[];
+}
+
+export interface Build {
+  className?: string;
+  ascendancy?: string;
+  level?: number;
+  /** The tree version PoB used, e.g. "0_5". */
+  treeVersion?: string;
+  stages: BuildStage[];
+  /** Index into stages of the one the build was saved on. */
+  activeStage: number;
+  /** The skill PoB shows as the build's main skill, if set. */
+  mainSkill?: string;
+  notes: string;
+}
+
+export class PobError extends Error {}
+
+const POBB = /^(?:https?:\/\/)?pobb\.in\/(?:u\/[\w-]+\/)?([\w-]{6,40})\/?(?:raw)?\/?$/i;
+
+/** The pobb.in id in a link, if the text is one. */
+export function pobbId(text: string): string | undefined {
+  return POBB.exec(text.trim())?.[1];
+}
+
+/** Turns a PoB code into its XML. */
+export async function decodePobCode(code: string): Promise<string> {
+  const clean = code.trim().replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  if (!/^[A-Za-z0-9+/=]{20,}$/.test(clean)) throw new PobError("That doesn't look like a Path of Building code.");
+  let bytes: Uint8Array<ArrayBuffer>;
+  try {
+    const bin = atob(clean.padEnd(Math.ceil(clean.length / 4) * 4, "="));
+    bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  } catch {
+    throw new PobError("That doesn't look like a Path of Building code.");
+  }
+  try {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"));
+    return await new Response(stream).text();
+  } catch {
+    throw new PobError("That code is cut short or damaged. Copy it again from Path of Building or pobb.in.");
+  }
+}
+
+const ACT_LEVEL: Record<string, number> = { "1": 1, "2": 16, "3": 29, "4": 42, "5": 50, "6": 55 };
+
+/** The level a stage title points at: "Level 30" → 30, "Act 3" → 29, "Endgame" → 65. */
+export function levelFromTitle(title: string): number | undefined {
+  const t = title.toLowerCase();
+  const valid = (m: RegExpExecArray | null) => (m && Number(m[1]) >= 1 && Number(m[1]) <= 100 ? Number(m[1]) : undefined);
+  const named = valid(/\b(?:level|lvl|lv|l)\.?\s*(\d{1,3})\b/.exec(t));
+  if (named) return named;
+  const act = /\bact\s*(\d)\b/.exec(t);
+  if (act) return ACT_LEVEL[act[1]];
+  const bare = valid(/^(\d{1,3})\b/.exec(t)) ?? valid(/\b(\d{1,3})\s*(?:\+|-\s*\d{1,3})?\s*$/.exec(t));
+  if (bare) return bare;
+  if (/interlude/.test(t)) return 55;
+  if (/end\s*game|maps?\b|mapping|atlas|t1[0-6]|pinnacle|late/.test(t)) return 70;
+  if (/early|start|leveling|campaign/.test(t)) return 1;
+  return undefined;
+}
+
+const tagIds = (title: string) => /\{([\w,]+)\}/.exec(title)?.[1].split(",") ?? [];
+const plainTitle = (title: string) => title.replace(/\{[\w,]+\}/, "").trim();
+
+/** Picks the set that goes with a tree: same {id} tag, else same title, else same position. */
+function pair<T extends { title: string }>(sets: T[], title: string, index: number): T | undefined {
+  if (sets.length <= 1) return sets[0];
+  const ids = tagIds(title);
+  const byTag = ids.length ? sets.find((s) => tagIds(s.title).some((id) => ids.includes(id))) : undefined;
+  const byTitle = sets.find((s) => plainTitle(s.title).toLowerCase() === plainTitle(title).toLowerCase());
+  return byTag ?? byTitle ?? sets[index] ?? sets[sets.length - 1];
+}
+
+const SLOT_ORDER = ["Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Belt", "Flask 1", "Flask 2", "Charm 1", "Charm 2", "Charm 3"];
+
+export function parseBuild(xml: string): Build {
+  const root = child(parseXml(xml), "PathOfBuilding2") ?? child(parseXml(xml), "PathOfBuilding");
+  if (!root) throw new PobError("That isn't a Path of Building build.");
+  const b = child(root, "Build");
+
+  const specs = childrenOf(child(root, "Tree"), "Spec").map((s, i) => ({
+    title: s.attrs.title || (i === 0 ? "Default" : `Tree ${i + 1}`),
+    version: s.attrs.treeVersion,
+    nodes: (s.attrs.nodes ?? "")
+      .split(",")
+      .map(Number)
+      .filter((n) => Number.isFinite(n) && n > 0),
+  }));
+  const skillSetsXml = childrenOf(child(root, "Skills"), "SkillSet");
+  // Old exports put <Skill> straight under <Skills>.
+  const skillSets = (skillSetsXml.length ? skillSetsXml : [child(root, "Skills")].filter((n): n is XmlNode => !!n)).map((set, i) => ({
+    title: set.attrs.title || (i === 0 ? "Default" : `Skills ${i + 1}`),
+    groups: childrenOf(set, "Skill")
+      .map((s) => ({
+        label: s.attrs.label || undefined,
+        slot: s.attrs.slot || undefined,
+        enabled: s.attrs.enabled !== "false",
+        gems: childrenOf(s, "Gem")
+          .map((g) => ({
+            name: g.attrs.nameSpec ?? "",
+            level: Number(g.attrs.level) || 1,
+            quality: Number(g.attrs.quality) || 0,
+            support: /Support/i.test(g.attrs.gemId ?? g.attrs.skillId ?? ""),
+            enabled: g.attrs.enabled !== "false",
+          }))
+          .filter((g) => g.name),
+      })),
+    // Empty groups stay, so mainSocketGroup still points at the right one.
+  }));
+  const itemsXml = child(root, "Items");
+  const items = new Map(childrenOf(itemsXml, "Item").map((it) => [it.attrs.id, it.text]));
+  const itemSets = childrenOf(itemsXml, "ItemSet").map((set, i) => ({
+    title: set.attrs.title || (i === 0 ? "Default" : `Gear ${i + 1}`),
+    gear: childrenOf(set, "Slot")
+      .filter((s) => s.attrs.itemId && s.attrs.itemId !== "0" && items.has(s.attrs.itemId) && !/Swap|Abyssal|Socket/i.test(s.attrs.name ?? ""))
+      .map((s) => ({ slot: s.attrs.name, item: parsePobItem(items.get(s.attrs.itemId) ?? "") }))
+      .sort((a, b) => (SLOT_ORDER.indexOf(a.slot) + 99) % 99 - (SLOT_ORDER.indexOf(b.slot) + 99) % 99),
+  }));
+
+  const trees = specs.length ? specs : [{ title: "Default", version: undefined, nodes: [] }];
+  const stages: BuildStage[] = trees.map((spec, i) => {
+    const title = plainTitle(spec.title) || spec.title;
+    return {
+      title,
+      level: levelFromTitle(title),
+      nodes: spec.nodes,
+      skills: pair(skillSets, spec.title, i)?.groups ?? [],
+      gear: pair(itemSets, spec.title, i)?.gear ?? [],
+    };
+  });
+  const activeSpec = Number(child(root, "Tree")?.attrs.activeSpec) || 1;
+  const activeSkills = skillSets[(Number(child(root, "Skills")?.attrs.activeSkillSet) || 1) - 1] ?? skillSets[0];
+  const mainGroup = activeSkills?.groups[(Number(b?.attrs.mainSocketGroup) || 1) - 1];
+  return {
+    className: b?.attrs.className || undefined,
+    ascendancy: b?.attrs.ascendClassName && b.attrs.ascendClassName !== "None" ? b.attrs.ascendClassName : undefined,
+    level: Number(b?.attrs.level) || undefined,
+    treeVersion: specs[activeSpec - 1]?.version ?? specs[0]?.version,
+    stages,
+    activeStage: Math.min(Math.max(activeSpec - 1, 0), stages.length - 1),
+    mainSkill: mainGroup?.gems.find((g) => !g.support)?.name,
+    notes: (child(root, "Notes")?.text ?? "").replace(/\^x[0-9A-Fa-f]{6}|\^\d/g, "").trim(),
+  };
+}
+
+/** The stage for a character level: the last one whose level is at or below it. */
+export function stageForLevel(build: Build, level: number | undefined): number {
+  if (!level) return build.activeStage;
+  let best = -1;
+  build.stages.forEach((s, i) => {
+    if (s.level !== undefined && s.level <= level && (best < 0 || (build.stages[best].level ?? 0) <= s.level)) best = i;
+  });
+  return best >= 0 ? best : build.stages.findIndex((s) => s.level !== undefined) >= 0 ? 0 : build.activeStage;
+}
+
+/** The main skill: the enabled group with the most supports, first gem not a support. */
+export function mainSkill(stage: BuildStage): string | undefined {
+  const groups = stage.skills.filter((g) => g.enabled && g.gems.some((x) => !x.support));
+  groups.sort((a, b) => b.gems.length - a.gems.length);
+  return groups[0]?.gems.find((g) => !g.support)?.name;
+}

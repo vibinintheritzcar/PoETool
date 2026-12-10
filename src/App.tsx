@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { finishConnectIfReturning } from "./ai/openrouter.ts";
 import { STATUS_LABEL, TABS, tabFromHash, type TabId } from "./tabs.ts";
+import { BuildPanel } from "./ui/BuildPanel.tsx";
 import { CharacterCard } from "./ui/CharacterCard.tsx";
 import { Chat } from "./ui/Chat.tsx";
 import { ConnectCard } from "./ui/ConnectCard.tsx";
@@ -58,7 +59,11 @@ export function App() {
               {tab.status !== "live" && <span className={`badge badge-${tab.status}`}>{STATUS_LABEL[tab.status]}</span>}
               <h1 id="panel-title">{tab.question}</h1>
               {tab.status === "live" ? (
-                tab.id === "loot" && <LootPanel />
+                tab.id === "loot" ? (
+                  <LootPanel />
+                ) : (
+                  tab.id === "build" && <BuildPanel />
+                )
               ) : (
                 <ol className="how">
                   {tab.how.map((line) => (

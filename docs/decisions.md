@@ -25,3 +25,14 @@ guides, mechanics and farming strategy. There are three tabs, Loot, Build and To
 The order is Loot + Ask (M1), then Build (M2), then Tonight (M3), then the overlay (M4). A part
 starts only once 3–5 guildmates use the one before it. This stops the project sprawling the way
 the last version did.
+
+## D3. Build starts before guild feedback on Loot (2026-12-10)
+The owner chose to start Build (M2) without waiting for 3–5 guildmates to use Loot + Ask. D2 still
+holds for Tonight: it starts once guildmates use Loot and Build.
+
+- **Passive names come from Path of Building's tree data** (PathOfBuilding-PoE2 on GitHub, MIT),
+  trimmed into `public/data/tree.json` by `pnpm data`. RePoE has no passive tree and the wiki
+  doesn't map PoB node ids to names.
+- **Players can paste their own PoB** to compare with the guide automatically. Without one, they
+  tick off gems and passives by hand (ticking a passive counts the points on the way to it).
+- **pobb.in links go through the Worker** (`/api/pobb/<id>`): pobb.in sends no CORS headers.

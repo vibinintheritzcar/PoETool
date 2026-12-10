@@ -10,7 +10,8 @@ Use only these. Ask the owner before adding one.
 | [RePoE PoE2 export](https://repoe-fork.github.io/poe2/) | Item bases, uniques, gems and skills, runes and soul cores, the glossary | `pnpm data` trims it into `public/data/` (committed). It has no version number, so files record the build date |
 | RePoE-hosted game art | Item pictures, skill icons | Through the Worker (`/api/art/*`), WebP only from the 2D art folders, cached at the edge for 30 days. Players' browsers never contact RePoE. Art © Grinding Gear Games (see NOTICE.md) |
 | Official trade site | Trade searches | **Links only.** We build trade2 search URLs and open them. We never call or scrape it |
-| PoB codes, pobb.in | A player's or a guide's build | Decoded in the browser (base64 + zlib → XML), read only |
+| PoB codes, pobb.in | A player's or a guide's build | Decoded in the browser (base64 + zlib → XML), read only. pobb.in links are fetched through the Worker (`/api/pobb/<id>`, only the id goes into the URL, cached a day), because pobb.in sends no CORS headers |
+| [Path of Building for PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) tree data | Passive node names, kinds, stats and links | `pnpm data` (`tools/data/build-tree.mjs`) trims the newest `src/TreeData/<version>/tree.json` into `public/data/tree.json` (committed). MIT licence |
 | Player screenshots | Filling the character, reading items | Sent from the browser to the player's own chosen OpenRouter model |
 
 ## Not allowed

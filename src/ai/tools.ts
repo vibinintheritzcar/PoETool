@@ -2,6 +2,10 @@
 // card for the chat to show (a tooltip, a price, a link), so answers aren't walls of text.
 import { describe, getCharacter, updateCharacter, type Character } from "../character/store.ts";
 import { findGem, loadAugments, loadGem, loadGems, loadItems } from "../data/gameData.ts";
+import { diffStage, progressFromBuild } from "../build/compare.ts";
+import { buildFromCode, loadTree } from "../build/load.ts";
+import { mainSkill, stageForLevel } from "../build/pob.ts";
+import { getBuildState } from "../build/store.ts";
 import { formatPrice, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
 import { loadWikiUniques, readWiki, searchWiki, type WikiUnique } from "../data/wikiSnapshot.ts";
 import { plainText } from "../items/markup.ts";
@@ -91,6 +95,15 @@ export const TOOL_SPECS: ToolSpec[] = [
       name: "trade_link",
       description: "Give the player a button that opens the official trade site searching for an item.",
       parameters: obj({ name: str("Unique name, if it's a unique"), type: str("Base type or stackable item name") }, ["type"]),
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "guide_step",
+      description:
+        "The build guide the player follows (pasted on the Build tab): the current stage's gems, the passives to take next and the gear, checked against what the player has. Use it for 'what next' questions about their build.",
+      parameters: obj({}, []),
     },
   },
 ];
@@ -195,6 +208,42 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
       };
     }
     return { text: `Nothing called "${name}" in the game data.` };
+  },
+
+  async guide_step() {
+    const state = getBuildState();
+    if (!state.guide) return { text: "The player hasn't pasted a guide on the Build tab yet. Suggest they paste their guide's PoB code or pobb.in link there." };
+    const guide = await buildFromCode(state.guide.code);
+    const own = state.own ? await buildFromCode(state.own.code).catch(() => undefined) : undefined;
+    const tree = await loadTree()
+      .then((t) => t.nodes)
+      .catch(() => undefined);
+    const i = Math.min(state.stage ?? stageForLevel(guide, getCharacter().level ?? own?.level), guide.stages.length - 1);
+    const stage = guide.stages[i];
+    const progress = own
+      ? progressFromBuild(own)
+      : {
+          gems: new Set(state.ticks.filter((t) => t.startsWith("gem:")).map((t) => t.slice(4))),
+          nodes: new Set(state.ticks.filter((t) => t.startsWith("node:")).map((t) => Number(t.slice(5)))),
+        };
+    const d = diffStage(stage, progress, tree);
+    const lines = [
+      `Guide: ${[guide.ascendancy, guide.className].filter(Boolean).join(" ")}, main skill ${guide.mainSkill ?? mainSkill(stage) ?? "unknown"}. Stages: ${guide.stages.map((s) => s.title).join(", ")}.`,
+      `Current stage: "${stage.title}". ${own ? `Compared with the player's own PoB (level ${own.level}).` : "Compared with what the player ticked off (may be incomplete)."}`,
+      `Skill groups: ${stage.skills
+        .filter((g) => g.enabled && g.gems.length)
+        .map((g) => g.gems.map((x) => `${x.name}${x.support ? "" : ` (lvl ${x.level})`}`).join(" + "))
+        .join(" | ")}`,
+      d.missingGems.length ? `Gems still to get: ${d.missingGems.map((g) => g.name).join(", ")}` : "The player has every gem for this stage.",
+      `Passive points still to spend in this stage: ${d.pointsLeft}. Next notables and keystones (points to reach): ${d.nextPassives
+        .slice(0, 8)
+        .map((p) => `${p.name} (${p.kind}, ${p.points}): ${p.stats.join("; ")}`)
+        .join(" | ") || "none"}`,
+      d.ascendancy.length ? `Ascendancy still to take: ${d.ascendancy.map((p) => `${p.name}: ${p.stats.join("; ")}`).join(" | ")}` : "",
+      stage.gear.length ? `Guide gear: ${stage.gear.map((g) => `${g.slot}: ${g.item.rarity === "Unique" ? `${g.item.name} (unique)` : `${g.item.rarity} ${g.item.baseType ?? g.item.name}`}`).join("; ")}` : "",
+      guide.notes ? `Guide notes (start): ${guide.notes.slice(0, 1500)}` : "",
+    ];
+    return { text: lines.filter(Boolean).join("\n") };
   },
 
   async trade_link(args) {
