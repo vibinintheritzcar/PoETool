@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { looksLikeKey, saveKey, startConnect } from "../ai/openrouter.ts";
+import { SUGGESTIONS } from "./Chat.tsx";
 
-/** How a player hooks up their own OpenRouter account. */
+/** The chat panel before the AI is connected: what it can do, then how to hook up an OpenRouter account. */
 export function ConnectCard({ error }: { error?: string }) {
   const [limit, setLimit] = useState(2);
   const [remember, setRemember] = useState(true);
@@ -9,8 +10,15 @@ export function ConnectCard({ error }: { error?: string }) {
   const [key, setKey] = useState("");
 
   return (
-    <div className="connect">
-      <h2>Connect your AI</h2>
+    <section className="connect" aria-label="Ask anything">
+      <h2>Ask anything</h2>
+      <p className="connect-intro">Mechanics, prices, loot, your build: the chat looks things up on the wiki and poe.ninja for you. Try:</p>
+      <ul className="connect-examples">
+        {SUGGESTIONS.map((s) => (
+          <li key={s}>{s}</li>
+        ))}
+      </ul>
+      <h3>Connect your AI to start</h3>
       <p>
         The AI runs on your own <a href="https://openrouter.ai" target="_blank" rel="noreferrer">OpenRouter</a> account, so you
         decide what it costs. A typical answer costs well under a cent; a dollar lasts most players weeks.
@@ -64,6 +72,6 @@ export function ConnectCard({ error }: { error?: string }) {
           </button>
         </form>
       )}
-    </div>
+    </section>
   );
 }
