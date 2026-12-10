@@ -1,8 +1,9 @@
 import { Coins, Lightbulb, ListChecks, MoonStar } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { formatPrice, priceFor, type PriceAnswer } from "../data/prices.ts";
+import { formatPrice, onLeagueChange, priceFor, type PriceAnswer } from "../data/prices.ts";
 import { makePlan, type Plan, type StepKind } from "../tonight/plan.ts";
 import { sendToChat } from "./Chat.tsx";
+import { HelpTip } from "./HelpTip.tsx";
 import { useConnected } from "./useAi.ts";
 
 interface Saved {
@@ -45,10 +46,14 @@ export function TonightPanel() {
 
   useEffect(() => () => abort.current?.abort(), []);
   useEffect(() => {
-    setPrices([]);
-    if (!saved) return;
-    const names = [...saved.plan.sell, ...saved.plan.buy];
-    if (names.length) priceFor(names).then(setPrices).catch(() => {});
+    const refresh = () => {
+      setPrices([]);
+      if (!saved) return;
+      const names = [...saved.plan.sell, ...saved.plan.buy];
+      if (names.length) priceFor(names).then(setPrices).catch(() => {});
+    };
+    refresh();
+    return onLeagueChange(refresh);
   }, [saved?.made]);
 
   function update(s: Saved | undefined) {
@@ -83,12 +88,17 @@ export function TonightPanel() {
         <div className="pane-head">
           <h2 className="pane-title" id="tonight-title">
             <MoonStar aria-hidden="true" />
-            Plan tonight
+            Session plan
           </h2>
+          <div className="pane-tools">
+            <HelpTip
+              align="right"
+              label="How Session plan works"
+              text="Type how long you have and what you want (currency, levels, bosses). Builds a timed checklist from your character, build guide, and poe.ninja prices."
+            />
+          </div>
         </div>
         <div className="pane-body">
-          <p className="lead">I have an hour. What should I run, sell and buy?</p>
-          <p className="hint">Say how long you have and what you want. It plans the session from your character, your guide and today's prices.</p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -96,7 +106,7 @@ export function TonightPanel() {
             }}
           >
             <label className="sr-only" htmlFor="tonight-request">
-              What's tonight?
+              Session goal
             </label>
             <div className="ask-row">
               <input id="tonight-request" className="field" value={request} onChange={(e) => setRequest(e.target.value)} placeholder="An hour, I want currency" disabled={busy || !connected} />
@@ -114,7 +124,7 @@ export function TonightPanel() {
               ))}
             </div>
           ) : (
-            <p className="hint">Connect your AI in the Ask anything panel to make plans.</p>
+            <p className="hint">Connect AI on the right to generate a plan.</p>
           )}
           {error && (
             <p className="paste-error" role="alert">
