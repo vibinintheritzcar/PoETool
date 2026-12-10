@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { finishConnectIfReturning } from "./ai/openrouter.ts";
 import { getSelectedLeague, leagueOptions, loadLeagues, onLeagueChange, resolvePriceLeague, setSelectedLeague, type Leagues } from "./data/prices.ts";
 import { startBridgeSync } from "./sync/bridge.ts";
-import { applySyncFromHash } from "./sync/code.ts";
+import { applySyncPayload, readSyncFromHash, syncWouldReplace, type SyncPayload } from "./sync/code.ts";
 import { TABS, tabFromHash, type TabId } from "./tabs.ts";
 import { AscendanciesPanel } from "./ui/AscendanciesPanel.tsx";
 import { BuildPanel } from "./ui/BuildPanel.tsx";
@@ -13,7 +13,7 @@ import { ConnectCard } from "./ui/ConnectCard.tsx";
 import { Gallery } from "./ui/Gallery.tsx";
 import { LootPanel, OVERLAY_ITEM_EVENT } from "./ui/LootPanel.tsx";
 import { Overlay } from "./ui/Overlay.tsx";
-import { SyncModal } from "./ui/SyncModal.tsx";
+import { SyncConfirm, SyncModal } from "./ui/SyncModal.tsx";
 import { TonightPanel } from "./ui/TonightPanel.tsx";
 import { isTourDone, Tour } from "./ui/Tour.tsx";
 import { useConnected } from "./ui/useAi.ts";
@@ -80,6 +80,13 @@ export function App() {
   const [bridgeOnline, setBridgeOnline] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [syncToast, setSyncToast] = useState(false);
+  const [pendingSync, setPendingSync] = useState<{ payload: SyncPayload; changes: string[] }>();
+  const applySync = async (payload: SyncPayload) => {
+    if (await applySyncPayload(payload).catch(() => false)) {
+      setSyncToast(true);
+      window.setTimeout(() => setSyncToast(false), 3500);
+    }
+  };
   const connected = useConnected();
 
   useEffect(() => {
@@ -90,14 +97,14 @@ export function App() {
     };
     window.addEventListener("hashchange", onHash);
     finishConnectIfReturning().catch((e: Error) => setConnectError(e.message));
-    applySyncFromHash()
-      .then((ok) => {
-        if (ok) {
-          setSyncToast(true);
-          window.setTimeout(() => setSyncToast(false), 3500);
-        }
-      })
-      .catch(() => {});
+    // A sync link that would overwrite anything here asks first; one that only fills in a fresh
+    // device applies at once.
+    const synced = readSyncFromHash();
+    if (synced) {
+      const changes = syncWouldReplace(synced);
+      if (changes.length) setPendingSync({ payload: synced, changes });
+      else void applySync(synced);
+    }
     const stopBridge = startBridgeSync({
       isOverlayWindow: isOverlay(),
       onStatus: setBridgeOnline,
@@ -215,6 +222,16 @@ export function App() {
       </footer>
       <Tour open={tourOpen && !gallery} onClose={() => setTourOpen(false)} />
       <SyncModal open={syncOpen && !gallery} onClose={() => setSyncOpen(false)} />
+      {pendingSync && (
+        <SyncConfirm
+          changes={pendingSync.changes}
+          onUse={() => {
+            void applySync(pendingSync.payload);
+            setPendingSync(undefined);
+          }}
+          onKeep={() => setPendingSync(undefined)}
+        />
+      )}
       {syncToast && (
         <div className="sync-toast" role="status">
           Setup synced from link

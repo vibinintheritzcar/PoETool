@@ -3,6 +3,44 @@ import { useEffect, useMemo, useState } from "react";
 import { renderSVG } from "uqr";
 import { buildSyncUrl, exportSyncPayload } from "../sync/code.ts";
 
+/** Asks before a sync link overwrites this device's setup. */
+export function SyncConfirm({ changes, onUse, onKeep }: { changes: string[]; onUse: () => void; onKeep: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onKeep();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onKeep]);
+  return (
+    <div className="tour-layer" role="dialog" aria-modal="true" aria-labelledby="sync-confirm-title">
+      <div className="tour-backdrop" onClick={onKeep} />
+      <div className="sync-modal">
+        <div className="sync-head">
+          <h3 id="sync-confirm-title" className="sync-title">
+            <Link2 size={16} aria-hidden="true" />
+            Use the setup from this link?
+          </h3>
+        </div>
+        <ul className="sync-changes">
+          {changes.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
+        <p className="sync-note">Keep yours if someone else sent you this link.</p>
+        <div className="sync-actions">
+          <button type="button" className="btn btn-sm btn-primary" onClick={onUse}>
+            Use this setup
+          </button>
+          <button type="button" className="btn btn-sm" onClick={onKeep} autoFocus>
+            Keep mine
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Modal showing a scannable QR code + shareable link to mirror setup onto a phone or tablet. */
 export function SyncModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [copied, setCopied] = useState(false);

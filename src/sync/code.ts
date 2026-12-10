@@ -109,12 +109,34 @@ export async function applySyncPayload(payload: SyncPayload): Promise<boolean> {
   return changed;
 }
 
-/** On load: if the URL hash carries #sync=..., apply it and clean up the address bar. */
-export async function applySyncFromHash(): Promise<boolean> {
+/** On load: reads a #sync=... link and cleans up the address bar. Applies nothing. */
+export function readSyncFromHash(): SyncPayload | undefined {
   const code = syncCodeFromHash(window.location.hash);
-  if (!code) return false;
+  if (!code) return undefined;
   window.history.replaceState(null, "", `${window.location.pathname}#/loot`);
-  const payload = decodeSyncCode(code);
-  if (!payload) return false;
-  return applySyncPayload(payload);
+  return decodeSyncCode(code);
+}
+
+const describeCharacter = (c: Character) =>
+  [[c.class, c.ascendancy].filter(Boolean).join(" · "), c.level ? `level ${c.level}` : "", c.name ?? ""].filter(Boolean).join(", ") || "your character";
+
+/**
+ * What a sync link would overwrite on this device, in words. Empty when it only fills in what's
+ * missing (a fresh phone), so it can be applied without asking.
+ */
+export function syncWouldReplace(payload: SyncPayload): string[] {
+  const out: string[] = [];
+  const mine = getCharacter();
+  if (payload.c && !isEmpty(mine) && JSON.stringify(mine) !== JSON.stringify({ ...mine, ...payload.c })) {
+    out.push(`Your character (${describeCharacter(mine)}) becomes ${describeCharacter(payload.c)}`);
+  }
+  const guide = getBuildState().guide;
+  if (payload.g && guide && guide.source !== payload.g) out.push("Your Build guide is replaced");
+  const league = getSelectedLeague();
+  if (payload.l && league && league.trim() !== payload.l.trim()) out.push(`League: ${league} becomes ${payload.l}`);
+  const plans = loadAscPlans() ?? {};
+  for (const [name, nodes] of Object.entries(payload.a ?? {})) {
+    if (plans[name] && JSON.stringify(plans[name]) !== JSON.stringify(nodes)) out.push(`Your ${name} plan is replaced`);
+  }
+  return out;
 }

@@ -2466,6 +2466,15 @@ button.row-head {
   gap: 10px;
 }
 
+.sync-changes {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text);
+}
+
 .sync-toast {
   position: fixed;
   bottom: 20px;
