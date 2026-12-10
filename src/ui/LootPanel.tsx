@@ -44,7 +44,7 @@ function PasteBox({ id, rows, label, onText }: { id: string; rows: number; label
         id={id}
         className="paste-box"
         rows={rows}
-        placeholder="Paste item (Ctrl+V) or use overlay hotkey"
+        placeholder="Paste an item here (Ctrl+V)"
         onChange={(e) => onText(e.target.value)}
         onPaste={(e) => {
           const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
@@ -197,7 +197,7 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
             <HelpTip
               align="right"
               label="How to check items"
-              text="Hover an item in game and press Ctrl+C (or Ctrl+Alt+C for mod tiers), then paste here with Ctrl+V. If you have the Windows overlay hotkey set, press it in game to send items straight here."
+              text="Hover an item in game and press Ctrl+C (or Ctrl+Alt+C for mod tiers), then paste here with Ctrl+V. The optional desktop companion (a Windows app) does the copying for you with one hotkey and shows the answer over the game."
             />
           </div>
         </div>
@@ -313,7 +313,7 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
             <HelpTip
               align="right"
               label="How to paste items"
-              text="In game: Ctrl+C (or Ctrl+Alt+C for mod tiers) then Ctrl+V below, or press your Windows overlay hotkey. You can also drop a stash screenshot."
+              text="In game: Ctrl+C (or Ctrl+Alt+C for mod tiers), then Ctrl+V below. With the optional desktop companion, one hotkey does the copying for you. You can also drop a stash screenshot."
             />
           </div>
         </div>
@@ -491,8 +491,11 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
   );
 }
 
-// Lets a browser tab receive items from the desktop overlay. Off until the player asks, because
-// Chrome asks for local network access the first time a site reaches the overlay on this PC.
+const COMPANION_DOWNLOAD = "https://github.com/vibinintheritzcar/PoETool/releases/latest";
+
+// Introduces the optional desktop companion (the Windows overlay app) and lets a browser tab receive
+// its items. The link is off until the player asks, because Chrome asks for local network access
+// the first time a site reaches the companion on this PC.
 function OverlayLink() {
   const [linked, setLinked] = useState(isBridgeLinked);
   useEffect(() => {
@@ -504,18 +507,27 @@ function OverlayLink() {
     <p className="overlay-link">
       {linked ? (
         <>
-          Items from the desktop overlay open here.{" "}
+          Items you hotkey in the desktop companion also open here.{" "}
           <button type="button" className="link link-quiet" onClick={() => setBridgeLinked(false)}>
             Unlink
           </button>
         </>
       ) : (
         <>
-          Using the desktop overlay?{" "}
-          <button type="button" className="link" onClick={() => setBridgeLinked(true)}>
-            Send its items to this tab
-          </button>{" "}
-          (Chrome will ask to connect to devices on your network: allow it.)
+          Rather not alt-tab? The optional <strong>desktop companion</strong> for Windows copies the item with one hotkey and shows the
+          answer over the game.{" "}
+          <a className="link" href={COMPANION_DOWNLOAD} target="_blank" rel="noreferrer">
+            Download it
+          </a>
+          {" · "}
+          <button
+            type="button"
+            className="link"
+            onClick={() => setBridgeLinked(true)}
+            title="Chrome will ask once to let this site connect to the companion on your PC: allow it."
+          >
+            Have it? Send its items here too
+          </button>
         </>
       )}
     </p>

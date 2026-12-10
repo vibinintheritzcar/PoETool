@@ -45,7 +45,7 @@ owner's say-so.
 | `src/character/store.ts` | The player's character in localStorage, with a React hook |
 | `src/data/prices.ts` | poe.ninja prices via the Worker; current league, else last league (labelled) |
 | `src/items/trade.ts` | Official trade2 search links (links only) |
-| `src/ui/` (M1) | `LootPanel`, `Chat` (images, cards, curated model picker), `CharacterCard` (bordered click-to-edit fields), `ConnectCard`, `Cards`, `HelpTip` (`?` hover popovers), `Tour` (4-step first-run spotlight tour) |
+| `src/ui/` (M1) | `LootPanel`, `Chat` (images, cards, curated model picker), `CharacterCard` (bordered click-to-edit fields), `ConnectCard`, `Cards`, `HelpTip` (`?` hover popovers), `Tour` (5-step first-run spotlight tour: copy/paste first, then the optional desktop companion) |
 | `worker/index.ts` | Worker for `/api/*` only: health, art, `/api/ninja/*` (`ninja.ts`), `/api/pobb/<id>` (a pobb.in build's code). All read-only and edge-cached; prices only for leagues poe.ninja lists. No wiki route: the wiki blocks Workers |
 | `src/build/` | Build tab logic: `pob.ts` decodes PoB codes and reads stages (trees, skill sets, item sets paired by title), `pobItem.ts` PoB item text, `compare.ts` what's left (gems, nearest passives), `store.ts` guide/own build/ticks in localStorage, `load.ts` pobb.in and the tree |
 | `src/ui/BuildPanel.tsx` | The Build tab |
