@@ -108,8 +108,17 @@ test("PoB item text: implicits, tags, requirements", () => {
 test("stage titles give a level; the stage follows the character's level", () => {
   assert.equal(levelFromTitle("Level 30"), 30);
   assert.equal(levelFromTitle("lvl 45 - 60"), 45);
+  assert.equal(levelFromTitle("Starter low budget (niveau 85)"), 85);
   assert.equal(levelFromTitle("Act 3"), 29);
-  assert.equal(levelFromTitle("Endgame (T15 maps)"), 70);
+  assert.equal(levelFromTitle("A6 Finish"), 55);
+  assert.equal(levelFromTitle("Campaign Start - Twister"), 1);
+  assert.equal(levelFromTitle("Campaign Progression - Hollow Palm"), 30);
+  assert.equal(levelFromTitle("Late Campaign - Hollow Palm"), 45);
+  assert.equal(levelFromTitle("Early Atlas"), 68);
+  assert.equal(levelFromTitle("Atlas Progression"), 75);
+  assert.equal(levelFromTitle("Endgame (T15 maps)"), 82);
+  assert.equal(levelFromTitle("Early Endgame"), 85);
+  assert.equal(levelFromTitle("Late Endgame"), 92);
   assert.equal(levelFromTitle("Default"), undefined);
   const b = parseBuild(GUIDE);
   assert.equal(stageForLevel(b, 20), 0);
