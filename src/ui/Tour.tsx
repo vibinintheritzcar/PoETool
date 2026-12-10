@@ -21,9 +21,9 @@ const STEPS: TourStep[] = [
     body: "Click any box to enter your class, level, or skills — or just tell chat — so verdicts and plans fit your build.",
   },
   {
-    selector: ".connect, .chat",
+    selector: ".chat-launcher",
     title: "Ask anything & free AI",
-    body: "Connect OpenRouter (free models available, no credit card needed) to unlock item verdicts, wiki/price chat, and session plans.",
+    body: "The chat button in the corner opens Ask anything. Connect OpenRouter there (free models available, no credit card needed) to unlock item verdicts, wiki/price chat, and session plans.",
   },
   {
     selector: ".tabs",

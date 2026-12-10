@@ -41,11 +41,11 @@ owner's say-so.
 | `src/ui/` | `ItemTooltip`, `SkillTooltip`, `Markup` (glossary on hover), `PasteItem`, `Gallery` (`#/gallery`, every tooltip kind on one page) |
 | `public/data/` | Game data built from RePoE (committed): items, gems (one file each), augments, keywords |
 | `tools/data/build-data.mjs` | Rebuilds `public/data/`. Run `pnpm data` on patch day and commit |
-| `src/ai/` | `openrouter.ts` (connect with PKCE, key storage, models, chat calls), `tools.ts` (what the AI can look up; each tool can return a card), `agent.ts` (system prompt and tool loop), `verdict.ts` (Loot keep/sell/equip) |
+| `src/ai/` | `openrouter.ts` (connect with PKCE, key storage, models, chat calls), `tools.ts` (what the AI can look up; each tool can return a card), `agent.ts` (system prompt and tool loop; the chat answers as "Exile Companion Helper" and is told the patch and data dates, baked in by `vite.config.ts`, and to use tools rather than its memory for PoE2 facts), `verdict.ts` (Loot keep/sell/equip) |
 | `src/character/store.ts` | The player's character in localStorage, with a React hook |
 | `src/data/prices.ts` | poe.ninja prices via the Worker; current league, else last league (labelled) |
 | `src/items/trade.ts` | Official trade2 search links (links only) |
-| `src/ui/` (M1) | `LootPanel`, `Chat` (images, cards, curated model picker), `CharacterCard` (bordered click-to-edit fields), `ConnectCard`, `Cards`, `HelpTip` (`?` hover popovers), `Tour` (4-step first-run spotlight tour) |
+| `src/ui/` (M1) | `LootPanel`, `Chat` (images, cards, curated model picker), `CharacterCard` (bordered click-to-edit fields), `ConnectCard`, `Cards`, `HelpTip` (`?` hover popovers), `Tour` (4-step first-run spotlight tour), `ChatDock` (Ask anything as a floating chat: corner button + panel; `openChat()` opens it, and anything sent with `sendToChat` opens it too) |
 | `worker/index.ts` | Worker for `/api/*` only: health, art, `/api/ninja/*` (`ninja.ts`), `/api/pobb/<id>` (a pobb.in build's code). All read-only and edge-cached; prices only for leagues poe.ninja lists. No wiki route: the wiki blocks Workers |
 | `src/build/` | Build tab logic: `pob.ts` decodes PoB codes and reads stages (trees, skill sets, item sets paired by title), `pobItem.ts` PoB item text, `compare.ts` what's left (gems, nearest passives), `store.ts` guide/own build/ticks in localStorage, `load.ts` pobb.in and the tree |
 | `src/ui/BuildPanel.tsx` | The Build tab |

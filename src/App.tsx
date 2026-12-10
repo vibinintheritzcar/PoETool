@@ -8,8 +8,7 @@ import { TABS, tabFromHash, tabHash, type TabId } from "./tabs.ts";
 import { AscendanciesPanel } from "./ui/AscendanciesPanel.tsx";
 import { BuildPanel } from "./ui/BuildPanel.tsx";
 import { CharacterCard } from "./ui/CharacterCard.tsx";
-import { Chat } from "./ui/Chat.tsx";
-import { ConnectCard } from "./ui/ConnectCard.tsx";
+import { ChatDock } from "./ui/ChatDock.tsx";
 import { Gallery } from "./ui/Gallery.tsx";
 import { LootPanel, OVERLAY_ITEM_EVENT } from "./ui/LootPanel.tsx";
 import { Overlay } from "./ui/Overlay.tsx";
@@ -225,9 +224,8 @@ export function App() {
               <TonightPanel />
             )}
           </main>
-          <aside className="side" aria-label="Your character and the chat">
+          <aside className="side" aria-label="Your character">
             <CharacterCard />
-            {connected ? <Chat /> : <ConnectCard error={connectError} />}
           </aside>
         </div>
       )}
@@ -235,6 +233,7 @@ export function App() {
       <footer className="foot">
         Made for our guild. Not affiliated with or endorsed by Grinding Gear Games. Prices from poe.ninja; game data from RePoE.
       </footer>
+      {!gallery && <ChatDock connected={connected} connectError={connectError} />}
       <Tour open={tourOpen && !gallery} onClose={() => setTourOpen(false)} />
       <SyncModal open={syncOpen && !gallery} onClose={() => setSyncOpen(false)} />
       {pendingSync && (

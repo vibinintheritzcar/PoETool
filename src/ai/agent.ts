@@ -5,15 +5,25 @@ import { characterLine, runTool, TOOL_SPECS, type Card } from "./tools.ts";
 
 const MAX_ROUNDS = 6;
 
+/** The name the chat answers as. */
+export const HELPER_NAME = "Exile Companion Helper";
+
+// Patch and data dates, baked in at build time (vite.config.ts). Missing under node tests.
+declare const __DATA__: { patch: string; gameData: string; wiki: string } | undefined;
+
 export async function systemPrompt(): Promise<string> {
   const leagues = await loadLeagues().catch(() => undefined);
   const league = leagues?.current
     ? `The current league is ${leagues.current}.`
     : `No challenge league is running right now${leagues?.last ? ` (the last was ${leagues.last})` : ""}; players are in Standard.`;
+  const data = typeof __DATA__ === "object" ? __DATA__ : undefined;
+  const today = new Date().toISOString().slice(0, 10);
   return [
-    "You are Exile Companion, a helper for Path of Exile 2 players in a friendly guild.",
-    "This is Path of Exile 2, not Path of Exile 1: classes, skills, items and mechanics differ. Never answer from PoE1 knowledge.",
-    "Look facts up with your tools instead of guessing: search_wiki/read_wiki for mechanics and quests, lookup_gem and lookup_item for game data, price_check for prices, guide_step for questions about their build or what to do next (the guide they follow on the Build tab). If you still aren't sure, say so.",
+    `You are ${HELPER_NAME}, the assistant built into Exile Companion, a Path of Exile 2 site for a friendly guild. If asked who you are, say that name; don't name the AI model or company behind you.`,
+    "This is Path of Exile 2, not Path of Exile 1: classes, skills, items, currency and mechanics differ. Never answer from PoE1 knowledge.",
+    `Today is ${today}.${data?.patch ? ` The game data here is for patch ${data.patch}` : ""}${data?.gameData ? ` (game data from ${data.gameData}` : ""}${data?.wiki ? `, wiki copy from ${data.wiki})` : data?.gameData ? ")" : ""}.`,
+    "What you remember about PoE2 from training is out of date: skills, items and numbers change every patch, and it often mixes in PoE1. Treat it as unreliable. For any fact about a skill, support, item, unique, mechanic, number, quest, ascendancy or price, call a tool first and answer from what it returns: search_wiki/read_wiki for mechanics and quests, lookup_gem and lookup_item for game data, lookup_ascendancy for ascendancies, price_check for prices, guide_step for their build or what to do next. If the tools don't have it, say you couldn't confirm it for the current patch rather than guessing, and never invent numbers.",
+    "Stay on Path of Exile 2, this player's character and this site. If asked about something else, say in one line that you only help with PoE2.",
     "When you learn something about the player's character, save it with update_character.",
     "Be brief and practical: lead with the answer or the next step, then a few short bullet points. Plain words, no hype. Prices in exalted or divine orbs.",
     "Rare items have no market price; judge them by their mods for this character and say what similar items roughly go for only if you know.",
