@@ -215,6 +215,28 @@ test("compare splits only-A, only-B and both, and names the notables", () => {
   assert.ok(c.stats.some((s) => s.template === "+# to Intelligence" && s.a.length === 0 && s.b[0] === 5));
 });
 
+test("stat totals preserve the conditions and ratios on passive modifiers", () => {
+  const totals = sumStats([
+    "15% increased Damage if you've dealt a Critical Hit in the past 8 seconds",
+    "25% increased Damage if you've dealt a Critical Hit in the past 8 seconds",
+    "10% increased Damage if you've dealt a Critical Hit in the past 4 seconds",
+    "4% increased Attack Damage per 75 Item Armour and Evasion on Equipped Shield",
+    "2% increased Attack Damage per 75 Item Armour and Evasion on Equipped Shield",
+    "6% increased Cast Speed per Spell Echoed Recently, up to 30%",
+    "7% increased Cast Speed per Spell Echoed Recently, up to 30%",
+  ]);
+  assert.deepEqual(
+    [...totals].map(([template, values]) => formatStat(template, values)),
+    [
+      "40% increased Damage if you've dealt a Critical Hit in the past 8 seconds",
+      "10% increased Damage if you've dealt a Critical Hit in the past 4 seconds",
+      "6% increased Attack Damage per 75 Item Armour and Evasion on Equipped Shield",
+      "6% increased Cast Speed per Spell Echoed Recently, up to 30%",
+      "7% increased Cast Speed per Spell Echoed Recently, up to 30%",
+    ],
+  );
+});
+
 // ---- Loadout storage ----
 
 function memoryStorage(initial?: unknown) {

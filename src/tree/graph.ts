@@ -313,13 +313,24 @@ export function searchNodes(g: TreeGraph, query: string): number[] {
 // ---- Stat totals ----
 
 const NUM = /[+-]?\d+(?:\.\d+)?/g;
+const STAT_CONDITION = /\s(?:if|while|when|per|for each)\b/i;
+const STAT_CAP = /\b(?:up to|maximum of)\b/i;
+const ADDED_DAMAGE_RANGE = /^Adds [+-]?\d+(?:\.\d+)? to [+-]?\d+(?:\.\d+)? (?:\w+ )*Damage\b/i;
 
 /** "10% increased Fire Damage" -> "#% increased Fire Damage"; numbers added up per template. */
 export function sumStats(lines: Iterable<string>): Map<string, number[]> {
   const out = new Map<string, number[]>();
   for (const line of lines) {
-    const nums = (line.match(NUM) ?? []).map(Number);
-    const key = line.replace(NUM, (m) => (m.startsWith("+") ? "+#" : "#"));
+    const condition = line.search(STAT_CONDITION);
+    const amount = condition === -1 ? line : line.slice(0, condition);
+    const nums = (amount.match(NUM) ?? []).map(Number);
+    // Keep thresholds and ratios in the template. Capped and ambiguous modifiers stay verbatim.
+    const canSum = !STAT_CAP.test(line) && (nums.length === 1 || (nums.length === 2 && ADDED_DAMAGE_RANGE.test(amount)));
+    if (!canSum) {
+      out.set(line, []);
+      continue;
+    }
+    const key = amount.replace(NUM, (m) => (m.startsWith("+") ? "+#" : "#")) + line.slice(amount.length);
     const had = out.get(key);
     if (!had) out.set(key, nums);
     else nums.forEach((v, i) => (had[i] = (had[i] ?? 0) + v));
