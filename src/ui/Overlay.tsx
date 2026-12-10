@@ -60,7 +60,7 @@ export function Overlay({ connectError }: { connectError?: string }) {
     };
   }, []);
 
-  const hide = () => void invoke("hide_window").catch(() => {});
+  const hide = () => void invoke("hide_overlay").catch(() => {});
   const listen = (on: boolean) =>
     invoke("listen_for_hotkey", { listen: on }).catch((e: unknown) =>
       setCapture({ listening: false, message: `Couldn't reach the overlay app: ${e instanceof Error ? e.message : String(e)}` }),
