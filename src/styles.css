@@ -1928,6 +1928,61 @@ button.row-head {
   margin-left: auto;
 }
 
+.msg-greet {
+  justify-self: start;
+  max-width: 92%;
+}
+
+.msg-from {
+  font: 600 11px/1 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 6px !important;
+}
+
+.chat-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chat-connect {
+  gap: 10px;
+}
+
+.chat-connect-lead {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.chat-connect-lead strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.chat-connect-options summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+  width: max-content;
+}
+
+.chat-connect-options summary:hover {
+  color: var(--text);
+}
+
+.chat-connect-grid {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.chat-connect-grid > .link {
+  justify-self: start;
+}
+
 .msg-meta {
   color: var(--faint);
   font-size: 12px;

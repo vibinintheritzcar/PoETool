@@ -1,6 +1,6 @@
 import { ImagePlus, MessagesSquare, SendHorizontal, Settings2, SquarePen, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ask } from "../ai/agent.ts";
+import { ask, HELPER_NAME } from "../ai/agent.ts";
 import { CreditError, forgetKey, getModel, groupModels, loadModels, pickFreeModel, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
 import type { Card } from "../ai/tools.ts";
 import { CardList } from "./Cards.tsx";
@@ -19,6 +19,25 @@ const STORE = "ec.chat";
 const KEEP = 40;
 const HISTORY = 12;
 export const SUGGESTIONS = ["What should I do next?", "Where do I get more Spirit?", "What do my resistances need to be for the next act?"];
+
+const PENDING = "ec.chat.pending";
+
+/** A question asked before the AI was connected, answered as soon as it is. */
+export function setPendingQuestion(text: string | undefined) {
+  if (text) sessionStorage.setItem(PENDING, text);
+  else sessionStorage.removeItem(PENDING);
+}
+export const getPendingQuestion = () => sessionStorage.getItem(PENDING) ?? undefined;
+
+/** The helper's opening message, shown in an empty chat (connected or not). */
+export function Greeting() {
+  return (
+    <div className="msg msg-assistant msg-greet">
+      <p className="msg-from">{HELPER_NAME}</p>
+      <p>Hi! Ask me about mechanics, prices, loot or your build. I look things up for the current patch instead of guessing.</p>
+    </div>
+  );
+}
 
 /** Other parts of the app (the Loot tab) can hand the chat a message or screenshot. */
 export function sendToChat(text: string, image?: string) {
@@ -171,6 +190,15 @@ export function Chat({ onClose }: { onClose?: () => void } = {}) {
     }
   }
 
+  // A question asked before connecting gets its answer now.
+  useEffect(() => {
+    const pending = getPendingQuestion();
+    if (!pending) return;
+    setPendingQuestion(undefined);
+    void send(pending);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     const on = (e: Event) => {
       const { text, image: img } = (e as CustomEvent<{ text: string; image?: string }>).detail;
@@ -225,14 +253,16 @@ export function Chat({ onClose }: { onClose?: () => void } = {}) {
       )}
       <div className="chat-log" aria-live="polite">
         {entries.length === 0 && (
-          <div className="chat-empty">
-            <p>Mechanics, prices, loot, your build. Try:</p>
-            {SUGGESTIONS.map((s) => (
-              <button key={s} className="chip" onClick={() => send(s)}>
-                {s}
-              </button>
-            ))}
-          </div>
+          <>
+            <Greeting />
+            <div className="chat-suggest" aria-label="Suggested questions">
+              {SUGGESTIONS.map((s) => (
+                <button key={s} type="button" className="chip" onClick={() => send(s)}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          </>
         )}
         {entries.map((e, i) => (
           <div key={i} className={`msg msg-${e.role}${e.error ? " msg-error" : ""}`}>
