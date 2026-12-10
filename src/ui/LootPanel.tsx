@@ -326,7 +326,7 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
                 {stamp}
               </span>
             )}
-            <ItemTooltip item={result.item} />
+            <ItemTooltip item={result.item} showModPool />
           </div>
           <div className="repaste">
             <PasteBox id="paste-item" rows={2} label="Paste another item" onText={onPaste} />
