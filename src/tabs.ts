@@ -1,0 +1,60 @@
+// The three parts of Exile Companion. They ship one at a time (docs/decisions.md, D2):
+// a part moves to "live" only once guildmates use the one before it.
+
+export type TabId = "loot" | "build" | "tonight";
+export type TabStatus = "live" | "next" | "later";
+
+export interface Tab {
+  id: TabId;
+  label: string;
+  question: string;
+  how: string[];
+  status: TabStatus;
+}
+
+export const TABS: Tab[] = [
+  {
+    id: "loot",
+    label: "Loot",
+    question: "Keep it, sell it, salvage it, or is it an upgrade for me?",
+    how: [
+      "In game, hover an item and press Ctrl+C, then paste it here.",
+      "Or drop a screenshot of your stash.",
+      "You get a verdict, a price from poe.ninja and a trade search link.",
+    ],
+    status: "next",
+  },
+  {
+    id: "build",
+    label: "Build",
+    question: "What's my next gem, passive or gear target, and why?",
+    how: [
+      "Paste the PoB code or pobb.in link from the guide you follow.",
+      "Tell it where you are, or paste your own PoB code.",
+      "It tracks your steps and explains each one.",
+    ],
+    status: "later",
+  },
+  {
+    id: "tonight",
+    label: "Tonight",
+    question: "I have an hour. What should I run, sell and buy?",
+    how: [
+      "Say how long you have and what you want: currency, levels, a boss.",
+      "It plans the session from current prices and your character.",
+      "Tick things off as you go.",
+    ],
+    status: "later",
+  },
+];
+
+export const STATUS_LABEL: Record<TabStatus, string> = {
+  live: "Ready",
+  next: "Coming first",
+  later: "Coming later",
+};
+
+export function tabFromHash(hash: string): TabId {
+  const id = hash.replace(/^#\/?/, "");
+  return TABS.some((tab) => tab.id === id) ? (id as TabId) : "loot";
+}

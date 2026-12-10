@@ -1,45 +1,21 @@
 node_modules/
 dist/
-.cache/
 *.log
 .DS_Store
 Thumbs.db
 
-# Pinned upstream checkout (fetched by `pnpm pob2:fetch`)
-vendor/pob2/
-
-# Generated engine artifacts (rebuilt by the pipeline)
-packages/engine/wasm/
-apps/web/public/engine/
-apps/web/public/catalog/
-apps/web/public/corpus/
-
-# Parity run outputs (expected outputs are committed under tests/golden/expected)
-tests/golden/out/
-
 # Local tool state (never published)
 .claude/
-.impeccable/hook.cache.json
-apps/web/.impeccable/hook.cache.json
-apps/web/.impeccable/review/
-apps/web/.impeccable/questions/
-packages/engine/.cache/
-
-# Drafts with personal contact details to fill in; kept local
-docs/outreach/
-
-# Wrangler (Cloudflare) local state
 .wrangler/
+
+# Drafts with personal contact details; kept local
+docs/outreach/
 
 # Local credentials and private key material
 .env
 .env.*
 !.env.example
-!.env.*.example
 .dev.vars
 .dev.vars.*
-!.dev.vars.example
 *.pem
 *.key
-*.p12
-*.pfx
