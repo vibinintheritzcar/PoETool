@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { finishConnectIfReturning } from "./ai/openrouter.ts";
 import { loadLeagues, type Leagues } from "./data/prices.ts";
 import { TABS, tabFromHash, type TabId } from "./tabs.ts";
+import { AscendanciesPanel } from "./ui/AscendanciesPanel.tsx";
 import { BuildPanel } from "./ui/BuildPanel.tsx";
 import { CharacterCard } from "./ui/CharacterCard.tsx";
 import { Chat } from "./ui/Chat.tsx";
@@ -80,7 +81,15 @@ export function App() {
             <h1 id="page-title" className="sr-only">
               {tab.question}
             </h1>
-            {tab.id === "loot" ? <LootPanel /> : tab.id === "build" ? <BuildPanel /> : <TonightPanel />}
+            {tab.id === "loot" ? (
+              <LootPanel />
+            ) : tab.id === "build" ? (
+              <BuildPanel />
+            ) : tab.id === "ascendancies" ? (
+              <AscendanciesPanel />
+            ) : (
+              <TonightPanel />
+            )}
           </main>
           <aside className="side" aria-label="Your character and the chat">
             <CharacterCard />

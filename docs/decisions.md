@@ -58,3 +58,14 @@ maxroll, mobalytics) and picked "Tooltip First" from three such directions.
 - **Near-black panes, condensed caps, one gold accent.** Rarity colours only on item names.
 - The owner made the reference mockups with Gemini from our prompts:
   `docs/design/`. DESIGN.md records the system.
+
+## D7. Ascendancies tab (2026-12-10)
+Guildmates asked for one place to browse all updated and reworked ascendancy trees for patch `0.5`.
+The owner chose to add **Ascendancies** as its own top-level tab rather than tucking it inside Build.
+
+- **Data from PoB (`tools/data/build-tree.mjs`):** alongside `public/data/tree.json`, `pnpm data`
+  now writes `public/data/ascendancies.json` with normalized SVG coordinates for every ascendancy
+  and an automatic diff against the previous PoB `TreeData` version (`0_4` → `0_5`), marking new
+  ascendancies, reworked notables (with previous stats) and removed notables.
+- **Interactive 8-point planner + AI tool:** players can click nodes to allocate/prune shortest paths
+  up to 8 points, filter to updated ascendancies, and ask the chat via `lookup_ascendancy`.

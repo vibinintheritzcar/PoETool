@@ -4,6 +4,7 @@ import { TABS, tabFromHash } from "../src/tabs.ts";
 
 test("hash picks the matching tab", () => {
   assert.equal(tabFromHash("#/build"), "build");
+  assert.equal(tabFromHash("#/ascendancies"), "ascendancies");
   assert.equal(tabFromHash("#tonight"), "tonight");
 });
 
