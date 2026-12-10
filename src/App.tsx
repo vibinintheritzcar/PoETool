@@ -1,4 +1,4 @@
-import { HelpCircle, Smartphone } from "lucide-react";
+import { Bug, HelpCircle, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { finishConnectIfReturning } from "./ai/openrouter.ts";
 import { getSelectedLeague, leagueOptions, loadLeagues, onLeagueChange, resolvePriceLeague, setSelectedLeague, type Leagues } from "./data/prices.ts";
@@ -8,6 +8,7 @@ import { TABS, tabFromHash, tabHash, type TabId } from "./tabs.ts";
 import { AscendanciesPanel } from "./ui/AscendanciesPanel.tsx";
 import { BuildPanel } from "./ui/BuildPanel.tsx";
 import { CharacterCard } from "./ui/CharacterCard.tsx";
+import { ReportBug } from "./ui/ReportBug.tsx";
 import { Chat } from "./ui/Chat.tsx";
 import { ConnectCard } from "./ui/ConnectCard.tsx";
 import { Gallery } from "./ui/Gallery.tsx";
@@ -79,6 +80,7 @@ export function App() {
   const [tourOpen, setTourOpen] = useState(() => !isGallery() && !isOverlay() && tabFromHash(window.location.hash) === "loot" && !isTourDone());
   const [bridgeOnline, setBridgeOnline] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [syncToast, setSyncToast] = useState(false);
   const [pendingSync, setPendingSync] = useState<{ payload: SyncPayload; changes: string[] }>();
   const applySync = async (payload: SyncPayload) => {
@@ -181,6 +183,15 @@ export function App() {
                 <button
                   type="button"
                   className="icon-btn"
+                  onClick={() => setReportOpen(true)}
+                  aria-label="Report a bug"
+                  title="Report a bug"
+                >
+                  <Bug size={17} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
                   onClick={() => setTourOpen(true)}
                   aria-label="Quick tour"
                   title="Quick tour"
@@ -237,6 +248,7 @@ export function App() {
       </footer>
       <Tour open={tourOpen && !gallery} onClose={() => setTourOpen(false)} />
       <SyncModal open={syncOpen && !gallery} onClose={() => setSyncOpen(false)} />
+      <ReportBug open={reportOpen} onClose={() => setReportOpen(false)} where="web" />
       {pendingSync && (
         <SyncConfirm
           changes={pendingSync.changes}

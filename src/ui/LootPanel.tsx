@@ -9,6 +9,7 @@ import { ItemParseError, parseItemText, type ParsedItem } from "../items/parse.t
 import { CURRENCY, UNIQUE_BOOTS } from "../items/samples.ts";
 import { tradeQueryFor, tradeUrl } from "../items/trade.ts";
 import { imageToDataUrl, sendToChat } from "./Chat.tsx";
+import { noteLastItem } from "../report/send.ts";
 import { HelpTip } from "./HelpTip.tsx";
 import { ItemTooltip } from "./ItemTooltip.tsx";
 import { useConnected } from "./useAi.ts";
@@ -74,6 +75,7 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
   const run = useRef(0);
 
   async function read(text: string) {
+    noteLastItem(text);
     const id = ++run.current;
     setJudging(false);
     setVerdict(undefined);

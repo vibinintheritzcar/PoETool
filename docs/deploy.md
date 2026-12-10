@@ -20,6 +20,21 @@ Cloudflare serves the files in `dist/` itself. [worker/index.ts](../worker/index
   the base branch, so a PR can't change how it publishes. They run only for branches of this
   repository, not forks.
 
+## Bug reports (GitHub token)
+"Report a bug" in the app and the overlay posts to `/api/report`, and the Worker opens a GitHub
+issue labelled `player-report` (`worker/report.ts`). Until the token is set, the form says reports
+aren't switched on. To switch them on:
+1. GitHub → Settings → Developer settings → **Fine-grained tokens** → Generate new token. Pick
+   only the `PoETool` repository, and give it **Issues: Read and write** (nothing else).
+2. In the repo folder: `node tools/deploy/node_modules/wrangler/bin/wrangler.js secret put GITHUB_TOKEN`
+   and paste the token. It takes effect at once, without a deploy.
+3. Optional: create the `player-report` label in the repo so reports are easy to filter (without
+   it, issues are still created, unlabelled).
+
+The token can only open and edit issues in this one repository. To stop reports, delete the
+secret (`wrangler secret delete GITHUB_TOKEN`) or the token. Reports are limited to 3 a minute
+from one address (`ratelimits` in `wrangler.jsonc`).
+
 ## Run locally
 ```
 pnpm worker:dev

@@ -2481,6 +2481,63 @@ button.row-head {
   color: var(--text);
 }
 
+/* ---- Report a bug ---- */
+.report-modal {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.report-form {
+  display: grid;
+  gap: 8px;
+}
+
+.report-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-top: 4px;
+}
+
+.report-optional {
+  font-weight: 400;
+  color: var(--faint);
+}
+
+.report-form textarea.field {
+  resize: vertical;
+  font: inherit;
+}
+
+.report-trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.report-attach {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.report-done p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+.overlay-report {
+  margin-left: auto;
+}
+
 .sync-toast {
   position: fixed;
   bottom: 20px;

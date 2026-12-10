@@ -12,6 +12,7 @@ Use only these. Ask the owner before adding one.
 | Official trade site | Trade searches | **Links only.** We build trade2 search URLs and open them. We never call or scrape it |
 | PoB codes, pobb.in | A player's or a guide's build | Decoded in the browser (base64 + zlib → XML), read only. pobb.in links are fetched through the Worker (`/api/pobb/<id>`, only the id goes into the URL, cached a day), because pobb.in sends no CORS headers |
 | [Path of Building for PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) tree data | Passive node names, kinds, stats and links | `pnpm data` (`tools/data/build-tree.mjs`) trims the newest `src/TreeData/<version>/tree.json` into `public/data/tree.json` (committed). MIT licence |
+| GitHub Issues API | Bug reports out (write only) | The Worker opens an issue for each "Report a bug" (`worker/report.ts`, D8) with a fine-grained token limited to this repo's issues. It reads nothing back but the new issue's number |
 | Player screenshots | Filling the character, reading items | Sent from the browser to the player's own chosen OpenRouter model |
 
 ## Not allowed
