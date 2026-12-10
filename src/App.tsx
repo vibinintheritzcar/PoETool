@@ -2,6 +2,7 @@ import { HelpCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { finishConnectIfReturning } from "./ai/openrouter.ts";
 import { getSelectedLeague, leagueOptions, loadLeagues, onLeagueChange, resolvePriceLeague, setSelectedLeague, type Leagues } from "./data/prices.ts";
+import { startBridgeSync } from "./sync/bridge.ts";
 import { TABS, tabFromHash, type TabId } from "./tabs.ts";
 import { AscendanciesPanel } from "./ui/AscendanciesPanel.tsx";
 import { BuildPanel } from "./ui/BuildPanel.tsx";
@@ -9,7 +10,7 @@ import { CharacterCard } from "./ui/CharacterCard.tsx";
 import { Chat } from "./ui/Chat.tsx";
 import { ConnectCard } from "./ui/ConnectCard.tsx";
 import { Gallery } from "./ui/Gallery.tsx";
-import { LootPanel } from "./ui/LootPanel.tsx";
+import { LootPanel, OVERLAY_ITEM_EVENT } from "./ui/LootPanel.tsx";
 import { Overlay } from "./ui/Overlay.tsx";
 import { TonightPanel } from "./ui/TonightPanel.tsx";
 import { isTourDone, Tour } from "./ui/Tour.tsx";
@@ -74,6 +75,7 @@ export function App() {
   const [overlay, setOverlay] = useState(isOverlay);
   const [connectError, setConnectError] = useState<string>();
   const [tourOpen, setTourOpen] = useState(() => !isGallery() && !isTourDone());
+  const [bridgeOnline, setBridgeOnline] = useState(false);
   const connected = useConnected();
 
   useEffect(() => {
@@ -84,7 +86,22 @@ export function App() {
     };
     window.addEventListener("hashchange", onHash);
     finishConnectIfReturning().catch((e: Error) => setConnectError(e.message));
-    return () => window.removeEventListener("hashchange", onHash);
+    const stopBridge = startBridgeSync({
+      isOverlayWindow: isOverlay(),
+      onStatus: setBridgeOnline,
+      onItem: (text) => {
+        if (tabFromHash(window.location.hash) !== "loot") {
+          window.location.hash = "#/loot";
+        }
+        window.setTimeout(() => {
+          window.dispatchEvent(new CustomEvent(OVERLAY_ITEM_EVENT, { detail: text }));
+        }, 0);
+      },
+    });
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      stopBridge();
+    };
   }, []);
 
   const tab = TABS.find((t) => t.id === active)!;
@@ -106,6 +123,15 @@ export function App() {
             ))}
           </nav>
           <div className="top-right">
+            {bridgeOnline && (
+              <span
+                className="bridge-pill"
+                title="Desktop overlay connected — hotkeyed items and character details sync automatically"
+              >
+                <span className="dot dot-live" aria-hidden="true" />
+                Overlay
+              </span>
+            )}
             <LeagueStatus />
             {!gallery && (
               <button
