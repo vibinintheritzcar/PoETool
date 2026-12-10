@@ -1,7 +1,7 @@
 // The three parts of Exile Companion. They ship one at a time (docs/decisions.md, D2 to D4):
 // a part moves to "live" only once guildmates use the one before it.
 
-export type TabId = "loot" | "build" | "ascendancies" | "tonight";
+export type TabId = "loot" | "build" | "tree" | "ascendancies" | "tonight";
 export type TabStatus = "live" | "next" | "later";
 
 export interface Tab {
@@ -34,6 +34,17 @@ export const TABS: Tab[] = [
       "Paste the PoB code or pobb.in link from the guide you follow.",
       "Tell it where you are, or paste your own PoB code.",
       "It tracks your steps and explains each one.",
+    ],
+    status: "live",
+  },
+  {
+    id: "tree",
+    label: "Tree",
+    question: "What does the whole passive tree look like, and how do my trees compare?",
+    how: [
+      "Explore the whole passive tree: search, zoom, and click to take passives.",
+      "Keep several named loadouts, or import them from a PoB code or pobb.in link.",
+      "Compare two loadouts: what's only in each, and how their stats differ.",
     ],
     status: "live",
   },

@@ -7,6 +7,9 @@ import { diffStage, progressFromBuild } from "../build/compare.ts";
 import { buildFromCode, loadTree } from "../build/load.ts";
 import { mainSkill, stageForLevel } from "../build/pob.ts";
 import { getBuildState } from "../build/store.ts";
+import { buildGraph, type TreeData } from "../tree/graph.ts";
+import { describeTree } from "../tree/describe.ts";
+import { getTreeState } from "../tree/store.ts";
 import { formatPrice, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
 import { loadWikiUniques, readWiki, searchWiki, type WikiUnique } from "../data/wikiSnapshot.ts";
 import { plainText } from "../items/markup.ts";
@@ -114,6 +117,15 @@ export const TOOL_SPECS: ToolSpec[] = [
       description:
         "Current-patch PoE2 ascendancy trees and what changed from the previous patch (new ascendancies, reworked notables with before/after stats, and removed notables). Omit name to list all ascendancies and which ones were updated.",
       parameters: obj({ name: str("Ascendancy or base class name, e.g. 'Blood Mage' or 'Martial Artist' (optional)") }),
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "passive_tree",
+      description:
+        "The player's active passive tree loadout from the Tree tab: class, ascendancy, points spent, keystones, notables and stat totals, plus how it differs from another saved loadout (the one they picked to compare, or compare_with).",
+      parameters: obj({ compare_with: str("Name of another saved loadout to compare against (optional)") }),
     },
   },
 ];
@@ -261,6 +273,12 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
     const q = { name: s(args.name) || undefined, type: s(args.type) || undefined };
     const label = q.name ? `${q.name} on trade` : `${q.type} on trade`;
     return { text: `Gave the player a trade search button (${league}).`, cards: [{ kind: "trade", url: tradeUrl(league, q), label }] };
+  },
+
+  async passive_tree(args) {
+    const [tree, asc] = await Promise.all([loadTree(), loadAscendancies()]);
+    const text = describeTree(buildGraph(tree as unknown as TreeData), asc.ascendancies, getTreeState(), getCharacter().level, s(args.compare_with) || undefined);
+    return { text };
   },
 
   async lookup_ascendancy(args) {

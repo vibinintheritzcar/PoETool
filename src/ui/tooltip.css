@@ -27,6 +27,12 @@
 .tt-gem-str { --tt-accent: #d9534f; }
 .tt-gem-dex { --tt-accent: #5cb85c; }
 .tt-gem-int { --tt-accent: #5b8fd9; }
+/* Passive tree nodes: small passives grey-brown, notables pale gold, keystones deep gold. */
+.tt-passive-s, .tt-passive-a, .tt-passive-c { --tt-accent: #a39887; }
+.tt-passive-n { --tt-accent: #d8bf7a; }
+.tt-passive-k { --tt-accent: #e0a64a; }
+.tt-passive-j { --tt-accent: #9fb9a8; }
+.tt-passive-asc { --tt-accent: #c9a0dc; }
 
 .tt-head {
   position: relative;

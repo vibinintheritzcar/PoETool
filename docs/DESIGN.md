@@ -310,6 +310,13 @@ Soft but firm corners: 8px for panes, tiles, row cards, gear slots and the compo
 ### Chat
 - `.msg-user` is a `raise` bubble on the right (max 88%); `.msg-assistant` is a sunk bubble full width; `.msg-error` has a red border and text. 10px corners. Lookup results render as cards inside the assistant message.
 
+### Passive tree (Tree tab)
+- **`.tree-pane`** holds a toolbar (`.tree-bar`: loadout select and icon buttons, class and ascendancy selects, search), then the canvas (`.tree-stage`, near-black `bg`), then a legend row. The zoom buttons float top-right in a small panel.
+- **Nodes are the game's art** (icons cut to circles, greyed until taken; the game's frames in three states) once a node is at least 9px across; further out they are plain dots so the whole tree stays readable. Taken lines are gold; lines not taken are `line-strong`.
+- **Gold marks what's taken.** The path a click would take is dashed gold; what a click would refund is red.
+- **Compare** is the one place with a second colour: `--compare-b` (`#c9d4ff`, the same cool white as the keep verdict) marks passives only in the second loadout; only in the first is gold; in both is `text`. Use it nowhere else.
+- **Tooltips** reuse `.tt` with `.tt-passive-{s,n,k,j,asc}` accents (grey-brown, pale gold, deep gold, green-grey, lilac); stat lines in the mod blue.
+
 ### Tip and prices
 - **`.tip`:** a gold-tinted box (`gold-soft`, gold border at 40%) with a gold lightbulb icon. One per plan.
 - **`.price`:** sunk pill-box with a gold tabular value, green/red change and a `faint` note; `.price-thin` uses a dashed border for thin markets.

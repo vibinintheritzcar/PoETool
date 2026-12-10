@@ -86,3 +86,24 @@ The owner chose to add **Ascendancies** as its own top-level tab rather than tuc
   ascendancies, reworked notables (with previous stats) and removed notables.
 - **Interactive 8-point planner + AI tool:** players can click nodes to allocate/prune shortest paths
   up to 8 points, filter to updated ascendancies, and ask the chat via `lookup_ascendancy`.
+
+## D8. A full passive tree with saved loadouts (2026-12-10)
+The owner asked for a full interactive passive tree on 2026-12-10, because players couldn't explore
+the tree or keep different loadouts to compare. This was the owner's call, ahead of guild feedback
+like D3 to D5, and it overrides "one part at a time" and "don't bring back old parts" for this
+feature. The v0 archive's tree was looked at for ideas only; no PoB engine came back.
+
+- **A Tree tab (`#/tree`)** drawn on one canvas from `public/data/tree.json`, which now carries
+  node positions, the lines between them (arcs included) and the class starts. The chosen
+  ascendancy sits in the empty middle, as in game, from `ascendancies.json`.
+- **The game's own art.** The owner asked for the nodes to look as they do in game, so
+  `tools/data/build-tree-art.py` reads Path of Building's texture sheets once and commits two WebP
+  atlases (icons, frames). A new data source, recorded in `docs/data-sources.md`. Far out, nodes
+  are plain dots; the art appears as you zoom in.
+- **Allocating works like PoB:** a click takes the shortest path from what you have; a click on a
+  taken passive refunds it and anything that only hung on it, so nothing is left cut off. Points
+  are level − 1 plus up to 24 quest points.
+- **Loadouts stay in the browser** (`ec.tree`): create, rename, duplicate, delete, import from a PoB
+  code, a pobb.in link or the Build tab's guide and own build (one loadout per stage), and compare
+  two (only in A, only in B, both, and the stats that differ).
+- **The chat sees it** through a `passive_tree` tool.
