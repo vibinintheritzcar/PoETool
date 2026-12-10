@@ -637,11 +637,10 @@ body {
 
 .verdict {
   --v: var(--muted);
-  border: 1px solid color-mix(in srgb, var(--v) 50%, var(--line));
-  border-left: 4px solid var(--v);
+  border: 1px solid color-mix(in srgb, var(--v) 55%, var(--line));
   border-radius: 8px;
   padding: 10px 14px;
-  background: var(--bg);
+  background: color-mix(in srgb, var(--v) 9%, var(--bg));
   width: 100%;
 }
 
