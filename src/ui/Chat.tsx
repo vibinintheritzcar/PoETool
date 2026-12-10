@@ -16,7 +16,7 @@ interface Entry {
 const STORE = "ec.chat";
 const KEEP = 40;
 const HISTORY = 12;
-const SUGGESTIONS = ["What should I do next?", "Where do I get more Spirit?", "What do my resistances need to be for the next act?"];
+export const SUGGESTIONS = ["What should I do next?", "Where do I get more Spirit?", "What do my resistances need to be for the next act?"];
 
 /** Other parts of the app (the Loot tab) can hand the chat a message or screenshot. */
 export function sendToChat(text: string, image?: string) {
