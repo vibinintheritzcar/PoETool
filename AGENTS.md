@@ -49,9 +49,11 @@ owner's say-so.
 | `worker/index.ts` | Worker for `/api/*` only: health, art, `/api/ninja/*` (`ninja.ts`), `/api/pobb/<id>` (a pobb.in build's code). All read-only and edge-cached; prices only for leagues poe.ninja lists. No wiki route: the wiki blocks Workers |
 | `src/build/` | Build tab logic: `pob.ts` decodes PoB codes and reads stages (trees, skill sets, item sets paired by title), `pobItem.ts` PoB item text, `compare.ts` what's left (gems, nearest passives), `store.ts` guide/own build/ticks in localStorage, `load.ts` pobb.in and the tree |
 | `src/ui/BuildPanel.tsx` | The Build tab |
+| `src/ascendancies/data.ts` | Ascendancy tree loader, class grouping and 8-point path planner |
+| `src/ui/AscendanciesPanel.tsx` | The Ascendancies tab: all current-patch trees, `0.4 → 0.5` reworked/new diffs, 8-point planner |
 | `src/tonight/plan.ts` | Tonight: the market summary for the AI, the plan request (JSON) and its parser |
 | `src/ui/TonightPanel.tsx` | The Tonight tab: one sentence in, a checklist with prices out |
-| `public/data/tree.json` | Passive tree from Path of Building (`tools/data/build-tree.mjs`, run by `pnpm data`) |
+| `public/data/tree.json`, `public/data/ascendancies.json` | Passive tree and ascendancy trees + patch diff from Path of Building (`tools/data/build-tree.mjs`, run by `pnpm data`) |
 | `src/data/wikiSnapshot.ts` | Search and read the wiki snapshot in the browser; unique item stats |
 | `public/data/wiki/` | The wiki snapshot (committed): `index.json` for search, `pages/<n>.json` text shards, `uniques.json` |
 | `tools/data/build-wiki.mjs` | Rebuilds the wiki snapshot (`pnpm wiki`), weekly and on patch day. `wikitext.mjs` turns wikitext into plain text |
@@ -73,6 +75,7 @@ pnpm wiki         # rebuild the wiki snapshot (5–8 minutes, polite)
 
 ## Status
 - Redesign ("Tooltip First", 2026-12-10): the game's item tooltip is the centrepiece and the verdict is stamped on it. Near-black panes, condensed caps, one gold accent. Built from three owner-approved mockups; see DESIGN.md.
+- Ascendancies tab (D7, 2026-12-10): interactive browser for all 22 patch `0.5` ascendancy trees with automatic `0.4 → 0.5` new/reworked/removed diffs, 8-point path planning, and the chat's `lookup_ascendancy` tool.
 - M0 Restart: done. The page shows the three parts and what comes first.
 - Tooltips and game data: item tooltips (pasted or from a base type) and skill/support gem
   tooltips at any level, with glossary hovers. The Loot tab has a paste box that shows the tooltip.
