@@ -7,6 +7,7 @@ import { Chat } from "./ui/Chat.tsx";
 import { ConnectCard } from "./ui/ConnectCard.tsx";
 import { Gallery } from "./ui/Gallery.tsx";
 import { LootPanel } from "./ui/LootPanel.tsx";
+import { TonightPanel } from "./ui/TonightPanel.tsx";
 import { useConnected } from "./ui/useAi.ts";
 
 const isGallery = () => window.location.hash === "#/gallery";
@@ -62,7 +63,7 @@ export function App() {
                 tab.id === "loot" ? (
                   <LootPanel />
                 ) : (
-                  tab.id === "build" && <BuildPanel />
+                  tab.id === "build" ? <BuildPanel /> : <TonightPanel />
                 )
               ) : (
                 <ol className="how">

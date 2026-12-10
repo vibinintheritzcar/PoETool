@@ -36,3 +36,14 @@ holds for Tonight: it starts once guildmates use Loot and Build.
 - **Players can paste their own PoB** to compare with the guide automatically. Without one, they
   tick off gems and passives by hand (ticking a passive counts the points on the way to it).
 - **pobb.in links go through the Worker** (`/api/pobb/<id>`): pobb.in sends no CORS headers.
+
+## D4. Tonight starts before guild feedback too (2026-12-10)
+The owner chose to start Tonight (M3) right after Build, without waiting for guildmates. All three
+tabs are now live; the overlay (M4) is what's left.
+
+- **One sentence in, a checklist out.** The player says how long they have and what they want; the
+  AI answers in JSON (steps with minutes, things to sell and buy, a tip). No forms.
+- **Grounded in prices:** the prompt carries a short poe.ninja summary (the most valuable liquid
+  items per category, and 7-day risers), the character and the guide's current stage. Sell and buy
+  names are priced from poe.ninja again before they're shown.
+- The plan and its ticks stay in the browser (localStorage `ec.tonight`).

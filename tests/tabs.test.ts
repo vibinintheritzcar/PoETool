@@ -12,6 +12,6 @@ test("unknown or empty hash falls back to Loot", () => {
   assert.equal(tabFromHash("#/plan"), "loot");
 });
 
-test("only one part is next at a time", () => {
-  assert.equal(TABS.filter((tab) => tab.status === "next").length, 1);
+test("at most one part is next at a time", () => {
+  assert.ok(TABS.filter((tab) => tab.status === "next").length <= 1);
 });
