@@ -1,4 +1,4 @@
-import { ImagePlus, MessagesSquare, SendHorizontal, Settings2, SquarePen } from "lucide-react";
+import { ImagePlus, MessagesSquare, SendHorizontal, Settings2, SquarePen, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ask } from "../ai/agent.ts";
 import { CreditError, forgetKey, getModel, groupModels, loadModels, pickFreeModel, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
@@ -128,7 +128,7 @@ function ModelPicker() {
   );
 }
 
-export function Chat() {
+export function Chat({ onClose }: { onClose?: () => void } = {}) {
   const [entries, setEntries] = useState<Entry[]>(loadEntries);
   const [input, setInput] = useState("");
   const [image, setImage] = useState<string>();
@@ -208,6 +208,11 @@ export function Chat() {
           <button className="icon-btn" onClick={() => setSettings((s) => !s)} aria-expanded={settings} aria-label="Chat settings" title="Chat settings">
             <Settings2 aria-hidden="true" />
           </button>
+          {onClose && (
+            <button className="icon-btn" onClick={onClose} aria-label="Close the chat" title="Close">
+              <X aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
       {settings && (

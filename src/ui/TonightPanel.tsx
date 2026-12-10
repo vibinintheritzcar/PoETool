@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatPrice, onLeagueChange, priceFor, type PriceAnswer } from "../data/prices.ts";
 import { makePlan, type Plan, type StepKind } from "../tonight/plan.ts";
 import { sendToChat } from "./Chat.tsx";
+import { openChat } from "./ChatDock.tsx";
 import { HelpTip } from "./HelpTip.tsx";
 import { useConnected } from "./useAi.ts";
 
@@ -124,7 +125,12 @@ export function TonightPanel() {
               ))}
             </div>
           ) : (
-            <p className="hint">Connect AI on the right to generate a plan.</p>
+            <p className="hint">
+              <button type="button" className="link" onClick={openChat}>
+                Connect AI
+              </button>{" "}
+              in the chat to generate a plan.
+            </p>
           )}
           {error && (
             <p className="paste-error" role="alert">

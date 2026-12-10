@@ -1,4 +1,4 @@
-import { MessagesSquare } from "lucide-react";
+import { MessagesSquare, X } from "lucide-react";
 import { useState } from "react";
 import { DEFAULT_MODEL, FREE_DEFAULT_MODEL, looksLikeKey, saveKey, setModel, startConnect } from "../ai/openrouter.ts";
 import { SUGGESTIONS } from "./Chat.tsx";
@@ -8,7 +8,7 @@ import { HelpTip } from "./HelpTip.tsx";
  * The chat panel before the AI is connected: quiet controls with "?" hover popovers for details.
  * In the overlay (verdictsOnly) there's no chat, so it only asks to connect for verdicts.
  */
-export function ConnectCard({ error, verdictsOnly = false }: { error?: string; verdictsOnly?: boolean }) {
+export function ConnectCard({ error, verdictsOnly = false, onClose }: { error?: string; verdictsOnly?: boolean; onClose?: () => void }) {
   const [limit, setLimit] = useState(2);
   const [freeFirst, setFreeFirst] = useState(true);
   const [remember, setRemember] = useState(true);
@@ -36,6 +36,11 @@ export function ConnectCard({ error, verdictsOnly = false }: { error?: string; v
                 : "Looks up poe.ninja prices, the PoE2 wiki, gems, ascendancies, and your build guide. Uses your own OpenRouter account — free models are available."
             }
           />
+          {onClose && (
+            <button className="icon-btn" onClick={onClose} aria-label="Close the chat" title="Close">
+              <X aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
       <div className="pane-body">
