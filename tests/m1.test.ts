@@ -66,7 +66,9 @@ test("league selection: honours valid choice, falls back cleanly", () => {
   assert.equal(leagueOptions(leagues).length, 4);
   assert.deepEqual(resolvePriceLeague(leagues, undefined), { league: "Dawn of the Hunt", lastLeague: false });
   assert.deepEqual(resolvePriceLeague(leagues, "Hardcore Dawn of the Hunt"), { league: "Hardcore Dawn of the Hunt", lastLeague: false });
-  assert.deepEqual(resolvePriceLeague(leagues, "Runes of Aldur"), { league: "Runes of Aldur", lastLeague: true });
+  // A stale choice pointing to an ended last league auto-upgrades to the newly live challenge league.
+  assert.deepEqual(resolvePriceLeague(leagues, "Runes of Aldur"), { league: "Dawn of the Hunt", lastLeague: false });
+  assert.deepEqual(resolvePriceLeague(leagues, "Standard"), { league: "Standard", lastLeague: false });
   assert.deepEqual(resolvePriceLeague(leagues, "Nonexistent League"), { league: "Dawn of the Hunt", lastLeague: false });
   // Between leagues (no current): defaults to last league.
   const between = { last: "Runes of Aldur", standard: "Standard" };

@@ -103,11 +103,11 @@ export function leagueOptions(l: Leagues): LeagueOption[] {
   return out;
 }
 
-/** The active league to query prices for: the player's choice (if valid), else current, else last, else Standard. */
+/** The active league to query prices for: the player's choice (auto-upgraded from an ended last league once a new league is live), else current, else last, else Standard. */
 export function resolvePriceLeague(l: Leagues, chosen = getSelectedLeague()): { league: string; lastLeague: boolean } {
   const opts = leagueOptions(l);
   const hit = chosen ? opts.find((o) => o.name === chosen) : undefined;
-  if (hit) return { league: hit.name, lastLeague: !!hit.last };
+  if (hit && !(hit.last && l.current)) return { league: hit.name, lastLeague: !!hit.last };
   if (l.current) return { league: l.current, lastLeague: false };
   if (l.last) return { league: l.last, lastLeague: true };
   return { league: l.standard, lastLeague: false };
