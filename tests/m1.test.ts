@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseVerdict } from "../src/ai/verdict.ts";
-import { formatPrice, toAnswer } from "../src/data/prices.ts";
+import { formatPrice, leagueOptions, resolvePriceLeague, toAnswer } from "../src/data/prices.ts";
 import { parseItemText } from "../src/items/parse.ts";
 import { RARE_RING, UNIQUE_BOOTS, CURRENCY, MAGIC_WAND_ADVANCED } from "../src/items/samples.ts";
 import { tradeQueryFor, tradeUrl } from "../src/items/trade.ts";
@@ -48,4 +48,27 @@ test("prices: divine and exalted, formatted the way players say it", () => {
   assert.equal(formatPrice(p), "10 ex");
   assert.equal(formatPrice({ divine: 2.345, exalted: 1172 }), "2.3 div");
   assert.equal(formatPrice({ divine: 0.001, exalted: 0.5 }), "under 1 ex");
+});
+
+test("league selection: honours valid choice, falls back cleanly", () => {
+  const leagues = {
+    current: "Dawn of the Hunt",
+    last: "Runes of Aldur",
+    standard: "Standard",
+    all: [
+      { name: "Dawn of the Hunt" },
+      { name: "Hardcore Dawn of the Hunt", hardcore: true },
+      { name: "Runes of Aldur", last: true },
+      { name: "Standard" },
+    ],
+  };
+  assert.equal(leagueOptions(leagues).length, 4);
+  assert.deepEqual(resolvePriceLeague(leagues, undefined), { league: "Dawn of the Hunt", lastLeague: false });
+  assert.deepEqual(resolvePriceLeague(leagues, "Hardcore Dawn of the Hunt"), { league: "Hardcore Dawn of the Hunt", lastLeague: false });
+  assert.deepEqual(resolvePriceLeague(leagues, "Runes of Aldur"), { league: "Runes of Aldur", lastLeague: true });
+  assert.deepEqual(resolvePriceLeague(leagues, "Nonexistent League"), { league: "Dawn of the Hunt", lastLeague: false });
+  // Between leagues (no current): defaults to last league.
+  const between = { last: "Runes of Aldur", standard: "Standard" };
+  assert.deepEqual(resolvePriceLeague(between, undefined), { league: "Runes of Aldur", lastLeague: true });
+  assert.deepEqual(resolvePriceLeague(between, "Standard"), { league: "Standard", lastLeague: false });
 });

@@ -2,7 +2,7 @@ import { ClipboardPaste, Image, MessageCircleQuestion, ScanSearch, Search, Spark
 import { useEffect, useRef, useState } from "react";
 import { judgeItem, type Verdict } from "../ai/verdict.ts";
 import { findBase, loadItems } from "../data/gameData.ts";
-import { formatPrice, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
+import { formatPrice, onLeagueChange, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
 import { ItemParseError, parseItemText, type ParsedItem } from "../items/parse.ts";
 import { UNIQUE_BOOTS } from "../items/samples.ts";
 import { tradeQueryFor, tradeUrl } from "../items/trade.ts";
@@ -107,7 +107,12 @@ export function LootPanel() {
     }
   }
 
-  // Ask for a verdict as soon as the price lookup has settled, if the AI is connected.
+  // Re-check price and trade link when the player switches leagues in the top bar.
+  useEffect(() => {
+    if (!result?.text) return;
+    return onLeagueChange(() => void read(result.text));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result?.text]);
   const ready = result && "trade" in result;
   useEffect(() => {
     if (ready && connected && !verdict && !judging) void judge(result);
