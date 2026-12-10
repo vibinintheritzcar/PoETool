@@ -6,12 +6,10 @@
 //   GET /api/art/<path>              a game picture from RePoE (item art, skill icons)
 //   GET /api/ninja/leagues           current, last and Standard league names
 //   GET /api/ninja/prices?league=    every price poe.ninja has for a league, in one list
-//   GET /api/wiki/search?q=          PoE2 wiki search
-//   GET /api/wiki/page?title=        a wiki page's plain text
-// Everything is read-only and cached at the edge.
+// Everything is read-only and cached at the edge. The wiki is not here: its bot protection
+// blocks Workers, so the app reads a weekly snapshot instead (tools/data/build-wiki.mjs).
 
 import { LEAGUE_TTL, leagues, PRICE_TTL, prices } from "./ninja.ts";
-import { page, search, WIKI_TTL } from "./wiki.ts";
 
 interface Env {
   ASSETS: Fetcher;
@@ -85,21 +83,8 @@ async function api(request: Request, url: URL, ctx: ExecutionContext): Promise<R
       if (![known.current, known.last, known.standard].includes(league)) return json(400, { error: "league" });
       return await cached(request, ctx, PRICE_TTL, async () => json(200, await prices(league), PRICE_TTL));
     }
-    if (path === "/api/wiki/search") {
-      const q = (url.searchParams.get("q") ?? "").trim();
-      if (!q || q.length > 200) return json(400, { error: "query" });
-      return await cached(request, ctx, WIKI_TTL, async () => json(200, { results: await search(q) }, WIKI_TTL));
-    }
-    if (path === "/api/wiki/page") {
-      const title = (url.searchParams.get("title") ?? "").trim();
-      if (!title || title.length > 200) return json(400, { error: "title" });
-      return await cached(request, ctx, WIKI_TTL, async () => {
-        const p = await page(title);
-        return p ? json(200, p, WIKI_TTL) : json(404, { error: "no-page" });
-      });
-    }
   } catch (e) {
-    // The upstream's status only (e.g. "wiki 403"): nothing about the player.
+    // The upstream's status only (e.g. "poe.ninja 503"): nothing about the player.
     return json(502, { error: "upstream", detail: e instanceof Error ? e.message : "unknown" });
   }
   return json(404, { error: "not-found" });

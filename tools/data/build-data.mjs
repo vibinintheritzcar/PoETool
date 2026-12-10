@@ -155,7 +155,8 @@ for (const [id, k] of Object.entries(keywords)) {
 
 // ---- Write ----
 const meta = { source: SOURCE, built: new Date().toISOString().slice(0, 10) };
-rmSync(OUT, { recursive: true, force: true });
+// Only what this script writes: public/data/wiki/ is the wiki snapshot (build-wiki.mjs).
+rmSync(join(OUT, "gems"), { recursive: true, force: true });
 mkdirSync(join(OUT, "gems"), { recursive: true });
 const write = (file, data) => writeFileSync(join(OUT, file), JSON.stringify(data));
 write("items.json", { ...meta, classes, bases, uniques: uniqueItems });

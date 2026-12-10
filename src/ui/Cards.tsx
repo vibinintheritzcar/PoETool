@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import type { Card } from "../ai/tools.ts";
 import { loadItems, type ItemData } from "../data/gameData.ts";
 import { formatPrice, type PriceAnswer } from "../data/prices.ts";
-import { baseToItem } from "../items/baseItem.ts";
+import { loadWikiUniques, type WikiUnique } from "../data/wikiSnapshot.ts";
+import { baseToItem, uniqueToItem } from "../items/baseItem.ts";
 import { ItemTooltip } from "./ItemTooltip.tsx";
 import { SkillTooltip } from "./SkillTooltip.tsx";
 
@@ -32,12 +33,29 @@ function BaseCard({ name }: { name: string }) {
   return base && data ? <ItemTooltip item={baseToItem(name, base, data.classes[base.c])} /> : null;
 }
 
+/** A unique's tooltip from the wiki snapshot, for when nobody pasted one. */
+export function UniqueCard({ name }: { name: string }) {
+  const [data, setData] = useState<ItemData>();
+  const [wiki, setWiki] = useState<WikiUnique>();
+  useEffect(() => {
+    loadItems().then(setData).catch(() => {});
+    loadWikiUniques()
+      .then((u) => setWiki(u[name]))
+      .catch(() => {});
+  }, [name]);
+  if (!data || !wiki) return null;
+  const base = wiki.base ? data.bases[wiki.base] : undefined;
+  return <ItemTooltip item={uniqueToItem(name, wiki, base, base ? data.classes[base.c] : wiki.class)} />;
+}
+
 export function CardView({ card }: { card: Card }) {
   switch (card.kind) {
     case "gem":
       return <SkillTooltip name={card.name} level={card.level} />;
     case "base":
       return <BaseCard name={card.name} />;
+    case "unique":
+      return <UniqueCard name={card.name} />;
     case "prices":
       return (
         <div className="price-list">
