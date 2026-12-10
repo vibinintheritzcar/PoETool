@@ -43,7 +43,10 @@ owner's say-so.
 | `src/data/prices.ts` | poe.ninja prices via the Worker; current league, else last league (labelled) |
 | `src/items/trade.ts` | Official trade2 search links (links only) |
 | `src/ui/` (M1) | `LootPanel`, `Chat` (images, cards, model picker), `CharacterCard` (click to edit), `ConnectCard`, `Cards` |
-| `worker/index.ts` | Worker for `/api/*` only: health, art, `/api/ninja/*` (`ninja.ts`), `/api/wiki/*` (`wiki.ts`). All read-only and edge-cached; prices only for leagues poe.ninja lists |
+| `worker/index.ts` | Worker for `/api/*` only: health, art, `/api/ninja/*` (`ninja.ts`). All read-only and edge-cached; prices only for leagues poe.ninja lists. No wiki route: the wiki blocks Workers |
+| `src/data/wikiSnapshot.ts` | Search and read the wiki snapshot in the browser; unique item stats |
+| `public/data/wiki/` | The wiki snapshot (committed): `index.json` for search, `pages/<n>.json` text shards, `uniques.json` |
+| `tools/data/build-wiki.mjs` | Rebuilds the wiki snapshot (`pnpm wiki`), weekly and on patch day. `wikitext.mjs` turns wikitext into plain text |
 | `tests/` | `node --test` unit tests, written in TypeScript |
 | `wrangler.jsonc` | Cloudflare config: Worker `poetool`, domain poe2.ritzcar.dev |
 | `tools/deploy/` | Pinned wrangler for CI. PR previews use the base branch's copy |
@@ -57,6 +60,7 @@ pnpm test
 pnpm build        # typecheck + build into dist/
 pnpm worker:dev   # build, then run the Worker and app together with wrangler (needed for pictures)
 pnpm data         # rebuild public/data/ from RePoE
+pnpm wiki         # rebuild the wiki snapshot (5–8 minutes, polite)
 ```
 
 ## Status
@@ -66,7 +70,9 @@ pnpm data         # rebuild public/data/ from RePoE
   The item samples are written from the known format: add real pastes from guildmates to
   `src/items/samples.ts` (and a test) whenever an item reads wrong.
 - Not built from RePoE yet, on purpose: mod tiers and roll ranges (`mods.json`, 9 MB). Ctrl+Alt+C
-  already shows tiers. Unique stats aren't in the export, but pasted items carry them.
+  already shows tiers. Unique stats come from the wiki snapshot instead.
+- Wiki snapshot: the chat's wiki lookups and unique tooltips read `public/data/wiki/`, a copy the
+  owner refreshes weekly with `pnpm wiki`. The live wiki can't be called (bot protection).
 - M1 Loot + Ask: built. Connect your own OpenRouter key (default model
   `deepseek/deepseek-v4.1-flash-1017`, changeable in chat settings), character card filled by the
   chat or by hand, Loot verdict + poe.ninja price + trade link for a pasted item, stash screenshots

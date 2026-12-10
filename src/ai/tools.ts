@@ -3,6 +3,7 @@
 import { describe, getCharacter, updateCharacter, type Character } from "../character/store.ts";
 import { findGem, loadAugments, loadGem, loadGems, loadItems } from "../data/gameData.ts";
 import { formatPrice, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
+import { loadWikiUniques, readWiki, searchWiki, type WikiUnique } from "../data/wikiSnapshot.ts";
 import { plainText } from "../items/markup.ts";
 import { tradeUrl } from "../items/trade.ts";
 import type { ToolSpec } from "./openrouter.ts";
@@ -12,7 +13,8 @@ export type Card =
   | { kind: "base"; name: string }
   | { kind: "prices"; prices: PriceAnswer[] }
   | { kind: "trade"; url: string; label: string }
-  | { kind: "wiki"; title: string; url: string };
+  | { kind: "wiki"; title: string; url: string }
+  | { kind: "unique"; name: string };
 
 export interface ToolResult {
   text: string;
@@ -119,17 +121,17 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
   },
 
   async search_wiki(args) {
-    const res = await fetch(`/api/wiki/search?q=${encodeURIComponent(s(args.query).slice(0, 200))}`);
-    if (!res.ok) return { text: "The wiki search didn't answer." };
-    const { results } = (await res.json()) as { results: { title: string; snippet: string }[] };
-    return { text: results.length ? results.map((r) => `${r.title}: ${r.snippet}`).join("\n") : "No wiki pages found." };
+    const results = await searchWiki(s(args.query).slice(0, 200));
+    return { text: results.length ? results.map((r) => `${r.title}: ${r.summary}`).join("\n") : "No wiki pages found. Try other words, or answer from what you know and say you couldn't check." };
   },
 
   async read_wiki(args) {
-    const res = await fetch(`/api/wiki/page?title=${encodeURIComponent(s(args.title).slice(0, 200))}`);
-    if (!res.ok) return { text: "No wiki page with that title." };
-    const p = (await res.json()) as { title: string; url: string; text: string; truncated: boolean };
-    return { text: `${p.title} (${p.url})\n${p.text}${p.truncated ? "\n[page shortened]" : ""}`, cards: [{ kind: "wiki", title: p.title, url: p.url }] };
+    const p = await readWiki(s(args.title).slice(0, 200));
+    if (!p) return { text: "No wiki page with that title. Use search_wiki for the exact title." };
+    return {
+      text: `${p.title} (${p.url}, copy from ${p.built})\n${p.text}${p.truncated ? "\n[page shortened]" : ""}`,
+      cards: [{ kind: "wiki", title: p.title, url: p.url }],
+    };
   },
 
   async lookup_gem(args) {
@@ -179,7 +181,18 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
     }
     const uniqueName = ci(data.uniques);
     if (uniqueName) {
-      return { text: `${uniqueName} is a unique ${data.uniques[uniqueName].c}. Its stats aren't in the game data: use search_wiki or read_wiki for them.` };
+      const u = (await loadWikiUniques().catch(() => ({}) as Record<string, WikiUnique>))[uniqueName];
+      if (!u) return { text: `${uniqueName} is a unique ${data.uniques[uniqueName].c}. Its stats aren't in our data: try read_wiki.` };
+      return {
+        text: [
+          `${uniqueName}, unique ${u.base ?? data.uniques[uniqueName].c}${u.lvl ? `, level ${u.lvl}` : ""} (stats from the wiki; ranges are possible rolls)`,
+          u.implicits?.length && `Implicits: ${u.implicits.join("; ")}`,
+          u.explicits?.length && `Stats: ${u.explicits.join("; ")}`,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        cards: [{ kind: "unique", name: uniqueName }],
+      };
     }
     return { text: `Nothing called "${name}" in the game data.` };
   },

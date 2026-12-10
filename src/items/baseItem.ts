@@ -46,3 +46,33 @@ export function baseToItem(name: string, base: BaseItem, className?: string): Pa
     sanctified: false,
   };
 }
+
+/** A unique from the wiki snapshot as a pasted item: requirements and stats (rolls shown as ranges). */
+export function uniqueToItem(
+  name: string,
+  wiki: { base?: string; lvl?: number; implicits?: string[]; explicits?: string[]; flavour?: string[] },
+  base?: BaseItem,
+  className?: string,
+): ParsedItem {
+  const item = base && wiki.base ? baseToItem(wiki.base, base, className) : undefined;
+  return {
+    itemClass: className,
+    rarity: "Unique",
+    name,
+    baseType: wiki.base,
+    tags: [],
+    // Base properties are left out: the unique's own mods change them (more armour, more damage).
+    properties: [],
+    requirements: { ...item?.requirements, level: wiki.lvl ?? item?.requirements.level },
+    mods: [
+      ...(wiki.implicits ?? []).map((text) => ({ text, kind: "implicit" as const })),
+      ...(wiki.explicits ?? []).map((text) => ({ text, kind: "explicit" as const })),
+    ],
+    description: [],
+    flavour: wiki.flavour ?? [],
+    corrupted: false,
+    unidentified: false,
+    mirrored: false,
+    sanctified: false,
+  };
+}
