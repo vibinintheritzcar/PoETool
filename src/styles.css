@@ -26,7 +26,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  max-width: 880px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 0 20px;
 }
@@ -98,12 +98,6 @@ body {
   align-content: start;
 }
 
-.intro {
-  margin: 0;
-  color: var(--muted);
-  font-size: 1.05rem;
-  max-width: 60ch;
-}
 
 .panel {
   background: var(--surface);
@@ -147,22 +141,8 @@ body {
   gap: 8px;
 }
 
-.ask {
-  border: 1px dashed var(--line);
-  border-radius: var(--radius);
-  padding: 20px 28px;
-}
 
-.ask h2 {
-  font-size: 1rem;
-  margin: 0 0 6px;
-  color: var(--teal);
-}
 
-.ask p {
-  margin: 0;
-  color: var(--muted);
-}
 
 .foot {
   padding: 20px 0 28px;
@@ -171,11 +151,6 @@ body {
   font-size: 0.85rem;
 }
 
-.paste {
-  margin-top: 24px;
-  display: grid;
-  gap: 10px;
-}
 
 .paste-label {
   font-weight: 600;
@@ -202,18 +177,7 @@ body {
   color: #e48a6f;
 }
 
-.paste-result {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding-top: 8px;
-}
 
-.paste-next {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
 
 .gallery h1 {
   margin: 0;
@@ -239,4 +203,515 @@ body {
   border-radius: 6px;
   padding: 4px 8px;
   margin-bottom: 12px;
+}
+
+/* ---- Layout: the part on the left, character and chat on the right ---- */
+.layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 24px;
+  padding: 24px 0;
+  align-items: start;
+}
+
+.layout .main {
+  padding: 0;
+}
+
+.side {
+  display: grid;
+  gap: 16px;
+  position: sticky;
+  top: 16px;
+}
+
+@media (max-width: 980px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    position: static;
+  }
+}
+
+/* ---- Buttons ---- */
+.btn {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 14px;
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn-primary {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #1b1408;
+}
+
+.btn-trade {
+  border-color: #4a3f2c;
+  color: var(--gold);
+}
+
+.btn:focus-visible,
+.link:focus-visible,
+.chip:focus-visible,
+.char-value:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--teal);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.chip {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.chip:hover {
+  border-color: var(--teal);
+}
+
+/* ---- Character card ---- */
+.char,
+.connect,
+.chat {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+
+.char-head,
+.chat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.char h2,
+.chat h2,
+.connect h2 {
+  font-size: 1rem;
+  margin: 0 0 8px;
+}
+
+.char-empty {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.char-fields {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 14px;
+  font-size: 0.92rem;
+}
+
+.char-field {
+  display: contents;
+}
+
+.char-field dt {
+  color: var(--muted);
+  padding: 3px 0;
+}
+
+.char-field dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.char-value {
+  background: none;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  padding: 3px 4px;
+  margin-left: -4px;
+  border-radius: 4px;
+  cursor: text;
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.char-value:hover {
+  background: var(--bg);
+}
+
+.char-unset {
+  color: #5d554a;
+}
+
+.char-field input {
+  width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--teal);
+  border-radius: 4px;
+  padding: 2px 4px;
+  font: inherit;
+}
+
+/* ---- Connect ---- */
+.connect p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.connect a {
+  color: var(--teal);
+}
+
+.connect-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 0.92rem;
+}
+
+.connect-check {
+  justify-content: flex-start;
+}
+
+.connect select,
+.chat-model select,
+.connect-paste input {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font: inherit;
+}
+
+.connect .btn-primary {
+  width: 100%;
+  margin: 4px 0 12px;
+}
+
+.connect-small {
+  font-size: 0.85rem !important;
+}
+
+.connect-error {
+  color: #e48a6f !important;
+}
+
+.connect-paste {
+  display: flex;
+  gap: 8px;
+}
+
+.connect-paste input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---- Chat ---- */
+.chat {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px - 260px);
+  min-height: 360px;
+}
+
+@media (max-width: 980px) {
+  .chat {
+    max-height: none;
+  }
+}
+
+.chat-tools {
+  display: flex;
+  gap: 14px;
+  font-size: 0.88rem;
+}
+
+.chat-settings {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+
+.chat-model {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.chat-model select {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+
+.chat-log {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 10px 2px;
+}
+
+.chat-empty {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.msg {
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.93rem;
+  min-width: 0;
+}
+
+.msg p {
+  margin: 0 0 6px;
+}
+
+.msg p:last-child {
+  margin-bottom: 0;
+}
+
+.msg ul {
+  margin: 4px 0 6px;
+  padding-left: 1.2em;
+}
+
+.msg-user {
+  background: #2a2219;
+  justify-self: end;
+  max-width: 88%;
+  white-space: pre-wrap;
+}
+
+.msg-assistant {
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.msg-error {
+  border-color: #6b3526;
+  color: #e48a6f;
+}
+
+.msg-busy {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+}
+
+.msg-meta {
+  color: #6f685c;
+  font-size: 0.78rem;
+  margin-top: 4px !important;
+}
+
+.cards {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  justify-items: start;
+}
+
+.chat-input {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.chat-input textarea {
+  width: 100%;
+  resize: none;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+}
+
+.chat-input textarea:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+
+.chat-actions {
+  display: flex;
+  justify-content: space-between;
+}
+
+.chat-attached {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+
+.chat-attached img {
+  max-height: 56px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+}
+
+/* ---- Loot ---- */
+.loot {
+  display: grid;
+  gap: 10px;
+}
+
+.loot-or {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.loot-or input {
+  display: none;
+}
+
+.loot-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+  padding-top: 8px;
+}
+
+.loot-side {
+  flex: 1;
+  min-width: 220px;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.verdict {
+  --v: var(--muted);
+  border: 1px solid color-mix(in srgb, var(--v) 55%, var(--line));
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--v) 9%, var(--bg));
+  width: 100%;
+}
+
+.verdict-equip { --v: #5cb85c; }
+.verdict-keep { --v: var(--teal); }
+.verdict-sell { --v: var(--gold); }
+.verdict-salvage { --v: #b48a5a; }
+.verdict-vendor { --v: #8a8274; }
+
+.verdict-label {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--v);
+}
+
+.verdict-headline {
+  margin: 2px 0 6px;
+}
+
+.verdict ul {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.verdict-wait {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* ---- Prices and sources ---- */
+.price-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+}
+
+.price {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+  background: var(--bg);
+  border: 1px solid #4a3f2c;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.9rem;
+}
+
+.price-thin {
+  border-style: dashed;
+}
+
+.price-value {
+  color: var(--gold);
+  font-weight: 650;
+}
+
+.price-up { color: #5cb85c; font-size: 0.8rem; }
+.price-down { color: #d9534f; font-size: 0.8rem; }
+.price-note { color: #6f685c; font-size: 0.78rem; }
+
+.credit {
+  color: #6f685c;
+  font-size: 0.78rem;
+}
+
+.source {
+  color: var(--teal);
+  font-size: 0.88rem;
 }

@@ -38,7 +38,12 @@ owner's say-so.
 | `src/ui/` | `ItemTooltip`, `SkillTooltip`, `Markup` (glossary on hover), `PasteItem`, `Gallery` (`#/gallery`, every tooltip kind on one page) |
 | `public/data/` | Game data built from RePoE (committed): items, gems (one file each), augments, keywords |
 | `tools/data/build-data.mjs` | Rebuilds `public/data/`. Run `pnpm data` on patch day and commit |
-| `worker/index.ts` | Worker for `/api/*` only: `/api/health`, `/api/art/*` (game pictures from RePoE, cached at the edge) |
+| `src/ai/` | `openrouter.ts` (connect with PKCE, key storage, models, chat calls), `tools.ts` (what the AI can look up; each tool can return a card), `agent.ts` (system prompt and tool loop), `verdict.ts` (Loot keep/sell/equip) |
+| `src/character/store.ts` | The player's character in localStorage, with a React hook |
+| `src/data/prices.ts` | poe.ninja prices via the Worker; current league, else last league (labelled) |
+| `src/items/trade.ts` | Official trade2 search links (links only) |
+| `src/ui/` (M1) | `LootPanel`, `Chat` (images, cards, model picker), `CharacterCard` (click to edit), `ConnectCard`, `Cards` |
+| `worker/index.ts` | Worker for `/api/*` only: health, art, `/api/ninja/*` (`ninja.ts`), `/api/wiki/*` (`wiki.ts`). All read-only and edge-cached; prices only for leagues poe.ninja lists |
 | `tests/` | `node --test` unit tests, written in TypeScript |
 | `wrangler.jsonc` | Cloudflare config: Worker `poetool`, domain poe2.ritzcar.dev |
 | `tools/deploy/` | Pinned wrangler for CI. PR previews use the base branch's copy |
@@ -62,5 +67,10 @@ pnpm data         # rebuild public/data/ from RePoE
   `src/items/samples.ts` (and a test) whenever an item reads wrong.
 - Not built from RePoE yet, on purpose: mod tiers and roll ranges (`mods.json`, 9 MB). Ctrl+Alt+C
   already shows tiers. Unique stats aren't in the export, but pasted items carry them.
-- Next, M1: Loot + Ask (OpenRouter connect, character card, item paste and screenshots, prices,
-  trade links, wiki chat). See docs/decisions.md.
+- M1 Loot + Ask: built. Connect your own OpenRouter key (default model
+  `deepseek/deepseek-v4.1-flash-1017`, changeable in chat settings), character card filled by the
+  chat or by hand, Loot verdict + poe.ninja price + trade link for a pasted item, stash screenshots
+  sent to the chat, chat with wiki/price/gem/item lookups shown as cards. **Next: show 3–5
+  guildmates before starting Build (D2).**
+- Between leagues poe.ninja only prices Standard currency, so prices fall back to the last league
+  and say "last league". Trade links use the running league, else Standard.

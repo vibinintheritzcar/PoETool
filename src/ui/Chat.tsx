@@ -1,0 +1,255 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ask } from "../ai/agent.ts";
+import { forgetKey, getModel, loadModels, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
+import type { Card } from "../ai/tools.ts";
+import { CardList } from "./Cards.tsx";
+
+interface Entry {
+  role: "user" | "assistant";
+  text: string;
+  hadImage?: boolean;
+  cards?: Card[];
+  cost?: number;
+  error?: boolean;
+}
+
+const STORE = "ec.chat";
+const KEEP = 40;
+const HISTORY = 12;
+const SUGGESTIONS = ["What should I do next?", "Where do I get more Spirit?", "What do my resistances need to be for the next act?"];
+
+/** Other parts of the app (the Loot tab) can hand the chat a message or screenshot. */
+export function sendToChat(text: string, image?: string) {
+  window.dispatchEvent(new CustomEvent("ec-chat-send", { detail: { text, image } }));
+}
+
+function loadEntries(): Entry[] {
+  try {
+    return JSON.parse(localStorage.getItem(STORE) ?? "[]") as Entry[];
+  } catch {
+    return [];
+  }
+}
+
+/** Shrinks a screenshot to at most 1600px on its long side, as JPEG, to keep the AI cheap. */
+export async function imageToDataUrl(file: Blob): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+/** Just enough formatting for model answers: paragraphs, bullet lists and **bold**. */
+function Formatted({ text }: { text: string }) {
+  const inline = (s: string) => s.split(/(\*\*[^*]+\*\*)/g).map((part, i) => (part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part));
+  const blocks: ReactNode[] = [];
+  let list: string[] = [];
+  const flush = () => {
+    if (list.length) blocks.push(<ul key={blocks.length}>{list.map((l, i) => <li key={i}>{inline(l)}</li>)}</ul>);
+    list = [];
+  };
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    const bullet = line.match(/^(?:[-*•]|\d+\.)\s+(.*)$/);
+    if (bullet) list.push(bullet[1]);
+    else {
+      flush();
+      if (line) blocks.push(<p key={blocks.length}>{inline(line.replace(/^#+\s*/, ""))}</p>);
+    }
+  }
+  flush();
+  return <>{blocks}</>;
+}
+
+function ModelPicker() {
+  const [models, setModels] = useState<ModelInfo[]>();
+  const [current, setCurrent] = useState(getModel);
+  useEffect(() => {
+    loadModels().then(setModels).catch(() => {});
+  }, []);
+  const list = models?.filter((m) => m.images || m.id === current).slice(0, 60) ?? [];
+  if (models && !list.some((m) => m.id === current)) list.unshift({ id: current, name: current, inPrice: 0, outPrice: 0, images: false });
+  return (
+    <label className="chat-model">
+      Model
+      <select
+        value={current}
+        onChange={(e) => {
+          setModel(e.target.value);
+          setCurrent(e.target.value);
+        }}
+      >
+        {!models && <option value={current}>{current}</option>}
+        {list.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.name} {m.inPrice ? `($${m.inPrice.toFixed(2)} / $${m.outPrice.toFixed(2)})` : ""}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export function Chat() {
+  const [entries, setEntries] = useState<Entry[]>(loadEntries);
+  const [input, setInput] = useState("");
+  const [image, setImage] = useState<string>();
+  const [busy, setBusy] = useState<string>();
+  const [settings, setSettings] = useState(false);
+  const abort = useRef<AbortController>(undefined);
+  const end = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    localStorage.setItem(STORE, JSON.stringify(entries.slice(-KEEP)));
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [entries, busy]);
+
+  async function send(text: string, img?: string) {
+    const prompt = text.trim() || (img ? "What can you tell from this screenshot? Save anything about my character." : "");
+    if (!prompt || busy) return;
+    const history: Message[] = entries
+      .filter((e) => !e.error)
+      .slice(-HISTORY)
+      .map((e) => ({ role: e.role, content: e.text + (e.hadImage ? " [screenshot]" : "") }) as Message);
+    const content: string | ContentPart[] = img ? [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: img } }] : prompt;
+    setEntries((es) => [...es, { role: "user", text: prompt, hadImage: !!img }]);
+    setInput("");
+    setImage(undefined);
+    setBusy("Thinking");
+    abort.current = new AbortController();
+    try {
+      const turn = await ask(history, { role: "user", content }, setBusy, abort.current.signal);
+      setEntries((es) => [...es, { role: "assistant", text: turn.text, cards: turn.cards, cost: turn.cost }]);
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) {
+        setEntries((es) => [...es, { role: "assistant", text: e instanceof Error ? e.message : String(e), error: true }]);
+      }
+    } finally {
+      setBusy(undefined);
+    }
+  }
+
+  useEffect(() => {
+    const on = (e: Event) => {
+      const { text, image: img } = (e as CustomEvent<{ text: string; image?: string }>).detail;
+      void send(text, img);
+    };
+    window.addEventListener("ec-chat-send", on);
+    return () => window.removeEventListener("ec-chat-send", on);
+  });
+
+  async function attach(file: File | undefined | null) {
+    if (file && file.type.startsWith("image/")) setImage(await imageToDataUrl(file));
+  }
+
+  return (
+    <section
+      className="chat"
+      aria-label="Ask anything"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        void attach(e.dataTransfer.files[0]);
+      }}
+    >
+      <div className="chat-head">
+        <h2>Ask anything</h2>
+        <div className="chat-tools">
+          {entries.length > 0 && (
+            <button className="link" onClick={() => setEntries([])} disabled={!!busy}>
+              New chat
+            </button>
+          )}
+          <button className="link" onClick={() => setSettings((s) => !s)} aria-expanded={settings}>
+            Settings
+          </button>
+        </div>
+      </div>
+      {settings && (
+        <div className="chat-settings">
+          <ModelPicker />
+          <button className="link" onClick={() => forgetKey()}>
+            Disconnect
+          </button>
+        </div>
+      )}
+      <div className="chat-log" aria-live="polite">
+        {entries.length === 0 && (
+          <div className="chat-empty">
+            {SUGGESTIONS.map((s) => (
+              <button key={s} className="chip" onClick={() => send(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+        {entries.map((e, i) => (
+          <div key={i} className={`msg msg-${e.role}${e.error ? " msg-error" : ""}`}>
+            {e.role === "assistant" && !e.error ? <Formatted text={e.text} /> : <p>{e.text}</p>}
+            {e.hadImage && <p className="msg-meta">with a screenshot</p>}
+            {e.cards && <CardList cards={e.cards} />}
+            {e.cost ? <p className="msg-meta">cost ${e.cost < 0.001 ? e.cost.toFixed(5) : e.cost.toFixed(4)}</p> : null}
+          </div>
+        ))}
+        {busy && (
+          <div className="msg msg-assistant msg-busy">
+            <p>{busy}…</p>
+            <button className="link" onClick={() => abort.current?.abort()}>
+              Stop
+            </button>
+          </div>
+        )}
+        <div ref={end} />
+      </div>
+      <form
+        className="chat-input"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send(input, image);
+        }}
+      >
+        {image && (
+          <div className="chat-attached">
+            <img src={image} alt="Screenshot to send" />
+            <button type="button" className="link" onClick={() => setImage(undefined)}>
+              Remove
+            </button>
+          </div>
+        )}
+        <textarea
+          rows={2}
+          value={input}
+          placeholder="Ask, or paste a screenshot…"
+          aria-label="Message"
+          onChange={(e) => setInput(e.target.value)}
+          onPaste={(e) => {
+            const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
+            if (file) {
+              e.preventDefault();
+              void attach(file);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              void send(input, image);
+            }
+          }}
+        />
+        <div className="chat-actions">
+          <button type="button" className="btn" onClick={() => fileInput.current?.click()} aria-label="Attach a screenshot">
+            Screenshot
+          </button>
+          <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => void attach(e.target.files?.[0])} />
+          <button className="btn btn-primary" disabled={!!busy || (!input.trim() && !image)}>
+            Send
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}

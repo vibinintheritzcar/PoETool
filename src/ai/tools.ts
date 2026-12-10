@@ -1,0 +1,211 @@
+// What the AI can look up or change. Each tool returns text for the model and, where it helps, a
+// card for the chat to show (a tooltip, a price, a link), so answers aren't walls of text.
+import { describe, getCharacter, updateCharacter, type Character } from "../character/store.ts";
+import { findGem, loadAugments, loadGem, loadGems, loadItems } from "../data/gameData.ts";
+import { formatPrice, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
+import { plainText } from "../items/markup.ts";
+import { tradeUrl } from "../items/trade.ts";
+import type { ToolSpec } from "./openrouter.ts";
+
+export type Card =
+  | { kind: "gem"; name: string; level: number }
+  | { kind: "base"; name: string }
+  | { kind: "prices"; prices: PriceAnswer[] }
+  | { kind: "trade"; url: string; label: string }
+  | { kind: "wiki"; title: string; url: string };
+
+export interface ToolResult {
+  text: string;
+  cards?: Card[];
+}
+
+const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: "object", properties, required });
+const str = (description: string) => ({ type: "string", description });
+
+export const TOOL_SPECS: ToolSpec[] = [
+  {
+    type: "function",
+    function: {
+      name: "update_character",
+      description:
+        "Save what you learn about the player's character (from what they say or a screenshot). Only include fields you're sure of. An empty string clears a field.",
+      parameters: obj({
+        name: str("Character name"),
+        class: str("Base class, e.g. Witch, Warrior, Ranger, Monk, Mercenary, Sorceress, Huntress, Druid"),
+        ascendancy: str("Ascendancy, e.g. Infernalist"),
+        level: { type: "integer", description: "Character level 1-100" },
+        progress: str("Where they are, e.g. 'Act 3', 'Interlude', 'Maps tier 12'"),
+        skills: { type: "array", items: { type: "string" }, description: "Main skill gems in use" },
+        goal: str("What they want to achieve"),
+        notes: str("Anything else useful: weak spots, budget, guide they follow"),
+      }),
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "price_check",
+      description:
+        "Current trade prices from poe.ninja for currency, runes, soul cores, essences, omens, fragments, uncut and lineage gems, and uniques. Not for rare items: those have no market price.",
+      parameters: obj({ names: { type: "array", items: { type: "string" }, description: "Exact item names" } }, ["names"]),
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "search_wiki",
+      description: "Search the PoE2 wiki. Use it for mechanics, quests, bosses, areas and anything you aren't sure about. Then read_wiki the best page.",
+      parameters: obj({ query: str("Search words") }, ["query"]),
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "read_wiki",
+      description: "Read a PoE2 wiki page's text by its exact title (from search_wiki).",
+      parameters: obj({ title: str("Page title") }, ["title"]),
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "lookup_gem",
+      description: "A skill, spirit or support gem from the game data: tags, description and its stats at a level. Shows the player its tooltip.",
+      parameters: obj({ name: str("Gem name"), level: { type: "integer", description: "Gem level, default 1" } }, ["name"]),
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "lookup_item",
+      description:
+        "A base type, unique name, rune or soul core from the game data: class, requirements, properties, implicits or socket effects. Shows the player its tooltip when it's a base type.",
+      parameters: obj({ name: str("Item name") }, ["name"]),
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "trade_link",
+      description: "Give the player a button that opens the official trade site searching for an item.",
+      parameters: obj({ name: str("Unique name, if it's a unique"), type: str("Base type or stackable item name") }, ["type"]),
+    },
+  },
+];
+
+type Args = Record<string, unknown>;
+const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
+  async update_character(args) {
+    const change: Partial<Character> = {};
+    for (const k of ["name", "class", "ascendancy", "progress", "goal", "notes"] as const) if (typeof args[k] === "string") change[k] = s(args[k]);
+    if (args.level !== undefined) change.level = Number(args.level);
+    if (Array.isArray(args.skills)) change.skills = args.skills.map(String);
+    const c = updateCharacter(change);
+    return { text: `Saved. Character now: ${describe(c)}` };
+  },
+
+  async price_check(args) {
+    const names = (Array.isArray(args.names) ? args.names : [args.names]).map(String).slice(0, 12);
+    const found = await priceFor(names);
+    const missing = names.filter((n) => !found.some((f) => f.name.toLowerCase() === n.toLowerCase()));
+    const lines = found.map(
+      (p) =>
+        `${p.name}: ${formatPrice(p)} (${p.divine} divine = ${p.exalted} exalted), ${p.league}${p.lastLeague ? " (last league; no league is running now)" : ""}${p.thin ? ", few listings so unreliable" : ""}${p.change !== undefined ? `, ${Math.round(p.change)}% over 7 days` : ""}`,
+    );
+    if (missing.length) lines.push(`No price for: ${missing.join(", ")} (rare items, very cheap items and misspelt names have none).`);
+    return { text: lines.join("\n"), cards: found.length ? [{ kind: "prices", prices: found }] : undefined };
+  },
+
+  async search_wiki(args) {
+    const res = await fetch(`/api/wiki/search?q=${encodeURIComponent(s(args.query).slice(0, 200))}`);
+    if (!res.ok) return { text: "The wiki search didn't answer." };
+    const { results } = (await res.json()) as { results: { title: string; snippet: string }[] };
+    return { text: results.length ? results.map((r) => `${r.title}: ${r.snippet}`).join("\n") : "No wiki pages found." };
+  },
+
+  async read_wiki(args) {
+    const res = await fetch(`/api/wiki/page?title=${encodeURIComponent(s(args.title).slice(0, 200))}`);
+    if (!res.ok) return { text: "No wiki page with that title." };
+    const p = (await res.json()) as { title: string; url: string; text: string; truncated: boolean };
+    return { text: `${p.title} (${p.url})\n${p.text}${p.truncated ? "\n[page shortened]" : ""}`, cards: [{ kind: "wiki", title: p.title, url: p.url }] };
+  },
+
+  async lookup_gem(args) {
+    const found = findGem(await loadGems(), s(args.name));
+    if (!found) return { text: `No gem called "${s(args.name)}" in the game data.` };
+    const [name, gem] = found;
+    const detail = await loadGem(gem.id);
+    const level = Math.max(1, Math.round(Number(args.level) || 1));
+    const lines = (detail.sets ?? []).flatMap((set) => [...(set.static ?? []), ...(set.levels?.[String(level)] ?? set.levels?.["1"] ?? [])]);
+    const cost = detail.levels?.[String(level)]?.cost;
+    return {
+      text: [
+        `${name} (${gem.type} gem; tags: ${gem.tags?.join(", ") || "none"})`,
+        plainText(detail.support ?? detail.description ?? ""),
+        cost && `Cost at level ${level}: ${Object.entries(cost).map(([k, v]) => `${v} ${k}`).join(", ")}`,
+        `Stats at level ${level}:`,
+        ...lines.map((l) => `- ${plainText(l)}`),
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      cards: [{ kind: "gem", name, level }],
+    };
+  },
+
+  async lookup_item(args) {
+    const name = s(args.name);
+    const data = await loadItems();
+    const ci = (rec: Record<string, unknown>) => Object.keys(rec).find((k) => k.toLowerCase() === name.toLowerCase());
+    const baseName = ci(data.bases);
+    if (baseName) {
+      const b = data.bases[baseName];
+      const augments = await loadAugments();
+      const aug = augments[baseName];
+      return {
+        text: [
+          `${baseName}: ${data.classes[b.c] ?? b.c}`,
+          b.lvl && `Requires level ${b.lvl}`,
+          b.props && `Properties: ${JSON.stringify(b.props)}`,
+          b.implicits?.length && `Implicits: ${b.implicits.map(plainText).join("; ")}`,
+          b.desc && plainText(b.desc),
+          aug && `Socket effects: ${Object.entries(aug.effects).map(([k, v]) => `${k}: ${v.map(plainText).join(" ")}`).join(" | ")}`,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        cards: [{ kind: "base", name: baseName }],
+      };
+    }
+    const uniqueName = ci(data.uniques);
+    if (uniqueName) {
+      return { text: `${uniqueName} is a unique ${data.uniques[uniqueName].c}. Its stats aren't in the game data: use search_wiki or read_wiki for them.` };
+    }
+    return { text: `Nothing called "${name}" in the game data.` };
+  },
+
+  async trade_link(args) {
+    const league = await tradeLeague();
+    const q = { name: s(args.name) || undefined, type: s(args.type) || undefined };
+    const label = q.name ? `${q.name} on trade` : `${q.type} on trade`;
+    return { text: `Gave the player a trade search button (${league}).`, cards: [{ kind: "trade", url: tradeUrl(league, q), label }] };
+  },
+};
+
+export async function runTool(name: string, rawArgs: string): Promise<ToolResult> {
+  const handler = handlers[name];
+  if (!handler) return { text: `There's no tool called ${name}.` };
+  let args: Args;
+  try {
+    args = rawArgs ? (JSON.parse(rawArgs) as Args) : {};
+  } catch {
+    return { text: "The tool's arguments weren't valid JSON." };
+  }
+  try {
+    return await handler(args);
+  } catch (e) {
+    return { text: `The ${name} tool failed: ${e instanceof Error ? e.message : String(e)}` };
+  }
+}
+
+export const characterLine = () => describe(getCharacter());
