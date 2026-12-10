@@ -2,11 +2,11 @@
 
 # Exile Companion
 
-**A Path of Exile 2 companion built for our guild — price checks, build guides, patch `0.5` ascendancy trees, session planning, and an AI chat that knows your character.**
+**A Path of Exile 2 companion built for our guild — price checks, build guides, ascendancy trees with patch diffs, session planning, and an AI chat that knows your character.**
 
 [![Live App](https://img.shields.io/badge/Live_App-poe2.ritzcar.dev-f5c542?style=for-the-badge)](https://poe2.ritzcar.dev)
 [![Windows Overlay](https://img.shields.io/badge/Windows_Overlay-Download_Release-1e2027?style=for-the-badge&logo=windows)](https://github.com/vibinintheritzcar/PoETool/releases)
-[![Patch 0.5](https://img.shields.io/badge/PoE2_Data-Patch_0.5-1e2027?style=for-the-badge)](https://poe2.ritzcar.dev/#/ascendancies)
+[![PoE2 1.0 Ready](https://img.shields.io/badge/PoE2-1.0_Ready-1e2027?style=for-the-badge)](https://poe2.ritzcar.dev/#/ascendancies)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1e2027?style=for-the-badge)](LICENSE)
 
 <br />
@@ -25,7 +25,7 @@ Exile Companion brings the tabs players usually juggle between maps into one qui
 |---|---|
 | **Loot** | Paste any item (`Ctrl+C` → `Ctrl+V`, or `Ctrl+Alt+C` for mod tiers), drop a stash screenshot, or press your overlay hotkey in game. Shows the game-accurate tooltip + 2D art, live [poe.ninja](https://poe.ninja/poe2) price & 7-day trend, official trade search link, recent item history, and an AI keep/sell/equip verdict tailored to your character. |
 | **Build** | Paste any Path of Building code or `pobb.in` link. Tracks your current stage's missing gems, nearest passive notables & keystones, and guide gear against your character (or your own PoB export). |
-| **Ascendancies** | Interactive browser for all **22 patch `0.5` ascendancy trees** with automatic `0.4 → 0.5` **New / Reworked / Removed** diffs, a persisted 8-point shortest-path planner, and shareable `#/ascendancies/<slug>` links. |
+| **Ascendancies** | Interactive browser for every **PoE2 ascendancy tree** with automatic patch-over-patch **New / Reworked / Removed** diffs (currently comparing `0.4 → 0.5`, automatically updates to `0.5 → 1.0` when `pnpm data` runs on 1.0), a persisted 8-point shortest-path planner, and shareable `#/ascendancies/<slug>` links. |
 | **Plan** | Type how long you have and what you want (*"An hour, I want currency"*). Generates a timed session checklist with priced sell/buy targets from current league prices. |
 | **Ask anything** | Always-on chat panel that looks up live poe.ninja prices, the PoE2 wiki snapshot, gems, base/unique items, ascendancy reworks, and your active build guide. |
 
@@ -33,11 +33,11 @@ Exile Companion brings the tabs players usually juggle between maps into one qui
 
 ## Feature Showcase
 
-### Patch `0.5` Ascendancies & Automatic Rework Diffs
-Filter to the **11 new or reworked ascendancies** in `0.5`, inspect exact `0.4 → 0.5` stat changes on reworked notables, plan an 8-point path on the radial tree (saved automatically in your browser), and share any tree directly to Discord with the **Link** button.
+### Ascendancies & Automatic Patch Rework Diffs
+Filter to newly added or reworked ascendancies, inspect exact before/after stat changes on reworked notables, plan an 8-point path on the radial tree (saved automatically in your browser), and share any tree directly to Discord with the **Link** button.
 
 <p align="center">
-  <img src="docs/screenshots/ascendancies.png" alt="Exile Companion — Patch 0.5 Ascendancies browser showing Martial Artist radial tree and notable inspector" width="900" />
+  <img src="docs/screenshots/ascendancies.png" alt="Exile Companion — Ascendancies browser showing Martial Artist radial tree and notable inspector" width="900" />
 </p>
 
 ### Windows Desktop Overlay
@@ -71,7 +71,7 @@ The **web app** at [poe2.ritzcar.dev](https://poe2.ritzcar.dev) works with **zer
 ## Getting Started
 
 ### 1. Use the Web App (Zero Install)
-Open [**poe2.ritzcar.dev**](https://poe2.ritzcar.dev). Prices, item tooltips, Build guides, and all 22 patch `0.5` Ascendancies work immediately without signing in.
+Open [**poe2.ritzcar.dev**](https://poe2.ritzcar.dev). Prices, item tooltips, Build guides, and all Ascendancies work immediately without signing in.
 
 ### 2. Optional: Connect Free AI via OpenRouter
 To unlock **Loot verdicts**, **Ask anything**, and **Plan**:

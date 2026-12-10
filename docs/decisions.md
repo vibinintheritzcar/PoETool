@@ -77,7 +77,7 @@ maxroll, mobalytics) and picked "Tooltip First" from three such directions.
   `docs/design/`. DESIGN.md records the system.
 
 ## D7. Ascendancies tab (2026-12-10)
-Guildmates asked for one place to browse all updated and reworked ascendancy trees for patch `0.5`.
+Guildmates asked for one place to browse all updated and reworked ascendancy trees for PoE2 (ready for `1.0` launch).
 The owner chose to add **Ascendancies** as its own top-level tab rather than tucking it inside Build.
 
 - **Data from PoB (`tools/data/build-tree.mjs`):** alongside `public/data/tree.json`, `pnpm data`
