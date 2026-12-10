@@ -1,5 +1,6 @@
 import { History, Image, MessageCircleQuestion, ScanSearch, Search, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { CreditError, pickFreeModel } from "../ai/openrouter.ts";
 import { judgeItem, type Verdict } from "../ai/verdict.ts";
 import { findBase, loadItems } from "../data/gameData.ts";
 import { formatPrice, onLeagueChange, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
@@ -62,7 +63,7 @@ export function LootPanel() {
   const [error, setError] = useState<string>();
   const [verdict, setVerdict] = useState<Verdict>();
   const [judging, setJudging] = useState(false);
-  const [verdictError, setVerdictError] = useState<string>();
+  const [verdictError, setVerdictError] = useState<{ text: string; credit?: boolean }>();
   const run = useRef(0);
 
   async function read(text: string) {
@@ -109,7 +110,9 @@ export function LootPanel() {
       const v = await judgeItem(r.text, r.price);
       if (id === run.current) setVerdict(v);
     } catch (e) {
-      if (id === run.current) setVerdictError(e instanceof Error ? e.message : String(e));
+      if (id === run.current) {
+        setVerdictError({ text: e instanceof Error ? e.message : String(e), credit: e instanceof CreditError });
+      }
     } finally {
       if (id === run.current) setJudging(false);
     }
@@ -259,7 +262,18 @@ export function LootPanel() {
           )}
           {verdictError && (
             <p className="paste-error" role="alert">
-              {verdictError}{" "}
+              {verdictError.text}{" "}
+              {verdictError.credit && (
+                <>
+                  <button
+                    className="link"
+                    onClick={() => void pickFreeModel().then(() => judge(result))}
+                  >
+                    Switch to a free model &amp; retry
+                  </button>
+                  {" · "}
+                </>
+              )}
               <button className="link" onClick={() => judge(result)}>
                 Try again
               </button>

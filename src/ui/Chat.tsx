@@ -1,7 +1,7 @@
 import { ImagePlus, MessagesSquare, SendHorizontal, Settings2, SquarePen } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ask } from "../ai/agent.ts";
-import { forgetKey, getModel, groupModels, loadModels, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
+import { CreditError, forgetKey, getModel, groupModels, loadModels, pickFreeModel, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
 import type { Card } from "../ai/tools.ts";
 import { CardList } from "./Cards.tsx";
 
@@ -12,6 +12,7 @@ interface Entry {
   cards?: Card[];
   cost?: number;
   error?: boolean;
+  creditError?: boolean;
 }
 
 const STORE = "ec.chat";
@@ -70,6 +71,9 @@ function ModelPicker() {
   const [current, setCurrent] = useState(getModel);
   useEffect(() => {
     loadModels().then(setModels).catch(() => {});
+    const onModel = () => setCurrent(getModel());
+    window.addEventListener("ec-ai-model", onModel);
+    return () => window.removeEventListener("ec-ai-model", onModel);
   }, []);
   const grouped = models ? groupModels(models) : undefined;
   const freeList = grouped?.free ?? [];
@@ -157,7 +161,10 @@ export function Chat() {
       setEntries((es) => [...es, { role: "assistant", text: turn.text, cards: turn.cards, cost: turn.cost }]);
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) {
-        setEntries((es) => [...es, { role: "assistant", text: e instanceof Error ? e.message : String(e), error: true }]);
+        setEntries((es) => [
+          ...es,
+          { role: "assistant", text: e instanceof Error ? e.message : String(e), error: true, creditError: e instanceof CreditError },
+        ]);
       }
     } finally {
       setBusy(undefined);
@@ -225,6 +232,25 @@ export function Chat() {
         {entries.map((e, i) => (
           <div key={i} className={`msg msg-${e.role}${e.error ? " msg-error" : ""}`}>
             {e.role === "assistant" && !e.error ? <Formatted text={e.text} /> : <p>{e.text}</p>}
+            {e.creditError && (
+              <p className="msg-meta">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() =>
+                    void pickFreeModel().then((id) =>
+                      setEntries((es) =>
+                        es.map((entry, idx) =>
+                          idx === i ? { ...entry, error: false, creditError: false, text: `Switched to free model (${id}). Send your message again.` } : entry,
+                        ),
+                      ),
+                    )
+                  }
+                >
+                  Switch to a free model
+                </button>
+              </p>
+            )}
             {e.hadImage && <p className="msg-meta">with a screenshot</p>}
             {e.cards && <CardList cards={e.cards} />}
             {e.cost ? <p className="msg-meta">cost ${e.cost < 0.001 ? e.cost.toFixed(5) : e.cost.toFixed(4)}</p> : null}

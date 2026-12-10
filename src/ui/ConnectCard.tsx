@@ -1,15 +1,20 @@
 import { MessagesSquare } from "lucide-react";
 import { useState } from "react";
-import { looksLikeKey, saveKey, startConnect } from "../ai/openrouter.ts";
+import { DEFAULT_MODEL, FREE_DEFAULT_MODEL, looksLikeKey, saveKey, setModel, startConnect } from "../ai/openrouter.ts";
 import { SUGGESTIONS } from "./Chat.tsx";
 import { HelpTip } from "./HelpTip.tsx";
 
 /** The chat panel before the AI is connected: quiet controls with "?" hover popovers for details. */
 export function ConnectCard({ error }: { error?: string }) {
   const [limit, setLimit] = useState(2);
+  const [freeFirst, setFreeFirst] = useState(true);
   const [remember, setRemember] = useState(true);
   const [paste, setPaste] = useState(false);
   const [key, setKey] = useState("");
+
+  function applyPreferredModel() {
+    setModel(freeFirst ? FREE_DEFAULT_MODEL : DEFAULT_MODEL);
+  }
 
   return (
     <section className="pane connect" aria-labelledby="connect-title">
@@ -63,10 +68,20 @@ export function ConnectCard({ error }: { error?: string }) {
           </select>
         </div>
         <label className="connect-row connect-check">
+          <input type="checkbox" checked={freeFirst} onChange={(e) => setFreeFirst(e.target.checked)} />
+          Start with a free model ($0)
+        </label>
+        <label className="connect-row connect-check">
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
           Stay connected on this device
         </label>
-        <button className="btn btn-primary btn-wide" onClick={() => startConnect(limit, remember)}>
+        <button
+          className="btn btn-primary btn-wide"
+          onClick={() => {
+            applyPreferredModel();
+            void startConnect(limit, remember);
+          }}
+        >
           Connect with OpenRouter
         </button>
         <p className="connect-small">
@@ -80,7 +95,10 @@ export function ConnectCard({ error }: { error?: string }) {
             className="connect-paste"
             onSubmit={(e) => {
               e.preventDefault();
-              if (looksLikeKey(key)) saveKey(key.trim(), remember);
+              if (looksLikeKey(key)) {
+                applyPreferredModel();
+                saveKey(key.trim(), remember);
+              }
             }}
           >
             <input

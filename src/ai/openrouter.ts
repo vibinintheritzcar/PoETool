@@ -9,10 +9,14 @@ const KEY = "ec.ai.key";
 const PKCE = "ec.ai.pkce";
 const MODEL = "ec.ai.model";
 
-/** Cheap, can call tools and read screenshots. Chosen 2026-12-10 from OpenRouter's list. */
+/** Cheap paid default, can call tools and read screenshots. */
 export const DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash-1017";
 
+/** Free default for $0 OpenRouter accounts, supports tools and images. */
+export const FREE_DEFAULT_MODEL = "meta/muse-ember-1.1:free";
+
 export class AiError extends Error {}
+export class CreditError extends AiError {}
 
 // ---- Key ----
 
@@ -207,8 +211,35 @@ export function loadModels(): Promise<ModelInfo[]> {
   return models;
 }
 
-export const getModel = () => localStorage.getItem(MODEL) ?? DEFAULT_MODEL;
-export const setModel = (id: string) => localStorage.setItem(MODEL, id);
+export const getModel = () => {
+  try {
+    return localStorage.getItem(MODEL) ?? DEFAULT_MODEL;
+  } catch {
+    return DEFAULT_MODEL;
+  }
+};
+
+export const setModel = (id: string) => {
+  try {
+    localStorage.setItem(MODEL, id);
+  } catch {
+    // Ignore storage errors in private mode / tests.
+  }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("ec-ai-model"));
+};
+
+/** Selects the best available free tool-capable model (falling back to FREE_DEFAULT_MODEL). */
+export async function pickFreeModel(): Promise<string> {
+  try {
+    const list = await loadModels();
+    const best = groupModels(list).free[0]?.id ?? FREE_DEFAULT_MODEL;
+    setModel(best);
+    return best;
+  } catch {
+    setModel(FREE_DEFAULT_MODEL);
+    return FREE_DEFAULT_MODEL;
+  }
+}
 
 // ---- Chat ----
 
@@ -262,7 +293,7 @@ export async function complete(messages: Message[], opts: { tools?: ToolSpec[]; 
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
     if (res.status === 401) throw new AiError("OpenRouter didn't accept your key. Connect again.");
-    if (res.status === 402) throw new AiError("Your OpenRouter key is out of credit or past its limit. Top up or raise the limit on openrouter.ai.");
+    if (res.status === 402) throw new CreditError("Out of OpenRouter credit (or $0 balance). Switch to a free model or top up on openrouter.ai.");
     if (res.status === 429) throw new AiError("OpenRouter says slow down. Try again in a moment.");
     throw new AiError(body.error?.message ? `OpenRouter: ${body.error.message}` : `OpenRouter answered ${res.status}.`);
   }
