@@ -1560,6 +1560,29 @@ button.row-head {
   justify-content: flex-start;
 }
 
+.connect-steps {
+  margin: 0 0 14px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.connect-steps strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.connect-hint {
+  margin: -4px 0 12px !important;
+  font-size: 12px !important;
+  line-height: 1.45;
+  color: var(--faint) !important;
+}
+
 .connect-small {
   font-size: 13px !important;
 }

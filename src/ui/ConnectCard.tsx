@@ -25,26 +25,35 @@ export function ConnectCard({ error }: { error?: string }) {
           <li key={s}>{s}</li>
         ))}
       </ul>
-      <h3>Connect your AI to start</h3>
+      <h3>Connect AI (free models available)</h3>
       <p>
-        The AI runs on your own <a href="https://openrouter.ai" target="_blank" rel="noreferrer">OpenRouter</a> account, so you
-        decide what it costs. A typical answer costs well under a cent; a dollar lasts most players weeks.
+        This app connects to <a href="https://openrouter.ai" target="_blank" rel="noreferrer">OpenRouter</a> — one free login
+        that gives you access to free AI models (no credit card needed) or pay-as-you-go models for pennies a week.
       </p>
+      <ol className="connect-steps">
+        <li>Click <strong>Connect with OpenRouter</strong> and sign in with Google, GitHub, or email.</li>
+        <li>Once back here, open the chat gear icon to pick a <strong>free model</strong> (or keep the default).</li>
+        <li>Your key stays in this browser only — our site never sees or stores it.</li>
+      </ol>
       {error && (
         <p className="connect-error" role="alert">
           {error}
         </p>
       )}
       <label className="connect-row">
-        Spend limit for this site
+        Safety spend cap
         <select value={limit} onChange={(e) => setLimit(Number(e.target.value))}>
           {[1, 2, 5, 10].map((n) => (
             <option key={n} value={n}>
-              ${n}
+              ${n} max
             </option>
           ))}
         </select>
       </label>
+      <p className="connect-hint">
+        A hard limit you set on OpenRouter so this site can never spend more than this. Free models always cost $0 — you won&apos;t
+        be charged unless you choose to add credit on OpenRouter.
+      </p>
       <label className="connect-row connect-check">
         <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
         Stay connected on this device
@@ -53,7 +62,7 @@ export function ConnectCard({ error }: { error?: string }) {
         Connect with OpenRouter
       </button>
       <p className="connect-small">
-        You sign in on openrouter.ai and come straight back. Your key stays in this browser: our site never sees it.{" "}
+        You&apos;ll sign in on openrouter.ai and come straight back.{" "}
         <button className="link" onClick={() => setPaste((p) => !p)}>
           {paste ? "Hide" : "I already have a key"}
         </button>

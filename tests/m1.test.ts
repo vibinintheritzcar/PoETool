@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { groupModels, type ModelInfo } from "../src/ai/openrouter.ts";
 import { parseVerdict } from "../src/ai/verdict.ts";
 import { formatPrice, leagueOptions, resolvePriceLeague, toAnswer } from "../src/data/prices.ts";
 import { parseItemText } from "../src/items/parse.ts";
@@ -71,4 +72,24 @@ test("league selection: honours valid choice, falls back cleanly", () => {
   const between = { last: "Runes of Aldur", standard: "Standard" };
   assert.deepEqual(resolvePriceLeague(between, undefined), { league: "Runes of Aldur", lastLeague: true });
   assert.deepEqual(resolvePriceLeague(between, "Standard"), { league: "Standard", lastLeague: false });
+});
+
+test("groupModels surfaces limited-time free and free models first, then paid by price", () => {
+  const sample: ModelInfo[] = [
+    { id: "vendor/expensive", name: "Expensive", inPrice: 5, outPrice: 15, images: true },
+    { id: "vendor/cheap", name: "Cheap", inPrice: 0.1, outPrice: 0.4, images: true },
+    { id: "vendor/text-paid", name: "Text Paid", inPrice: 0.05, outPrice: 0.1, images: false },
+    { id: "qwen/qwen3:free", name: "Qwen3 Free", inPrice: 0, outPrice: 0, images: false, free: true, limitedFree: false },
+    { id: "google/gemini-promo", name: "Gemini Promo", inPrice: 0, outPrice: 0, images: true, free: true, limitedFree: true },
+    { id: "deepseek/deepseek-v3:free", name: "DeepSeek Free", inPrice: 0, outPrice: 0, images: false, free: true, limitedFree: false },
+  ];
+  const { free, paid } = groupModels(sample);
+  assert.deepEqual(
+    free.map((m) => m.id),
+    ["google/gemini-promo", "deepseek/deepseek-v3:free", "qwen/qwen3:free"],
+  );
+  assert.deepEqual(
+    paid.map((m) => m.id),
+    ["vendor/cheap", "vendor/expensive"],
+  );
 });

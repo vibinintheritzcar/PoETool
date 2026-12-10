@@ -93,26 +93,58 @@ export interface ModelInfo {
   inPrice: number;
   outPrice: number;
   images: boolean;
+  /** True when both prompt and completion pricing are $0. */
+  free?: boolean;
+  /** True when $0 without the permanent `:free` suffix (usually a strong limited-time promo/preview model). */
+  limitedFree?: boolean;
+}
+
+/** Well-known strong model families to surface first in the Free & limited-time free group. */
+const TOP_FREE_HINTS = ["deepseek", "qwen", "gemini", "llama", "glm", "kimi", "mistral", "gpt-oss", "nemotron", "step", "minimax", "claude"];
+
+const freeRank = (m: ModelInfo): number => {
+  const id = m.id.toLowerCase();
+  const family = TOP_FREE_HINTS.findIndex((h) => id.includes(h));
+  // Limited-time free promos first, then vision-capable free models, then top families.
+  return (m.limitedFree ? 0 : 100) + (m.images ? 0 : 20) + (family === -1 ? 15 : family);
+};
+
+/** Splits tool-capable models into free/limited-time-free (best first) and paid (cheapest first). */
+export function groupModels(list: ModelInfo[]): { free: ModelInfo[]; paid: ModelInfo[] } {
+  const free = list
+    .filter((m) => m.free || (m.inPrice === 0 && m.outPrice === 0))
+    .sort((a, b) => freeRank(a) - freeRank(b) || a.name.localeCompare(b.name));
+  const paid = list
+    .filter((m) => !(m.free || (m.inPrice === 0 && m.outPrice === 0)) && m.images)
+    .sort((a, b) => a.inPrice + a.outPrice / 4 - (b.inPrice + b.outPrice / 4));
+  return { free, paid };
 }
 
 let models: Promise<ModelInfo[]> | undefined;
 
-/** Models that can use tools, cheapest first. */
+/** Models that can use tools: includes free, limited-time free ($0) and paid models. */
 export function loadModels(): Promise<ModelInfo[]> {
   models ??= fetch(`${API}/models`)
     .then((r) => r.json())
     .then((d: { data: { id: string; name: string; pricing?: { prompt?: string; completion?: string }; supported_parameters?: string[]; architecture?: { input_modalities?: string[] } }[] }) =>
       d.data
-        .filter((m) => m.supported_parameters?.includes("tools"))
-        .map((m) => ({
-          id: m.id,
-          name: m.name,
-          inPrice: Number(m.pricing?.prompt ?? 0) * 1e6,
-          outPrice: Number(m.pricing?.completion ?? 0) * 1e6,
-          images: m.architecture?.input_modalities?.includes("image") ?? false,
-        }))
-        .filter((m) => m.inPrice > 0 || m.id.endsWith(":free"))
-        .sort((a, b) => a.inPrice + a.outPrice / 4 - (b.inPrice + b.outPrice / 4)),
+        .filter((m) => m.supported_parameters?.includes("tools") && m.id !== "openrouter/auto")
+        .map((m) => {
+          const inPrice = Number(m.pricing?.prompt ?? 0) * 1e6;
+          const outPrice = Number(m.pricing?.completion ?? 0) * 1e6;
+          const isZero = inPrice === 0 && outPrice === 0;
+          const hasFreeTag = m.id.endsWith(":free");
+          return {
+            id: m.id,
+            name: m.name,
+            inPrice,
+            outPrice,
+            images: m.architecture?.input_modalities?.includes("image") ?? false,
+            free: isZero || hasFreeTag,
+            limitedFree: isZero && !hasFreeTag,
+          };
+        })
+        .filter((m) => Number.isFinite(m.inPrice) && Number.isFinite(m.outPrice) && m.inPrice >= 0 && m.outPrice >= 0),
     )
     .catch((e) => {
       models = undefined;
