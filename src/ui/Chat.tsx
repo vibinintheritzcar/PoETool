@@ -72,9 +72,13 @@ function ModelPicker() {
     loadModels().then(setModels).catch(() => {});
   }, []);
   const grouped = models ? groupModels(models) : undefined;
-  const freeList = grouped?.free.slice(0, 15) ?? [];
-  const paidList = grouped?.paid.slice(0, 45) ?? [];
-  const hasCurrent = freeList.some((m) => m.id === current) || paidList.some((m) => m.id === current);
+  const freeList = grouped?.free ?? [];
+  const paidList = grouped?.paid ?? [];
+  const premiumList = grouped?.premium ?? [];
+  const hasCurrent =
+    freeList.some((m) => m.id === current) ||
+    paidList.some((m) => m.id === current) ||
+    premiumList.some((m) => m.id === current);
 
   return (
     <label className="chat-model">
@@ -88,7 +92,7 @@ function ModelPicker() {
       >
         {(!models || !hasCurrent) && <option value={current}>{current}</option>}
         {freeList.length > 0 && (
-          <optgroup label="Free & limited-time free">
+          <optgroup label="Free models">
             {freeList.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name} ({m.limitedFree ? "Limited free" : "Free"}
@@ -98,10 +102,19 @@ function ModelPicker() {
           </optgroup>
         )}
         {paidList.length > 0 && (
-          <optgroup label="Paid (cheapest first · supports images)">
+          <optgroup label="Recommended (fast & cheap)">
             {paidList.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name} (${m.inPrice.toFixed(2)} / ${m.outPrice.toFixed(2)})
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {premiumList.length > 0 && (
+          <optgroup label="Premium (costs more)">
+            {premiumList.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} — costs more (${m.inPrice.toFixed(2)} / ${m.outPrice.toFixed(2)})
               </option>
             ))}
           </optgroup>

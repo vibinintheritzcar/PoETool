@@ -99,25 +99,79 @@ export interface ModelInfo {
   limitedFree?: boolean;
 }
 
-/** Well-known strong model families to surface first in the Free & limited-time free group. */
-const TOP_FREE_HINTS = ["deepseek", "qwen", "gemini", "llama", "glm", "kimi", "mistral", "gpt-oss", "nemotron", "step", "minimax", "claude"];
+/** Curated priority patterns for the 3 selector tiers (matched against lowercase model id). */
+const FREE_PICKS = ["muse", "minimax", "glm", "deepseek", "gemma", "nemotron", "qwen", "gemini", "llama"];
+const PAID_PICKS = [
+  "deepseek-v4.1-flash-1017",
+  "muse-spark-1.3-contributor",
+  "muse-spark-1.2-contributor",
+  "hy4-flash",
+  "glm-5.3-flash",
+  "minimax-m3.1-flash",
+  "deepseek-v4.1-flash",
+  "muse-ember",
+  "glm-5.3-flashx",
+  "deepseek-v4-pro",
+  "deepseek-pro",
+  "tencent/hy4",
+  "minimax-m4",
+  "gemini-3.8-flash",
+  "gemini-3.7-flash",
+  "muse-spark-1.3",
+  "glm-5.4",
+  "qwen",
+];
+const PREMIUM_PICKS = ["claude-sonnet-5", "claude-opus-5", "claude-sonnet-4", "claude-opus-4", "gpt-5", "gemini-3-pro", "muse-wonder"];
 
-const freeRank = (m: ModelInfo): number => {
-  const id = m.id.toLowerCase();
-  const family = TOP_FREE_HINTS.findIndex((h) => id.includes(h));
-  // Limited-time free promos first, then vision-capable free models, then top families.
-  return (m.limitedFree ? 0 : 100) + (m.images ? 0 : 20) + (family === -1 ? 15 : family);
+const isVariantNoise = (id: string) =>
+  id.startsWith("~") || id.endsWith(":batch") || id.endsWith(":tee") || id.endsWith(":exacto") || id.startsWith("openrouter/");
+
+const pickRank = (id: string, picks: string[]): number => {
+  const low = id.toLowerCase();
+  const idx = picks.findIndex((p) => low.includes(p));
+  return idx === -1 ? 999 : idx;
 };
 
-/** Splits tool-capable models into free/limited-time-free (best first) and paid (cheapest first). */
-export function groupModels(list: ModelInfo[]): { free: ModelInfo[]; paid: ModelInfo[] } {
-  const free = list
-    .filter((m) => m.free || (m.inPrice === 0 && m.outPrice === 0))
-    .sort((a, b) => freeRank(a) - freeRank(b) || a.name.localeCompare(b.name));
-  const paid = list
-    .filter((m) => !(m.free || (m.inPrice === 0 && m.outPrice === 0)) && m.images)
-    .sort((a, b) => a.inPrice + a.outPrice / 4 - (b.inPrice + b.outPrice / 4));
-  return { free, paid };
+/**
+ * Curates OpenRouter's full list into a short, scannable menu:
+ * - up to 5 free & limited-time free models
+ * - up to 16 fast/value paid models
+ * - up to 2 premium models (labelled as costing more)
+ */
+export function groupModels(list: ModelInfo[]): { free: ModelInfo[]; paid: ModelInfo[]; premium: ModelInfo[] } {
+  const clean = list.filter((m) => !isVariantNoise(m.id));
+  const isFree = (m: ModelInfo) => Boolean(m.free || (m.inPrice === 0 && m.outPrice === 0));
+
+  const free = clean
+    .filter(isFree)
+    .sort(
+      (a, b) =>
+        Number(Boolean(b.limitedFree)) - Number(Boolean(a.limitedFree)) ||
+        Number(b.images) - Number(a.images) ||
+        pickRank(a.id, FREE_PICKS) - pickRank(b.id, FREE_PICKS) ||
+        a.name.localeCompare(b.name),
+    )
+    .slice(0, 5);
+
+  const nonFree = clean.filter((m) => !isFree(m));
+
+  const premium = nonFree
+    .filter((m) => pickRank(m.id, PREMIUM_PICKS) < 999 && m.inPrice >= 1.5)
+    .sort((a, b) => pickRank(a.id, PREMIUM_PICKS) - pickRank(b.id, PREMIUM_PICKS) || a.inPrice - b.inPrice)
+    .slice(0, 2);
+  const premiumIds = new Set(premium.map((m) => m.id));
+
+  const paid = nonFree
+    .filter((m) => !premiumIds.has(m.id) && (pickRank(m.id, PAID_PICKS) < 999 || (m.images && m.inPrice <= 1.5)))
+    .sort((a, b) => {
+      const ra = pickRank(a.id, PAID_PICKS);
+      const rb = pickRank(b.id, PAID_PICKS);
+      if (ra !== rb) return ra - rb;
+      return a.inPrice + a.outPrice / 4 - (b.inPrice + b.outPrice / 4);
+    })
+    .slice(0, 16);
+
+  return { free, paid, premium };
 }
 
 let models: Promise<ModelInfo[]> | undefined;
@@ -128,7 +182,7 @@ export function loadModels(): Promise<ModelInfo[]> {
     .then((r) => r.json())
     .then((d: { data: { id: string; name: string; pricing?: { prompt?: string; completion?: string }; supported_parameters?: string[]; architecture?: { input_modalities?: string[] } }[] }) =>
       d.data
-        .filter((m) => m.supported_parameters?.includes("tools") && m.id !== "openrouter/auto")
+        .filter((m) => m.supported_parameters?.includes("tools") && !isVariantNoise(m.id))
         .map((m) => {
           const inPrice = Number(m.pricing?.prompt ?? 0) * 1e6;
           const outPrice = Number(m.pricing?.completion ?? 0) * 1e6;
