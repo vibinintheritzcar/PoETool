@@ -1070,3 +1070,88 @@ button.gem-chip:focus-visible,
   border-radius: 8px;
   font-size: 0.92rem;
 }
+
+/* ---- Overlay (the Windows tray app's window, #/overlay) ---- */
+.overlay {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.overlay-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.overlay kbd {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  color: var(--text);
+}
+
+.overlay .connect {
+  padding: 14px;
+}
+
+.overlay-char summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-size: 0.9rem;
+}
+
+.overlay-char .char {
+  margin-top: 10px;
+}
+
+.overlay-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.overlay-saved {
+  margin: 0;
+  color: var(--teal);
+  font-size: 0.92rem;
+}
+
+.overlay-listen {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 22px;
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.overlay-listen h2 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 1.15rem;
+}
+
+.overlay-listen p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.overlay-listen .overlay-listen-note {
+  color: var(--text);
+}
+
+.overlay-full {
+  color: var(--muted);
+  font-size: 0.85rem;
+}

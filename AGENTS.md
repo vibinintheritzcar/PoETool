@@ -52,10 +52,12 @@ owner's say-so.
 | `src/data/wikiSnapshot.ts` | Search and read the wiki snapshot in the browser; unique item stats |
 | `public/data/wiki/` | The wiki snapshot (committed): `index.json` for search, `pages/<n>.json` text shards, `uniques.json` |
 | `tools/data/build-wiki.mjs` | Rebuilds the wiki snapshot (`pnpm wiki`), weekly and on patch day. `wikitext.mjs` turns wikitext into plain text |
+| `src/ui/Overlay.tsx` | `#/overlay`: the compact Loot view the overlay window shows; items arrive as `ec-overlay-item` events. Also where players change the hotkey (`src/overlay/hotkey.ts` names the press) |
+| `overlay/` | M4 Windows overlay (Tauri 2 tray app, Rust): hotkey (keys or a mouse button) → Ctrl+C in game → shows `#/overlay`. See `overlay/README.md` |
 | `tests/` | `node --test` unit tests, written in TypeScript |
 | `wrangler.jsonc` | Cloudflare config: Worker `poetool`, domain poe2.ritzcar.dev |
 | `tools/deploy/` | Pinned wrangler for CI. PR previews use the base branch's copy |
-| `.github/workflows/` | `ci.yml` (tests, build, PR preview), `deploy.yml` (main → live) |
+| `.github/workflows/` | `ci.yml` (tests, build, PR preview), `deploy.yml` (main → live), `overlay.yml` (overlay installer; tag `overlay-v*` → GitHub release) |
 
 ## Commands
 ```
@@ -66,6 +68,7 @@ pnpm build        # typecheck + build into dist/
 pnpm worker:dev   # build, then run the Worker and app together with wrangler (needed for pictures)
 pnpm data         # rebuild public/data/ from RePoE, and the passive tree from Path of Building
 pnpm wiki         # rebuild the wiki snapshot (5–8 minutes, polite)
+cd overlay && npm install && npm run dev   # the Windows overlay (needs Rust); see overlay/README.md
 ```
 
 ## Status
@@ -91,6 +94,13 @@ pnpm wiki         # rebuild the wiki snapshot (5–8 minutes, polite)
 - M3 Tonight: built (D4, also before guild feedback). The player types how long they have and what
   they want; the AI plans the session from the character, the guide's stage and a poe.ninja summary,
   as a checklist with minutes, things to sell and buy (priced) and a tip. Checked with stubbed AI
-  replies only. **Next: show all three tabs to 3–5 guildmates before the overlay (M4).**
+  replies only.
+- M4 Overlay: built (D5, before guild feedback too). Tray app with one hotkey the player sets by
+  pressing it (keys or a mouse button; Ctrl+Shift+D until changed); shows `#/overlay` from the live
+  site next to the cursor. Tested on Windows 11 with a Notepad stand-in titled "Path of Exile 2 …"
+  (key hotkey, recording keys and mouse button 4, mouse hotkey), not yet in the real game: check
+  Ctrl+Alt+C timing and that the game window title starts with "Path of Exile". The page side
+  only works once this is deployed (the overlay loads the live site). **Next: show all of it to
+  3–5 guildmates.**
 - Between leagues poe.ninja only prices Standard currency, so prices fall back to the last league
   and say "last league". Trade links use the running league, else Standard.

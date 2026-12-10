@@ -1,0 +1,71 @@
+name: Overlay
+
+# The Windows overlay (overlay/): Rust tests and an installer on every change to it. A tag
+# `overlay-v*` (e.g. overlay-v0.1.0) also publishes the installer as a GitHub release, which is
+# the download link for guildmates. The installer is unsigned: Windows SmartScreen warns once.
+on:
+  pull_request:
+    paths: ["overlay/**", ".github/workflows/overlay.yml"]
+  push:
+    branches: [main]
+    paths: ["overlay/**", ".github/workflows/overlay.yml"]
+    tags: ["overlay-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: overlay-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test + installer
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: overlay
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Rust tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+
+      - name: Build the installer
+        run: |
+          npm ci
+          npx tauri build
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: overlay-installer
+          path: overlay/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    if: startsWith(github.ref, 'refs/tags/overlay-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: overlay-installer
+          path: installer
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" installer/*.exe --repo "$GITHUB_REPOSITORY" --title "Exile Companion Overlay ${TAG#overlay-v}" \
+            --notes "Windows installer for the overlay. Windows may warn that it's from an unknown publisher (the installer isn't signed): choose More info, then Run anyway."

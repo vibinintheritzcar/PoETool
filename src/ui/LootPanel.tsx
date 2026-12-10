@@ -24,8 +24,14 @@ interface Result {
   trade?: string;
 }
 
-/** Paste an item (Ctrl+C in game): tooltip, market price, trade link, and the AI's verdict. */
-export function LootPanel() {
+/** The overlay app (overlay/) sends copied items to its page with this event. */
+export const OVERLAY_ITEM_EVENT = "ec-overlay-item";
+
+/**
+ * Paste an item (Ctrl+C in game): tooltip, market price, trade link, and the AI's verdict.
+ * In the overlay (compact) there's no paste box: items arrive from the tray app's hotkey.
+ */
+export function LootPanel({ compact = false }: { compact?: boolean }) {
   const connected = useConnected();
   const [result, setResult] = useState<Result>();
   const [error, setError] = useState<string>();
@@ -92,34 +98,47 @@ export function LootPanel() {
     sendToChat("Look at the items in this screenshot. For each one worth mentioning, say keep, sell, salvage or equip for my character, and why. Check prices for uniques and currency.", await imageToDataUrl(file));
   }
 
+  useEffect(() => {
+    if (!compact) return;
+    const onItem = (e: Event) => void read(String((e as CustomEvent<string>).detail ?? ""));
+    window.addEventListener(OVERLAY_ITEM_EVENT, onItem);
+    return () => window.removeEventListener(OVERLAY_ITEM_EVENT, onItem);
+  });
+
+  if (compact && !result && !error) return null;
+
   return (
     <div className="loot">
-      <label className="paste-label" htmlFor="paste-item">
-        Paste an item
-      </label>
-      <textarea
-        id="paste-item"
-        className="paste-box"
-        rows={5}
-        placeholder="In game, hover an item and press Ctrl+C (or Ctrl+Alt+C for mod tiers), then paste here."
-        onChange={(e) => void read(e.target.value)}
-        onPaste={(e) => {
-          const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
-          if (file) {
-            e.preventDefault();
-            void screenshot(file);
-          }
-        }}
-        spellCheck={false}
-      />
-      <p className="loot-or">
-        Or{" "}
-        <label className="link">
-          send a stash screenshot to the chat
-          <input type="file" accept="image/*" hidden onChange={(e) => void screenshot(e.target.files?.[0])} />
-        </label>
-        {connected ? "" : " (needs the AI connected)"}.
-      </p>
+      {!compact && (
+        <>
+          <label className="paste-label" htmlFor="paste-item">
+            Paste an item
+          </label>
+          <textarea
+            id="paste-item"
+            className="paste-box"
+            rows={5}
+            placeholder="In game, hover an item and press Ctrl+C (or Ctrl+Alt+C for mod tiers), then paste here."
+            onChange={(e) => void read(e.target.value)}
+            onPaste={(e) => {
+              const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
+              if (file) {
+                e.preventDefault();
+                void screenshot(file);
+              }
+            }}
+            spellCheck={false}
+          />
+          <p className="loot-or">
+            Or{" "}
+            <label className="link">
+              send a stash screenshot to the chat
+              <input type="file" accept="image/*" hidden onChange={(e) => void screenshot(e.target.files?.[0])} />
+            </label>
+            {connected ? "" : " (needs the AI connected)"}.
+          </p>
+        </>
+      )}
       {error && (
         <p className="paste-error" role="alert">
           {error}
@@ -150,7 +169,7 @@ export function LootPanel() {
                 </button>
               </p>
             )}
-            {!connected && <p className="verdict-wait">Connect the AI (right) to get a keep, sell or equip verdict.</p>}
+            {!connected && <p className="verdict-wait">Connect the AI {compact ? "(below)" : "(right)"} to get a keep, sell or equip verdict.</p>}
             {result.price && (
               <div className="price-list">
                 <PriceTag price={result.price} />
