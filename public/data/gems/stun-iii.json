@@ -1,0 +1,1 @@
+{"name":"Stun III","support":"Supports any skill that [Hit|Hits] Enemies, causing it to build up [Stun|Stun] significantly more quickly, at the cost of Damage.","costMultiplier":120,"sets":[{"static":["Supported Skills deal 50% less Damage","Hits with Supported Skills cause 300% more [Stun] buildup"]}]}

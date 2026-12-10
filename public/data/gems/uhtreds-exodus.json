@@ -1,0 +1,1 @@
+{"name":"Uhtred's Exodus","support":"Supports Skills which can gain levels, granting them many additional levels provided no other supports are used with the supported Skill. Does not support skills which do not have levels.","costMultiplier":100,"sets":[{"static":["+3 to level of Supported Skills if no other Supports are modifying them"]}]}

@@ -1,0 +1,1 @@
+{"name":"[DNT-UNUSED] Flame Slice","description":"","types":["Attack","MeleeSingleTarget","Melee","AttackInPlace"],"castTime":1000,"sets":[{"static":["[Conversion|Converts] 80% of [Physical|Physical] damage to [Fire|Fire] damage","+4 metres to [Melee] [Strike] Range"]}]}

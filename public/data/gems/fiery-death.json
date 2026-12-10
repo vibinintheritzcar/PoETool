@@ -1,0 +1,1 @@
+{"name":"Fiery Death","support":"Supports any skill that [Hit|Hits] enemies, causing enemies it [Ignite|Ignites] to have a chance to explode on death.","costMultiplier":120,"sets":[{"static":["Enemies [Ignite|Ignited] by Supported Skills have 60% chance to","explode on death"]}]}

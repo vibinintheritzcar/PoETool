@@ -1,0 +1,1 @@
+{"name":"Rearm II","support":"Supports Skills which create [Hazard|Hazards]. [Hazard|Hazards] created by Supported Skills have a chance to be rearmed a short duration after triggering.","costMultiplier":110,"sets":[{"static":["[Hazard|Hazards] created by Supported Skills have 30% chance to rearm after they are triggered"]}]}

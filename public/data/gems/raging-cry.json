@@ -1,0 +1,1 @@
+{"name":"Raging Cry","support":"Supports [Warcry] skills, causing them to grant you [Rage] on use depending on counted monster [Power].","costMultiplier":100,"sets":[{"static":["Supported Skills grant 4 [Rage|Rage] per 5 [Power] of counted Enemies in range"]}]}

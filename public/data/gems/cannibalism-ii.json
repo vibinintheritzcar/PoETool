@@ -1,0 +1,1 @@
+{"name":"Cannibalism II","support":"Supports [Persistent|Persistent] [Buff|Buff] Skills, causing you to recover Life on kill while the Skill is active.","costMultiplier":100,"reservation":{"spirit":30},"sets":[{"static":["3% of maximum Life recovered on kill while a Supported Skill is active"]}]}

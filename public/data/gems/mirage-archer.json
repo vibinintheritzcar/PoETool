@@ -1,0 +1,1 @@
+{"name":"Mirage Archer","description":"While active, dodge rolling will create a Mirage that uses socketed ranged [Attack|Attacks] for a short duration, then vanish.","types":["Buff","Meta","HasReservation","OngoingSkill","Persistent","AttackInPlace"],"reservation":{"spirit":60},"sets":[{"quality":[""]}]}

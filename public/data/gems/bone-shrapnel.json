@@ -1,0 +1,1 @@
+{"name":"Bone Shrapnel","support":"Supports Skills which [Hit] Enemies. Supported Skills trigger Bone Shrapnel explosions when killing [Pinned] Enemies.","costMultiplier":100,"sets":[{"static":["Supported Skills cannot cause [Pinned|Pin] buildup","Supported Skills trigger Bone Shrapnel Explosions on killing [Pinned|Pinned] Enemies"]}]}

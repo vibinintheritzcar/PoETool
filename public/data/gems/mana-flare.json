@@ -1,0 +1,1 @@
+{"name":"Mana Flare","support":"Supports any [Spell] that [Hit|Hits] enemies, causing it to trigger a Mana Flare on [Critical|Critical Hit]. The Mana Flare consumes your Mana to deal [Fire] damage. Cannot support the skills of [Minion|Minions].","costMultiplier":100,"sets":[{"static":["Supported Skills trigger Mana Flare on [Critical|Critical Hit]"]}]}

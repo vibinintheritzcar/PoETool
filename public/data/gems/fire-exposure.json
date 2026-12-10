@@ -1,0 +1,1 @@
+{"name":"Fire Exposure","support":"Supports any skill that [Hit|Hits] enemies, causing it to inflict [Exposure] when [Ignite|Igniting].","costMultiplier":120,"sets":[{"static":["Supported Skills inflict [Exposure] for 8 seconds on [Ignite|Igniting] a target"]}]}

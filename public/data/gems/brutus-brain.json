@@ -1,0 +1,1 @@
+{"name":"Brutus' Brain","support":"Supports skills which create [Minion|Minions], causing those [Minion|Minions] to be unable to deal or take Damage. Cannot support skills which create undamageable [Minion|Minions].","costMultiplier":100,"sets":[{"static":["Minions from Supported Skills cannot be Damaged","Minions from Supported Skills deal no Damage"]}]}

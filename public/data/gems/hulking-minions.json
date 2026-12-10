@@ -1,0 +1,1 @@
+{"name":"Hulking Minions","support":"Supports Skills which summon [Persistent] [Minion|Minions]. Supported [Minion|Minions] are larger, have more Life, and deal more Damage, but cost significantly more [Spirit].","costMultiplier":100,"sets":[{"static":["[Minion|Minions] from Supported Skills are [Gigantic]"]}]}

@@ -1,0 +1,1 @@
+{"name":"Supercritical","support":"Supports any skill that [Hit|Hits] enemies, causing it to deal more damage with [Critical|Critical Hits] but have less [Critical|Critical Hit] chance.","costMultiplier":100,"sets":[{"static":["Supported Skills have 100% increased [CriticalDamageBonus|Critical Damage Bonus]","Supported Skills have 20% less [Critical|Critical Hit] chance"]}]}

@@ -1,0 +1,1 @@
+{"name":"Vitality I","support":"Supports [Persistent|Persistent] [Buff|Buff] Skills, causing you to gain Life Regeneration while the Skill is active.","costMultiplier":100,"reservation":{"spirit":20},"sets":[{"static":["Regenerate 1% of maximum Life per second while a Supported Skill is active"]}]}

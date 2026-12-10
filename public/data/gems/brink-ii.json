@@ -1,0 +1,1 @@
+{"name":"Brink II","support":"Supports [Melee] [Attack] Skills. Supported Skills build up [HeavyStun|Stun] more quickly, but cannot themselves [HeavyStun|Stun].","costMultiplier":100,"sets":[{"static":["[Stun] buildup caused by Supported Skills cannot reach 100%","[Hit|Hits] with Supported Skills cause 50% more [Stun] buildup"]}]}

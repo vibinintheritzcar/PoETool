@@ -1,0 +1,1 @@
+{"name":"[DNT-UNUSED] Axe Slash","description":"[DNT-UNUSED] Step forward and swing your axe, knocking enemies back to drag them with your attack.","types":["Attack","MeleeSingleTarget","Melee","AttackInPlace"],"castTime":1000,"sets":[{"static":["[Knockback|Knocks Back] Enemies","+0.5 metres to [Melee] [Strike] Range"]}]}

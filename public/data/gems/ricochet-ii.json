@@ -1,0 +1,1 @@
+{"name":"Ricochet II","support":"Supports any Skill which creates [Projectile|Projectiles], giving those [Projectile|Projectiles] a chance to [Chain] when impacting terrain.","costMultiplier":100,"sets":[{"static":["[Projectile|Projectiles] from Supported Skills have 50% chance to [Chain] an additional time from terrain"]}]}

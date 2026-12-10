@@ -1,0 +1,1 @@
+{"name":"Neural Overload","support":"Supports any skill that [Hit|Hits] enemies. Nearby enemies are marked when they are [PrimedElectrocution|Primed for Electrocution], and hitting a marked enemy with a supported skill will [Electrocute] them.","costMultiplier":100,"sets":[{"static":["Supported Skills [Electrocute] [PrimedElectrocution|Primed] enemies on [Hit]"]}]}

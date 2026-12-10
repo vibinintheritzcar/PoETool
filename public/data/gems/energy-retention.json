@@ -1,0 +1,1 @@
+{"name":"Energy Retention","support":"Supports [Meta] Skills. Supported Skills gain a chance to partially Refund a portion of [Energy] cost when [Trigger|Triggering] or [Invoke|Invoking] other Skills.","costMultiplier":110,"sets":[{"static":["Skills Triggered by Supported [Meta] Skills","have 35% chance to refund half of their [Energy] cost"]}]}

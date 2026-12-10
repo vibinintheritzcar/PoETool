@@ -1,0 +1,1 @@
+{"name":"Controlled Destruction","support":"Supports [Spell|Spells] that [Hit] enemies, boosting their damage but preventing them from dealing [Critical|Critical Hits].","costMultiplier":100,"sets":[{"static":["Supported Skills cannot deal [Critical|Critical Hits]","Supported [Spell|Spells] deal 25% more [Hit] Damage"]}]}

@@ -1,0 +1,1 @@
+{"name":"Projectile Deceleration I","support":"Supports [Projectile|Projectile] skills, making those [Projectile|Projectiles] travel more slowly.","costMultiplier":100,"sets":[{"static":["Supported Skills have 25% less [Projectile|Projectile] Speed"]}]}

@@ -1,0 +1,1 @@
+{"name":"Longshot I","support":"Supports [Attack|Attacks], causing them to deal more damage from farther away.","costMultiplier":120,"sets":[{"static":["Supported Skills deal 25% more [Attack|Attack] Damage to ","enemies further than 7 metres from you, scaling down to","no bonus at 3.5 metres or closer"]}]}

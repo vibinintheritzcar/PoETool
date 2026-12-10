@@ -1,0 +1,1 @@
+{"name":"Precision I","support":"Supports [Persistent|Persistent] [Buff|Buff] Skills, causing you to gain increased [Accuracy|Accuracy] while the Skill is active.","costMultiplier":100,"reservation":{"spirit":10},"sets":[{"static":["30% Increased [Accuracy] Rating while a Supported Skill is active"]}]}

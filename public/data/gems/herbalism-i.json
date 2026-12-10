@@ -1,0 +1,1 @@
+{"name":"Herbalism I","support":"Supports [Persistent|Persistent] [Buff|Buff] Skills, causing you to gain increased Life recovery from [Flask|Flasks] while the Skill is active.","costMultiplier":100,"reservation":{"spirit":15},"sets":[{"static":["30% Increased Recovery from Life [Flask|Flasks] while a Supported Skill is active"]}]}

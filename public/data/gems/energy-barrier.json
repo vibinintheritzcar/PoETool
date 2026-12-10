@@ -1,0 +1,1 @@
+{"name":"Energy Barrier","support":"Supports any skill that you can use, causing [EnergyShield|Energy Shield] recharge to begin immediately if you are [Stun|Stunned] while using it.","costMultiplier":100,"sets":[{"static":["[EnergyShield|Energy Shield] Recharge begins immediately and is not interrupted by Damage for 2 seconds when [Stun|Stunned] while using Supported Skills"]}]}

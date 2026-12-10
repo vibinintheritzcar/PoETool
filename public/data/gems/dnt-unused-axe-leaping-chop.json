@@ -1,0 +1,1 @@
+{"name":"[DNT-UNUSED] Axe Leaping Chop","description":"[DNT-UNUSED] Leap forward, dealing massive damage at the end of the attack.","types":["Attack","MeleeSingleTarget","Melee","AttackInPlace"],"castTime":1000,"sets":[{"static":["+0.15 seconds to [TotalPlus|Total] [Attack] Time"]}]}

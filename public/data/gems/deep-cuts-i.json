@@ -1,0 +1,1 @@
+{"name":"Deep Cuts I","support":"Supports any skill that [Hit|Hits] enemies, causing it to deal less damage but inflict more potent [Bleeding].","costMultiplier":100,"sets":[{"static":["75% more [BuffMagnitude|Magnitude] of [Bleeding] inflicted with Supported Skills","Supported Skills deal 25% less Damage with [Hit|Hits]"]}]}

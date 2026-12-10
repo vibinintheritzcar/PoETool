@@ -1,0 +1,1 @@
+{"name":"Hinder","support":"Supports [Spell|Spells] that deal non-[Ailments|Ailment] [Chaos] damage over time, causing damage over time they inflict to also [Hinder] enemies. Does not Support Skills used by [Minion|Minions].","costMultiplier":100,"sets":[{"static":["[Chaos] damage over time inflicted by Supported Skills also [Hinder|Hinders] enemies"]}]}

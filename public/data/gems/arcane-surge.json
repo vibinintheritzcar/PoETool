@@ -1,0 +1,1 @@
+{"name":"Arcane Surge","support":"Supports [Spell|Spells] you cast yourself, tracking the mana you spend to cast them. Spending enough mana grants a burst of Mana Regeneration and Cast Speed.","costMultiplier":100,"sets":[{"static":["Gain [ArcaneSurge|Arcane Surge] for 10 seconds after Spending a total of 100% of your Maximum Mana on Supported Skills"]}]}

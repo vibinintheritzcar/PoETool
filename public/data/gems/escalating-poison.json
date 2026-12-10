@@ -1,0 +1,1 @@
+{"name":"Escalating Poison","support":"Supports any skill that [Hit|Hits] enemies, allowing it to inflict an extra [Poison] on enemies but shortening the duration of those [Poison|Poisons].","costMultiplier":100,"sets":[{"static":["Targets can be affected by +1 [Poison|Poisons] from Supported Skills at the same time","Supported Skills have 20% less [Poison|Poison] Duration"]}]}

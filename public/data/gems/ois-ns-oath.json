@@ -1,0 +1,1 @@
+{"name":"Oisín's Oath","support":"Supports Skills which [Hit] enemies, causing their [ManaLeech|Mana Leech] to recover based on [ElementalDamage|Elemental] damage instead of [Physical] damage.","costMultiplier":100,"sets":[{"static":["[ManaLeech|Mana Leech] from Supported Skills recovers based on [ElementalDamage|Elemental Damage Types] instead of [Physical] Damage"]}]}

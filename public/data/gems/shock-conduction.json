@@ -1,0 +1,1 @@
+{"name":"Shock Conduction","support":"Supports any skill that [Hit|Hits] enemies, giving it a chance to also [Shock|Shock] nearby enemies when you [Shock|Shock] an enemy.","costMultiplier":120,"sets":[{"static":["[Shock|Shocking] [Hit|Hits] from supported Skills have a 50% chance to also [Shock] enemies in a 2.5 metre radius"]}]}

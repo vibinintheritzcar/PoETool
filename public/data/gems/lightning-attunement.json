@@ -1,0 +1,1 @@
+{"name":"Lightning Attunement","support":"Supports any skill that deals damage, causing them to [Gain] [Lightning] Damage but deal less [Cold] and [Fire] Damage.","costMultiplier":100,"sets":[{"static":["[Gain] 25% of Damage as Extra [Lightning] Damage","Supported Skills deal 50% less [Cold|Cold] and [Fire|Fire] Damage"]}]}

@@ -1,0 +1,1 @@
+{"name":"Void Illusion","description":"While active, creates a short-lived illusory copy of yourself whenever you dodge roll. The copy can be damaged by enemies, and copies that are destroyed by an enemy will cause damaging explosions. Copies created this way have 1 Life.","types":["HasReservation","OngoingSkill","Persistent","Buff","Duration"]}

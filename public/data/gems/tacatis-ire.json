@@ -1,0 +1,1 @@
+{"name":"Tacati's Ire","support":"Supports Skills which can cause [Hit|Damaging Hits]. [Poison] inflicted with Supported Skills deals Damage faster the higher your [Rage].","costMultiplier":100,"sets":[{"static":["[Poison|Poisons] from Supported Skills deal Damage 2% faster per [Rage]"]}]}

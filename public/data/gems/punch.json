@@ -1,0 +1,1 @@
+{"name":"Punch","description":"Perform an [Unarmed|Unarmed] [Strike].","types":["Attack","MeleeSingleTarget","Melee","Area","AttackInPlace"],"castTime":1000}

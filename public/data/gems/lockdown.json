@@ -1,0 +1,1 @@
+{"name":"Lockdown","support":"Supports any skill that [Hit|Hits] enemies, causing any [Pinned|Pin] buildup it inflicts to be stronger the closer the enemy is to you.","costMultiplier":100,"sets":[{"static":["Supported Skills have 120% more [Pinned|Pin] Buildup against enemies within 2 metres of you, scaling to no change at 12 metres"]}]}

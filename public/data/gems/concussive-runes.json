@@ -1,0 +1,1 @@
+{"name":"Concussive Runes","support":"Supports [Attack|Attacks], causing a Runic Shockwave to erupt under enemies they [HeavyStun|Heavy Stun]. The Shockwave costs [Ward|Runic Ward], and will not [Trigger] if you do not have enough [Ward|Runic Ward].","costMultiplier":100,"sets":[{"static":["Supported Skills [Trigger] a Runic Shockwave on [HeavyStun|Heavy Stunning] an enemy"]}]}

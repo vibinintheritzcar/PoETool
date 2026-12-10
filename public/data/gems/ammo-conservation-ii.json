@@ -1,0 +1,1 @@
+{"name":"Ammo Conservation II","support":"Supports [Crossbow] [Ammunition] Skills, granting a chance to not consume a Bolt when firing.","costMultiplier":100,"sets":[{"static":["Bolts fired by Supported [Crossbow|Crossbow] [Attack|Attacks] have 25% chance to not expend [Ammunition]"]}]}

@@ -1,0 +1,1 @@
+{"name":"Cooldown Recovery I","support":"Supports skills with Cooldowns, increasing the rate at which those [CooldownRecovery|Cooldowns Recover]. Cannot modify the skills of minions.","costMultiplier":130,"sets":[{"static":["Supported Skills have 25% increased cooldown recovery rate"]}]}

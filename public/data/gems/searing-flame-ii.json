@@ -1,0 +1,1 @@
+{"name":"Searing Flame II","support":"Supports any skill that [Hit|Hits] enemies, causing inflicted [Ignite|Ignites] to deal more damage but its [Hit|Hits] to deal less damage.","costMultiplier":100,"sets":[{"static":["Supported Skills deal 30% less Damage with [Hit|Hits]","100% more [BuffMagnitude|Magnitude] of [Ignite] inflicted with Supported Skills"]}]}

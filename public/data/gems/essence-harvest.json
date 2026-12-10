@@ -1,0 +1,1 @@
+{"name":"Essence Harvest","support":"Supports Skills which create [Reviving] [Persistent] [Minion|Minions]. When those [Minion|Minions] die, you [Recoup] a percentage of your maximum Mana.","costMultiplier":100,"sets":[{"static":["[Recoup] 8% of your maximum Mana when a [Persistent] [Reviving] [Minion] created by Supported Skill dies"]}]}

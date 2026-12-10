@@ -1,0 +1,1 @@
+{"name":"Deadly Poison II","support":"Supports any skill that [Hit|Hits] enemies, causing it to deal less damage but inflict more potent [Poison].","costMultiplier":100,"sets":[{"static":["Supported Skills deal 30% less Damage with [Hit|Hits]","100% more [BuffMagnitude|Magnitude] of [Poison] inflicted with Supported Skills"]}]}

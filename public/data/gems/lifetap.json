@@ -1,0 +1,1 @@
+{"name":"Lifetap","support":"Supports any Skill, turning its Mana cost into a Life cost. Does not support Skills which reserve [Spirit].","costMultiplier":100,"sets":[{"static":["Supported Skills have Mana Costs [StatConversion|Converted] to Life Costs"]}]}

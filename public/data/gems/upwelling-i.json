@@ -1,0 +1,1 @@
+{"name":"Upwelling I","support":"Supports [Persistent] [Buff] Skills, causing your [Minion|Minions] to deal increased Damage while you are not on full Mana while the Supported Skill is active.","costMultiplier":100,"reservation":{"spirit":15},"sets":[{"static":["Your [Minion|Minions] deal 30% increased Damage while you are not on full Mana while a Supported Skill is active"]}]}

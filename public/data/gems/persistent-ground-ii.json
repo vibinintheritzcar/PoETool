@@ -1,0 +1,1 @@
+{"name":"Persistent Ground II","support":"Supports Skills which create Ground Surfaces, causing created Surfaces to last much longer and only end when their duration expires.","costMultiplier":100,"sets":[{"static":["50% increased duration of Ground Surfaces created by Supported Skills","Ground Surfaces created by Supported Skills cannot be destroyed except by expiring"]}]}

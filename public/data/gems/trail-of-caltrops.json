@@ -1,0 +1,1 @@
+{"name":"Trail of Caltrops","description":"While active, scatters caltrops in your wake when you dodge.","types":["HasReservation","OngoingSkill","Persistent","Buff","CanHaveMultipleOngoingSkillInstances","GeneratesEnergy","Triggers","AttackInPlace"],"reservation":{"spirit":30},"sets":[{"static":["Scatters 3 caltrops when you dodge"]}]}

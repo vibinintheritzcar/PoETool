@@ -1,0 +1,1 @@
+{"name":"Auto Reload","support":"Supports [Crossbow] [Ammunition] Skills, causing them to automatically reload when they [HeavyStun|Heavy Stun] an enemy.","costMultiplier":100,"sets":[{"static":["Supported Skills reload automatically when [HeavyStun|Heavy Stunning] an enemy with them"]}]}

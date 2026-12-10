@@ -1,0 +1,1 @@
+{"name":"Short Fuse II","support":"Supports Skills which [DetonationTime|Detonate] after some amount of time has elapsed, massively shortening the time before [DetonationTime|Detonation] at the cost of Damage.","costMultiplier":115,"sets":[{"static":["Supported Skills have 80% less [DetonationTime|Detonation Time]","Supported Skills deal 30% less Damage"]}]}

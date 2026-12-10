@@ -1,0 +1,1 @@
+{"name":"Nova Projectiles I","support":"Supports [Projectile|Projectile] Skills, making them fire [Projectile|Projectiles] in a circle. Does not Support Skills which rain down [Projectile|Projectiles] from above.","costMultiplier":100,"sets":[{"static":["Supported Skills fire [Projectile|Projectiles] in a circle"]}]}

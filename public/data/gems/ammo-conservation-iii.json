@@ -1,0 +1,1 @@
+{"name":"Ammo Conservation III","support":"Supports [Crossbow] [Ammunition] Skills, granting a chance to not consume a Bolt when firing, at the cost of Reload speed.","costMultiplier":100,"sets":[{"static":["Bolts fired by Supported [Crossbow|Crossbow] [Attack|Attacks] have 30% chance to not expend [Ammunition]","Supported Skills have 20% less Reload speed"]}]}

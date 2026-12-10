@@ -1,0 +1,1 @@
+{"name":"Fire Attunement","support":"Supports any skill that deals damage, causing them to [Gain] [Fire] Damage but deal less [Cold] and [Lightning] Damage.","costMultiplier":100,"sets":[{"static":["[Gain] 25% of Damage as Extra [Fire] Damage","Supported Skills deal 50% less [Cold|Cold] and [Lightning|Lightning] Damage"]}]}
