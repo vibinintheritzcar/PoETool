@@ -1,0 +1,1 @@
+{"name":"Shroud","description":"Gain Stealth after not using Skills or being Hit for a short time.","types":["Spell","Buff","HasReservation","OngoingSkill","Persistent","AttackInPlace"],"reservation":{"spirit":25}}

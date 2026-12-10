@@ -1,0 +1,1 @@
+{"name":"Flow","support":"Supports Skills which require [Combo] to use. Supported Skills lose their [Combo] stacks after a longer delay spent not gaining any [Combo].","costMultiplier":100,"sets":[{"static":["Supported Skills lose [Combo] 60% slower"]}]}

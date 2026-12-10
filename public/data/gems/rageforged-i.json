@@ -1,0 +1,1 @@
+{"name":"Rageforged I","support":"Supports any damaging skill that you use or [Trigger] yourself, causing it to spend [Rage] to deal more damage. If you don't have enough [Rage] to spend, the damage bonus will not apply.","costMultiplier":100,"sets":[{"static":["Supported Skills spend 10 [Rage] if possible to","deal 35% more Damage"]}]}

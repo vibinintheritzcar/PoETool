@@ -1,0 +1,1 @@
+{"name":"Armour Break I","support":"Supports Skills that [Hit] Enemies, causing those [Hit|Hits] to [ArmourBreak|Break Armour] based on a portion of [Physical|Physical Damage] dealt.","costMultiplier":100,"sets":[{"static":["[ArmourBreak|Break Armour] equal to 15% of [Physical|Physical Damage] dealt by Supported Skill"]}]}

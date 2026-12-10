@@ -1,0 +1,1 @@
+{"name":"Deadly Herald","support":"Supports Herald Skills, making their triggered effects deal more damage at the expense of higher [Spirit] cost.","costMultiplier":100,"reservation":{"spirit":20},"sets":[{"static":["Supported Skills deal 30% more Damage"]}]}

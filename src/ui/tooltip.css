@@ -1,0 +1,147 @@
+/* Item and skill tooltips. Rarity colours follow the game's conventions so players read them at a
+   glance; the frame itself is our own. */
+.tt {
+  --tt-accent: #c8c8c8;
+  --tt-mod: #8f9fe0;
+  width: min(100%, 380px);
+  background: #0d0b09;
+  border: 1px solid color-mix(in srgb, var(--tt-accent) 55%, #000);
+  border-radius: 6px;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 45%);
+  text-align: center;
+  font-size: 0.93rem;
+  line-height: 1.4;
+  overflow: hidden;
+}
+
+.tt-normal { --tt-accent: #d4d0c8; }
+.tt-magic { --tt-accent: #8888ff; }
+.tt-rare { --tt-accent: #e7c94b; }
+.tt-unique { --tt-accent: #c9773a; }
+.tt-currency { --tt-accent: #b9a37a; }
+.tt-gem { --tt-accent: #3fb8a4; }
+.tt-gem-str { --tt-accent: #d9534f; }
+.tt-gem-dex { --tt-accent: #5cb85c; }
+.tt-gem-int { --tt-accent: #5b8fd9; }
+
+.tt-head {
+  padding: 8px 14px;
+  background: linear-gradient(color-mix(in srgb, var(--tt-accent) 22%, #0d0b09), color-mix(in srgb, var(--tt-accent) 8%, #0d0b09));
+  border-bottom: 1px solid color-mix(in srgb, var(--tt-accent) 45%, #000);
+}
+
+.tt-head-gem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.tt-name {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--tt-accent);
+}
+
+.tt-base {
+  margin: 0;
+  color: var(--tt-accent);
+  font-size: 0.92rem;
+}
+
+.tt-head-gem .tt-base {
+  color: #a39887;
+  font-size: 0.82rem;
+}
+
+.tt-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  flex: none;
+}
+
+.tt-body {
+  padding: 10px 14px 12px;
+}
+
+.tt-art {
+  display: block;
+  max-height: 120px;
+  max-width: 50%;
+  margin: 2px auto 8px;
+  image-rendering: auto;
+}
+
+.tt-line {
+  margin: 1px 0;
+}
+
+.tt-dim { color: #8a8274; }
+.tt-value { color: #ece4d8; }
+.tt-augmented { color: #8888ff; }
+
+.tt-sep {
+  border: 0;
+  height: 1px;
+  margin: 8px 18%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tt-accent) 60%, #000), transparent);
+}
+
+.tt-mod { color: var(--tt-mod); }
+.tt-mod-implicit, .tt-mod-granted { color: #8f9fe0; }
+.tt-mod-rune { color: #c9b98a; }
+.tt-mod-enchant { color: #b8daf2; }
+.tt-mod-crafted { color: #b4b4ff; }
+.tt-mod-fractured { color: #a29162; }
+.tt-mod-desecrated { color: #c7a2e8; }
+
+.tt-tier {
+  margin-left: 6px;
+  font-size: 0.72rem;
+  color: #8a8274;
+  border: 1px solid #3a342c;
+  border-radius: 4px;
+  padding: 0 4px;
+  vertical-align: 1px;
+}
+
+.tt-range { color: #6f685c; }
+
+.tt-keyword {
+  text-decoration: underline dotted color-mix(in srgb, currentColor 50%, transparent);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.tt-desc { color: #c8bfae; }
+.tt-flavour { color: #af6025; font-style: italic; }
+.tt-sublabel { color: #a39887; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+.tt-flag { font-weight: 600; margin-top: 6px; }
+.tt-flag-corrupted { color: #d20000; }
+.tt-flag-unidentified { color: #d20000; }
+.tt-flag-mirrored, .tt-flag-sanctified { color: #b4b4ff; }
+
+.tt-level {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #8a8274;
+  margin-bottom: 6px;
+}
+
+.tt-level input {
+  width: 140px;
+  accent-color: var(--tt-accent);
+}
+
+.tt-loading { min-height: 160px; }
+.tt-missing { color: #a39887; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tt { animation: tt-in 120ms ease-out; }
+  @keyframes tt-in { from { opacity: 0; transform: translateY(3px); } }
+}

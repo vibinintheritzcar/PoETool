@@ -1,0 +1,1 @@
+{"name":"[DNT-UNUSED] Evasive Strike","description":"[DNT-UNUSED] Leap back before dashing forward, taking out enemies in a path.","types":["Attack","MeleeSingleTarget","Melee","Slam","AttackInPlace"],"castTime":1000,"sets":[{"static":["+0.8 metres to [Melee] [Strike] Range"]}]}

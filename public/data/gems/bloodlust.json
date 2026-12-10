@@ -1,0 +1,1 @@
+{"name":"Bloodlust","support":"Supports [Melee] [Attack|Attacks], causing them to deal more damage against [Bleeding] enemies, but preventing them from inflicting [Bleeding].","costMultiplier":100,"sets":[{"static":["Supported [Attack|Attacks] cannot cause [Bleeding|Bleeding]","Supported Skills deal 30% more [Melee] [Physical] Damage against [Bleeding] enemies"]}]}

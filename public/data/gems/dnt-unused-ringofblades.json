@@ -1,0 +1,1 @@
+{"name":"[DNT-UNUSED] RingOfBlades","description":"","types":["Projectile","Totemable","Spell","TotemCastsAlone","Unleashable","Multicastable","AttackInPlace"],"castTime":1000,"sets":[{"static":["Deals 3 to 5 [Physical|Physical] Damage"]}]}

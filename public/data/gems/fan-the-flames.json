@@ -1,0 +1,1 @@
+{"name":"Fan The Flames","support":"Supports [Wind] Skills which [Hit] enemies. [Hit|Hits] with Supported Skills against [Ignite|Ignited] enemies [Trigger] a fiery explosion, dealing damage to that enemy and enemies in a cone behind them.","costMultiplier":100,"sets":[{"static":["[Trigger] Fan the Flames when [Hit|Hitting] an [Ignite|Ignited] enemy with Supported Skills"]}]}

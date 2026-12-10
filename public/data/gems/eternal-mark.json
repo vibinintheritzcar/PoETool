@@ -1,0 +1,1 @@
+{"name":"Eternal Mark","support":"Supports [Mark] Skills, causing them to not be [Consume|Consumed] the first time they are [MarkActivate|Activated].","costMultiplier":110,"sets":[{"static":["[Mark|Marks] from Supported Skills are not [Consume|Consumed] the","first time they [MarkActivate|Activate]"]}]}

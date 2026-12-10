@@ -1,0 +1,1 @@
+{"name":"Mana Leech","support":"Supports [Attack|Attacks], causing their [Physical] damage to [ManaLeech|Leech] Mana.","costMultiplier":100,"sets":[{"static":["[ManaLeech|Leech] 8% of Physical [Attack] Damage from Supported Skills as Mana"]}]}

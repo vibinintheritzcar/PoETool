@@ -1,0 +1,1 @@
+{"name":"Charged Mark","support":"Supports [Mark] Skills, causing them to [Trigger] Charged Mark when they are [MarkActivate|Activated]. Charged Mark creates [ShockedGround|Shocked Ground] at the target's location.","costMultiplier":100,"sets":[{"static":["Supported [Mark] Skills [Trigger] Charged Mark when they are [MarkActivate|Activated]"]}]}

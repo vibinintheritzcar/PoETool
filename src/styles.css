@@ -170,3 +170,73 @@ body {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+.paste {
+  margin-top: 24px;
+  display: grid;
+  gap: 10px;
+}
+
+.paste-label {
+  font-weight: 600;
+}
+
+.paste-box {
+  width: 100%;
+  resize: vertical;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: 0.9rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+.paste-box:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+
+.paste-error {
+  margin: 0;
+  color: #e48a6f;
+}
+
+.paste-result {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.paste-next {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.gallery h1 {
+  margin: 0;
+}
+
+.gallery h2 {
+  font-size: 1rem;
+  color: var(--muted);
+  margin: 28px 0 12px;
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.gallery-pick input {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-bottom: 12px;
+}

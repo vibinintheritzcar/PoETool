@@ -1,0 +1,1 @@
+{"name":"Break Endurance","support":"Supports any skill that [Hit|Hits] enemies, giving it a chance to gain an [Charges|Endurance Charge] when it [ArmourBreak|Fully Breaks] an enemy's [Armour].","costMultiplier":100,"sets":[{"static":["40% chance to gain an [Charges|Endurance Charge] when Supported Skills [ArmourBreak|Fully Break] [Armour]"]}]}

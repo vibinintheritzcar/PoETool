@@ -1,0 +1,1 @@
+{"name":"Uhtred's Omen","support":"Supports Skills which can gain levels, granting them additional levels provided exactly one other support is used with the supported Skill. Does not support skills which do not have levels.","costMultiplier":100,"sets":[{"static":["+2 to level of Supported Skills if exactly one other Support is modifying them"]}]}

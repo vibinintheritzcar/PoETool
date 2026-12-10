@@ -1,0 +1,1 @@
+{"name":"Icicle","support":"Supports any Skill which creates [IceCrystals|Ice Crystals], causing them to be created with lower Life.","costMultiplier":100,"sets":[{"static":["[IceCrystals|Ice Crystals] created by Supported Skills have 50% less Life"]}]}

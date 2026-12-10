@@ -1,0 +1,1 @@
+{"name":"Hydra Familiar","description":"While active, a companion Hydra will rear up from your body and regularly cast socketed [Projectile] [Spell|Spells] at nearby [Shock|Shocked], [Frozen], and [Ignite|Ignited] enemies.","types":["HasReservation","Persistent","Buff","Meta","CreatesMinion","Minion","AttackInPlace"],"castTime":1000,"reservation":{"spirit":60}}

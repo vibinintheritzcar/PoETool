@@ -1,0 +1,1 @@
+{"name":"Immolate","support":"Supports [Attack|Attacks], granting them extra [Fire] damage against [Ignite|Ignited] enemies but making them unable to [Ignite] enemies themselves.","costMultiplier":100,"sets":[{"static":["Supported Skills cannot [Ignite]","Supported [Attack|Attacks] [Gain] 30% of Damage as extra [Fire|Fire] Damage against [Ignite|Ignited] enemies"]}]}

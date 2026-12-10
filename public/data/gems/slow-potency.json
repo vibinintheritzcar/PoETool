@@ -1,0 +1,1 @@
+{"name":"Slow Potency","support":"Supports any skill, causing inflicted [Slow|Slows] to be more powerful.","costMultiplier":100,"sets":[{"static":["[Debuff|Debuffs] inflicted with Supported Skills have 15% increased [SlowMagnitudeModifier|Slow Magnitude]"]}]}

@@ -1,0 +1,1 @@
+{"name":"Last Gasp","support":"Supports Skills that create [Persistent] [Minion|Minions], causing those [Minion|Minions] to fight on when they are fatally wounded, dying after a short duration.","costMultiplier":100,"sets":[{"static":["[Minion|Minions] from Supported Skills die 4 seconds after their Life is reduced to 0"]}]}

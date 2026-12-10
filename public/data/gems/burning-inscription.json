@@ -1,0 +1,1 @@
+{"name":"Burning Inscription","support":"Supports any Skill which creates [RunicInscription|Runic Inscriptions] when Cast, causing those [RunicInscription|Runic Inscriptions] to trigger Burning Inscription when they expire. Burning Inscription is a [Spell] which creates [IgnitedGround|Ignited Ground] based off of your Maximum Mana.","costMultiplier":110,"sets":[{"static":[""]}]}

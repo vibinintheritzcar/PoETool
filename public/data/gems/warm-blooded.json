@@ -1,0 +1,1 @@
+{"name":"Warm Blooded","support":"Supports [Persistent] [Buff] Skills, causing [Freeze] applied to you to last for a shorter duration while the Supported Skill is active.","costMultiplier":100,"reservation":{"spirit":15},"sets":[{"static":["50% less [Freeze] duration on you while a Supported Skill is active"]}]}

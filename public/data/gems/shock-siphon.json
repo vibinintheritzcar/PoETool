@@ -1,0 +1,1 @@
+{"name":"Shock Siphon","support":"Supports any skill that [Hit|Hits] enemies, causing you to recover [EnergyShield|Energy Shield] when it kills a [Shock|Shocked] enemy.","costMultiplier":120,"sets":[{"static":["Recover 4% of maximum [EnergyShield|Energy Shield] when a Supported Skill deals a [KillingBlow|Killing Blow] to a [Shock|Shocked] enemy"]}]}

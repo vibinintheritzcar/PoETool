@@ -1,11 +1,19 @@
 import { useEffect, useState } from "react";
 import { STATUS_LABEL, TABS, tabFromHash, type TabId } from "./tabs.ts";
+import { Gallery } from "./ui/Gallery.tsx";
+import { PasteItem } from "./ui/PasteItem.tsx";
+
+const isGallery = () => window.location.hash === "#/gallery";
 
 export function App() {
   const [active, setActive] = useState<TabId>(() => tabFromHash(window.location.hash));
+  const [gallery, setGallery] = useState(isGallery);
 
   useEffect(() => {
-    const onHash = () => setActive(tabFromHash(window.location.hash));
+    const onHash = () => {
+      setActive(tabFromHash(window.location.hash));
+      setGallery(isGallery());
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -28,7 +36,7 @@ export function App() {
               key={t.id}
               href={`#/${t.id}`}
               className="tab"
-              aria-current={t.id === active ? "page" : undefined}
+              aria-current={t.id === active && !gallery ? "page" : undefined}
             >
               {t.label}
             </a>
@@ -36,6 +44,11 @@ export function App() {
         </nav>
       </header>
 
+      {gallery ? (
+        <main className="main">
+          <Gallery />
+        </main>
+      ) : (
       <main className="main">
         <p className="intro">
           One place for Path of Exile 2: prices, builds and what to do next, with an AI that knows
@@ -50,6 +63,7 @@ export function App() {
               <li key={line}>{line}</li>
             ))}
           </ol>
+          {tab.id === "loot" && <PasteItem />}
         </section>
 
         <aside className="ask">
@@ -61,6 +75,7 @@ export function App() {
           </p>
         </aside>
       </main>
+      )}
 
       <footer className="foot">
         Made for our guild. Not affiliated with or endorsed by Grinding Gear Games.

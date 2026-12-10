@@ -1,0 +1,1 @@
+{"name":"Feeding Frenzy I","support":"Supports skills which create [Minion|Minions], making them deal and take more damage. Cannot support skills which create undamageable [Minion|Minions].","costMultiplier":100,"sets":[{"static":["[Minion|Minions] from Supported Skills deal 30% more Damage","[Minion|Minions] from Supported Skills take 20% more Damage"]}]}

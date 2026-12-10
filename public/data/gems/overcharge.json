@@ -1,0 +1,1 @@
+{"name":"Overcharge","support":"Supports any skill that [Hit|Hits] enemies, making its [Shock|Shocks] more effective but reflecting them back to you as well.","costMultiplier":100,"sets":[{"static":["50% increased [BuffMagnitude|Magnitude] of [Shock|Shocks] inflicted with Supported Skills","[Shock|Shocks] caused by Supported Skills are reflected back to you"]}]}

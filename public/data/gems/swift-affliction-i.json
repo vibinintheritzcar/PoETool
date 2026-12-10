@@ -1,0 +1,1 @@
+{"name":"Swift Affliction I","support":"Supports any skill that deals damage, causing it to deal more non-[DamagingAilments|Ailment] damage over time but have a shorter duration.","costMultiplier":100,"sets":[{"static":["Supported Skills deal 30% more non-[Ailments|Ailment] Damage over Time","20% less Duration of Supported Skills and Damaging [Ailments] they inflict"]}]}

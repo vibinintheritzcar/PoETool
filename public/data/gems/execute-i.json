@@ -1,0 +1,1 @@
+{"name":"Execute I","support":"Supports any skill that [Hit|Hits] enemies, causing it to deal more damage against enemies on [LowLife|Low Life].","costMultiplier":110,"sets":[{"static":["Supported Skills deal 40% more Damage with [Hit|Hits] against Enemies that are on [LowLife|Low Life]"]}]}

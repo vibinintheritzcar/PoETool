@@ -1,0 +1,1 @@
+{"name":"Pinpoint Critical","support":"Supports any skill that [Hit|Hits] Enemies, causing it to [Critical|Critically Hit] more often but deal less damage with [Critical|Critical Hits].","costMultiplier":100,"sets":[{"static":["Supported Skills have 60% more [Critical|Critical Hit Chance]","Supported Skills have 30% less [CriticalDamageBonus|Critical Damage Bonus]"]}]}

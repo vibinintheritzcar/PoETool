@@ -1,0 +1,1 @@
+{"name":"Adhesive Grenades I","support":"Supports [Grenade] Skills. [Grenade|Grenades] from Supported Skills do not bounce, instead halting movement where they intially land, but doing lower damage when they detonate.","costMultiplier":100,"sets":[{"static":["Supported [Grenade] Skills stop where they initially land","Supported [Grenade] Skills deal 10% less Damage"]}]}

@@ -1,0 +1,1 @@
+{"name":"Payload","support":"Supports Skills which fire [Grenade|Grenades], giving fired [Grenade|Grenades] a chance to activate again, but lengthening their cooldowns.","costMultiplier":100,"sets":[{"static":["Supported Skills have 70% reduced [CooldownRecovery|Cooldown Recovery Rate]","[Grenade|Grenades] fired by Supported Skills have 50% chance to activate a second time"]}]}

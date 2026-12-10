@@ -1,0 +1,1 @@
+{"name":"[DNT-UNUSED] Axe Chop","description":"[DNT-UNUSED] Bring your axe down in a sweeping slash, creating a slash along a line in the ground, with a chance to cause bleeding.","types":["Attack","MeleeSingleTarget","Melee","AttackInPlace"],"castTime":1000,"sets":[{"static":["50% chance to cause [Bleeding|Bleeding]","+2 metres to [Melee] [Strike] Range"]}]}

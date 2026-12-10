@@ -1,0 +1,1 @@
+{"name":"Cold Exposure","support":"Supports any skill that [Hit|Hits] enemies, causing it to inflict [Exposure] when it inflicts [Freeze].","costMultiplier":120,"sets":[{"static":["Supported Skills inflict [Exposure] for 8 seconds on [Critical|Critical Hit] with [Cold|Cold Damage]"]}]}

@@ -1,0 +1,1 @@
+{"name":"Durability","support":"Supports Skills which create objects that are destroyed after being [Hit] a number of times, allowing for them to last for additional [Hit|Hits]. Does not modify Skills used by [Minion|Minions].","costMultiplier":100,"sets":[{"static":["Objects created by Supported Skills can be [Hit] +2 times"]}]}

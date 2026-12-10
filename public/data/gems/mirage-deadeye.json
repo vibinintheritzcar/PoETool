@@ -1,0 +1,1 @@
+{"name":"Mirage Deadeye","description":"While active, firing a ranged [Projectile] [Attack] will create a Mirage that uses socketed ranged [Attack|Attacks] for a short duration, then vanish.","types":["Buff","Meta","HasReservation","OngoingSkill","Persistent","AttackInPlace"]}

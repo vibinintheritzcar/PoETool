@@ -1,0 +1,1 @@
+{"name":"Advancing Storm","support":"Supports [Storm] skills, causing them to appear at the user's location and move towards the target location.","costMultiplier":100,"sets":[{"static":["Supported Skills originate from the player and move towards the target location"]}]}

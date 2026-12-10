@@ -1,0 +1,1 @@
+{"name":"Fortress I","support":"Supports skills that create walls in a line, causing them to be created in a circle instead but deal less [Hit] damage.","costMultiplier":100,"sets":[{"static":["Supported Skills deal 40% less damage with [Hit|Hits]","Walls from Supported Skills are created in a Circle instead"]}]}

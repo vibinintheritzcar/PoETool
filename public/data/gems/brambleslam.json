@@ -1,0 +1,1 @@
+{"name":"Brambleslam","support":"Supports [Slam|Slam] Skills, making them [Trigger] Brambles to create [Hazard|Hazardous] brambles which damage and [Maim] enemies. Does not modify Skills used by [Minion|Minions] or [Totem|Totems].","costMultiplier":100,"sets":[{"static":["Supported Slams create 3 Brambles"]}]}

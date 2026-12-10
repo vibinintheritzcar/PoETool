@@ -1,0 +1,1 @@
+{"name":"Stormchain","support":"Supports [Projectile] Skills and Skills which can [Chain]. Supported Skills always [Chain] when initially [Hit|Hitting] a [Shock|Shocked] Enemy, but cannot themselves inflict [Shock]. Does not support Skills which cannot [Chain].","costMultiplier":100,"sets":[{"static":["Supported Skills Cannot inflict [Shock|Shock]"]}]}

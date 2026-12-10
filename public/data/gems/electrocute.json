@@ -1,0 +1,1 @@
+{"name":"Electrocute","support":"Supports any Skill which can deal Damage. [Lightning] Damage from Supported Skills can inflict [Electrocute], but Supported Skills cannot inflict [Shock].","costMultiplier":100,"sets":[{"static":["[Lightning] Damage from Supported Skills [Contributes] to [Electrocute|Electrocution] Buildup","Supported Skills Cannot inflict [Shock|Shock]"]}]}

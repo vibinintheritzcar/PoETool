@@ -1,0 +1,1 @@
+{"name":"Crossbow Shot","description":"Fire a bolt from your crossbow.","types":["Attack","RangedAttack","Projectile","ProjectilesFromUser","CrossbowSkill","Trappable","Totemable","Mineable","UsableWhileMoving"],"castTime":1000}

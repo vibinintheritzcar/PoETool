@@ -1,0 +1,1 @@
+{"name":"Impale","support":"Supports [Attack|Attacks], causing them to [Impale] on [Hit] but making them unable to Extract [Impale] themselves.","costMultiplier":120,"sets":[{"static":["Supported Skills cannot Extract [Impale]","Supported Skills [Impale] Enemies on [Hit]"]}]}

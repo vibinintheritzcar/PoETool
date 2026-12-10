@@ -1,0 +1,1 @@
+{"name":"Life Drain","support":"Supports any skill that [Hit|Hits] enemies, causing you to recover Life when it [CullingStrike|Culls] an enemy.","costMultiplier":100,"sets":[{"static":["Recover 12% of maximum Life [NonStackingEffect|over four seconds] when Supported Skills [CullingStrike|Cull] an Enemy"]}]}

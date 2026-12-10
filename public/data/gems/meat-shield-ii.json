@@ -1,0 +1,1 @@
+{"name":"Meat Shield II","support":"Supports skills which create [Minion|Minions], granting them less damage taken but making them deal less damage.","costMultiplier":100,"sets":[{"static":["[Minion|Minions] from Supported Skills deal 40% less Damage","[Minion|Minions] from Supported Skills take 40% less Damage"]}]}

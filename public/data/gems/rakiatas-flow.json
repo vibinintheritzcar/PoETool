@@ -1,0 +1,1 @@
+{"name":"Rakiata's Flow","support":"Supports Skills that can cause [Hit|Damaging Hits], causing those [Hit|Hits] to treat Enemy [Resistances|Elemental Resistances] as inverted.","costMultiplier":120,"sets":[{"static":["[Hit|Hits] with Supported Skills treat Enemy Monster [ElementalDamage|Elemental] [Resistances|Resistance] values as inverted"]}]}

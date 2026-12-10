@@ -1,0 +1,1 @@
+{"name":"Brutality II","support":"Supports any skill that deals damage, boosting its [Physical] damage at the expense of all other [DamageTypes|Damage Types].","costMultiplier":120,"sets":[{"static":["Supported Skills deal no [Chaos] Damage","Supported Skills deal no [ElementalDamage|Elemental] Damage","Supported Skills deal 30% more [Physical] Damage"]}]}

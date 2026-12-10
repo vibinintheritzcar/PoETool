@@ -1,0 +1,1 @@
+{"name":"Armour Explosion","support":"Supports [Attack|Attacks] and [Warcry|Warcries], causing them to trigger a [Fire|Fiery] explosion when they [ArmourBreak|Fully Break] an enemy's [Armour].","costMultiplier":100,"sets":[{"static":["Supported Skills trigger an Explosion when they [ArmourBreak|Fully Break] an enemy's [Armour]"]}]}

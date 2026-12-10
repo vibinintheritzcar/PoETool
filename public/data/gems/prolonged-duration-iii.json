@@ -1,0 +1,1 @@
+{"name":"Prolonged Duration III","support":"Supports any skill that has a duration, making that duration significantly longer while applying a cooldown. Cannot support Skills which already have a cooldown.","costMultiplier":100,"sets":[{"static":["Supported Skills have 60% more Skill Effect Duration"]}]}

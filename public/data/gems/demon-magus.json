@@ -1,0 +1,1 @@
+{"name":"Demon Magus","description":"Activate to summon a [Reviving] Demon Magus which casts socketed [Spell|Spells] in order.","types":["CreatesMinion","CreatesDemonMinion","Meta","HasReservation","Persistent","Companion","CreatesCompanion","AttackInPlace"],"castTime":500,"reservation":{"spirit":100}}

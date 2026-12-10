@@ -1,0 +1,1 @@
+{"name":"Controlled Hazard","support":"Supports Skills which create [Hazard|Hazards], causing those [Hazard|Hazards] to be unable to be triggered for 3 seconds after being created.","costMultiplier":100,"sets":[{"static":["[Hazard|Hazards] cannot be triggered for 3 seconds after being created"]}]}
