@@ -1,3 +1,4 @@
+import { HelpCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { finishConnectIfReturning } from "./ai/openrouter.ts";
 import { getSelectedLeague, leagueOptions, loadLeagues, onLeagueChange, resolvePriceLeague, setSelectedLeague, type Leagues } from "./data/prices.ts";
@@ -10,6 +11,7 @@ import { ConnectCard } from "./ui/ConnectCard.tsx";
 import { Gallery } from "./ui/Gallery.tsx";
 import { LootPanel } from "./ui/LootPanel.tsx";
 import { TonightPanel } from "./ui/TonightPanel.tsx";
+import { isTourDone, Tour } from "./ui/Tour.tsx";
 import { useConnected } from "./ui/useAi.ts";
 
 const isGallery = () => window.location.hash === "#/gallery";
@@ -68,6 +70,7 @@ export function App() {
   const [active, setActive] = useState<TabId>(() => tabFromHash(window.location.hash));
   const [gallery, setGallery] = useState(isGallery);
   const [connectError, setConnectError] = useState<string>();
+  const [tourOpen, setTourOpen] = useState(() => !isGallery() && !isTourDone());
   const connected = useConnected();
 
   useEffect(() => {
@@ -97,7 +100,20 @@ export function App() {
               </a>
             ))}
           </nav>
-          <LeagueStatus />
+          <div className="top-right">
+            <LeagueStatus />
+            {!gallery && (
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setTourOpen(true)}
+                aria-label="Quick tour"
+                title="Quick tour"
+              >
+                <HelpCircle size={17} aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
@@ -131,6 +147,7 @@ export function App() {
       <footer className="foot">
         Made for our guild. Not affiliated with or endorsed by Grinding Gear Games. Prices from poe.ninja; game data from RePoE.
       </footer>
+      <Tour open={tourOpen && !gallery} onClose={() => setTourOpen(false)} />
     </div>
   );
 }
