@@ -16,10 +16,17 @@ export interface PriceList {
   prices: Record<string, Price>;
 }
 
+export interface LeagueOption {
+  name: string;
+  hardcore?: boolean;
+  last?: boolean;
+}
+
 export interface Leagues {
   current?: string;
   last?: string;
   standard: string;
+  all?: LeagueOption[];
 }
 
 export interface PriceAnswer {
@@ -60,9 +67,59 @@ function loadList(league: string): Promise<PriceList> {
   return p;
 }
 
-/** The league players are trading in now: the challenge league, or Standard between leagues. */
+const LEAGUE_KEY = "ec.league";
+const leagueListeners = new Set<() => void>();
+
+export function getSelectedLeague(): string | undefined {
+  try {
+    return localStorage.getItem(LEAGUE_KEY) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function setSelectedLeague(league: string | undefined): void {
+  try {
+    if (league) localStorage.setItem(LEAGUE_KEY, league);
+    else localStorage.removeItem(LEAGUE_KEY);
+  } catch {
+    // Ignore storage errors (private mode / tests).
+  }
+  for (const fn of leagueListeners) fn();
+}
+
+export function onLeagueChange(fn: () => void): () => void {
+  leagueListeners.add(fn);
+  return () => leagueListeners.delete(fn);
+}
+
+/** Available league choices, falling back cleanly if the server returned the legacy shape. */
+export function leagueOptions(l: Leagues): LeagueOption[] {
+  if (l.all?.length) return l.all;
+  const out: LeagueOption[] = [];
+  if (l.current) out.push({ name: l.current });
+  if (l.last && l.last !== l.current) out.push({ name: l.last, last: true });
+  if (!out.some((o) => o.name === l.standard)) out.push({ name: l.standard });
+  return out;
+}
+
+/** The active league to query prices for: the player's choice (auto-upgraded from an ended last league once a new league is live), else current, else last, else Standard. */
+export function resolvePriceLeague(l: Leagues, chosen = getSelectedLeague()): { league: string; lastLeague: boolean } {
+  const opts = leagueOptions(l);
+  const hit = chosen ? opts.find((o) => o.name === chosen) : undefined;
+  if (hit && !(hit.last && l.current)) return { league: hit.name, lastLeague: !!hit.last };
+  if (l.current) return { league: l.current, lastLeague: false };
+  if (l.last) return { league: l.last, lastLeague: true };
+  return { league: l.standard, lastLeague: false };
+}
+
+/** The league players are trading in now: the player's choice (unless it's an ended last league), else current, else Standard. */
 export async function tradeLeague(): Promise<string> {
   const l = await loadLeagues();
+  const chosen = getSelectedLeague();
+  const opts = leagueOptions(l);
+  const hit = chosen ? opts.find((o) => o.name === chosen) : undefined;
+  if (hit && !hit.last) return hit.name;
   return l.current ?? l.standard;
 }
 
@@ -79,11 +136,12 @@ export function toAnswer(name: string, price: Price, list: PriceList, lastLeague
   };
 }
 
-/** Prices for names, from the running league, else the last league. Unknown names are left out. */
+/** Prices for names, from the selected (or running) league, else the last league. Unknown names are left out. */
 export async function priceFor(names: string[]): Promise<PriceAnswer[]> {
   const l = await loadLeagues();
-  const order: [string, boolean][] = l.current ? [[l.current, false]] : [];
-  if (l.last) order.push([l.last, !l.current]);
+  const primary = resolvePriceLeague(l);
+  const order: [string, boolean][] = [[primary.league, primary.lastLeague]];
+  if (l.last && l.last !== primary.league) order.push([l.last, !l.current]);
   const out: PriceAnswer[] = [];
   const lower = (s: string) => s.toLowerCase();
   for (const name of names) {
@@ -100,21 +158,24 @@ export async function priceFor(names: string[]): Promise<PriceAnswer[]> {
   return out;
 }
 
-/** The whole price list players trade in now (else the last league's), for overviews. */
+/** The whole price list for the selected (or running) league, else the last league's, for overviews. */
 export async function marketList(): Promise<{ list: PriceList; lastLeague: boolean } | undefined> {
   const l = await loadLeagues();
-  if (l.current) {
-    const list = await loadList(l.current).catch(() => undefined);
-    if (list) return { list, lastLeague: false };
+  const primary = resolvePriceLeague(l);
+  const list = await loadList(primary.league).catch(() => undefined);
+  if (list) return { list, lastLeague: primary.lastLeague };
+  if (l.last && l.last !== primary.league) {
+    const fallback = await loadList(l.last).catch(() => undefined);
+    if (fallback) return { list: fallback, lastLeague: !l.current };
   }
-  if (!l.last) return undefined;
-  const list = await loadList(l.last).catch(() => undefined);
-  return list ? { list, lastLeague: !l.current } : undefined;
+  return undefined;
 }
 
 /** "3.2 div" or "45 ex", the way players say it. */
 export function formatPrice(p: Pick<PriceAnswer, "divine" | "exalted">): string {
-  if (p.divine >= 1) return `${p.divine >= 10 ? Math.round(p.divine) : p.divine.toFixed(1)} div`;
-  if (p.exalted >= 1) return `${p.exalted >= 10 ? Math.round(p.exalted) : p.exalted.toFixed(1)} ex`;
+  // One decimal under 10, without a trailing ".0": "4 ex", "2.3 div".
+  const short = (n: number) => (n >= 10 ? String(Math.round(n)) : String(Number(n.toFixed(1))));
+  if (p.divine >= 1) return `${short(p.divine)} div`;
+  if (p.exalted >= 1) return `${short(p.exalted)} ex`;
   return "under 1 ex";
 }

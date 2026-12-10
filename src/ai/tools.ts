@@ -1,5 +1,6 @@
 // What the AI can look up or change. Each tool returns text for the model and, where it helps, a
 // card for the chat to show (a tooltip, a price, a link), so answers aren't walls of text.
+import { findAscendancy, formatPatch, loadAscendancies } from "../ascendancies/data.ts";
 import { describe, getCharacter, updateCharacter, type Character } from "../character/store.ts";
 import { findGem, loadAugments, loadGem, loadGems, loadItems } from "../data/gameData.ts";
 import { diffStage, progressFromBuild } from "../build/compare.ts";
@@ -104,6 +105,15 @@ export const TOOL_SPECS: ToolSpec[] = [
       description:
         "The build guide the player follows (pasted on the Build tab): the current stage's gems, the passives to take next and the gear, checked against what the player has. Use it for 'what next' questions about their build.",
       parameters: obj({}, []),
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "lookup_ascendancy",
+      description:
+        "Current-patch PoE2 ascendancy trees and what changed from the previous patch (new ascendancies, reworked notables with before/after stats, and removed notables). Omit name to list all ascendancies and which ones were updated.",
+      parameters: obj({ name: str("Ascendancy or base class name, e.g. 'Blood Mage' or 'Martial Artist' (optional)") }),
     },
   },
 ];
@@ -251,6 +261,39 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
     const q = { name: s(args.name) || undefined, type: s(args.type) || undefined };
     const label = q.name ? `${q.name} on trade` : `${q.type} on trade`;
     return { text: `Gave the player a trade search button (${league}).`, cards: [{ kind: "trade", url: tradeUrl(league, q), label }] };
+  },
+
+  async lookup_ascendancy(args) {
+    const data = await loadAscendancies();
+    const patch = formatPatch(data.version);
+    const prev = formatPatch(data.prevVersion);
+    const query = s(args.name);
+    if (!query) {
+      const lines = data.ascendancies.map(
+        (a) =>
+          `- ${a.name} (${a.className})${a.isNew ? ` [NEW in ${patch}]` : a.changedNotables ? ` [${a.changedNotables} updated in ${patch}]` : ""}`,
+      );
+      return { text: `PoE2 patch ${patch} ascendancies (${data.ascendancies.length} total, vs ${prev || "prior"}):\n${lines.join("\n")}` };
+    }
+    const tree = findAscendancy(data.ascendancies, query);
+    if (!tree) {
+      return {
+        text: `No ascendancy matching "${query}". Available: ${data.ascendancies.map((a) => a.name).join(", ")}.`,
+      };
+    }
+    const notables = tree.nodes.filter((n) => n.kind === "n");
+    const lines = [
+      `${tree.name} (${tree.className}, patch ${patch}${tree.isNew ? ", NEW ascendancy" : tree.changedNotables ? `, ${tree.changedNotables} notables updated vs ${prev}` : ""}):`,
+      ...notables.map((n) => {
+        const tag = n.change === "new" ? " [NEW]" : n.change === "reworked" ? " [REWORKED]" : "";
+        const before = n.prevStats?.length ? ` (was in ${prev}: ${n.prevStats.join("; ")})` : "";
+        return `- ${n.name}${tag}: ${n.stats.join("; ")}${before}`;
+      }),
+      ...(tree.removed?.length
+        ? [`Removed in ${patch}: ${tree.removed.map((r) => `${r.name} (${r.stats.join("; ")})`).join(" | ")}`]
+        : []),
+    ];
+    return { text: lines.join("\n") };
   },
 };
 

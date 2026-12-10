@@ -1,7 +1,7 @@
 // The three parts of Exile Companion. They ship one at a time (docs/decisions.md, D2 to D4):
 // a part moves to "live" only once guildmates use the one before it.
 
-export type TabId = "loot" | "build" | "tonight";
+export type TabId = "loot" | "build" | "ascendancies" | "tonight";
 export type TabStatus = "live" | "next" | "later";
 
 export interface Tab {
@@ -36,8 +36,19 @@ export const TABS: Tab[] = [
     status: "live",
   },
   {
+    id: "ascendancies",
+    label: "Ascendancies",
+    question: "Which ascendancies were added or reworked, and what does each tree do?",
+    how: [
+      "Browse all 22 ascendancy trees from the current patch.",
+      "Filter to new and reworked ascendancies with before/after stat diffs.",
+      "Click nodes to test an 8-point path.",
+    ],
+    status: "live",
+  },
+  {
     id: "tonight",
-    label: "Tonight",
+    label: "Plan",
     question: "I have an hour. What should I run, sell and buy?",
     how: [
       "Say how long you have and what you want: currency, levels, a boss.",
@@ -55,6 +66,7 @@ export const STATUS_LABEL: Record<TabStatus, string> = {
 };
 
 export function tabFromHash(hash: string): TabId {
-  const id = hash.replace(/^#\/?/, "");
+  const id = hash.replace(/^#\/?/, "").split("/")[0];
+  if (id === "plan") return "tonight";
   return TABS.some((tab) => tab.id === id) ? (id as TabId) : "loot";
 }

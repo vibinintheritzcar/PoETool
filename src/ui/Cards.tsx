@@ -1,3 +1,4 @@
+import { ExternalLink, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Card } from "../ai/tools.ts";
 import { loadItems, type ItemData } from "../data/gameData.ts";
@@ -15,7 +16,8 @@ export function PriceTag({ price }: { price: PriceAnswer }) {
       <span className="price-value">{price.name === "Divine Orb" ? `${Math.round(price.exalted)} ex` : formatPrice(price)}</span>
       {price.change !== undefined && Math.abs(price.change) >= 1 && (
         <span className={price.change > 0 ? "price-up" : "price-down"}>
-          {price.change > 0 ? "▲" : "▼"} {Math.abs(Math.round(price.change))}%
+          {price.change > 0 ? <TrendingUp size={12} aria-hidden="true" /> : <TrendingDown size={12} aria-hidden="true" />}
+          {Math.abs(Math.round(price.change))}%
         </span>
       )}
       {price.lastLeague && <span className="price-note">last league</span>}
@@ -67,14 +69,16 @@ export function CardView({ card }: { card: Card }) {
       );
     case "trade":
       return (
-        <a className="btn btn-trade" href={card.url} target="_blank" rel="noreferrer">
-          {card.label} ↗
+        <a className="btn btn-sm" href={card.url} target="_blank" rel="noreferrer">
+          {card.label}
+          <ExternalLink size={14} aria-hidden="true" />
         </a>
       );
     case "wiki":
       return (
         <a className="source" href={card.url} target="_blank" rel="noreferrer">
-          Wiki: {card.title} ↗
+          Wiki: {card.title}
+          <ExternalLink size={12} aria-hidden="true" />
         </a>
       );
   }

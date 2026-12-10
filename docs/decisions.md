@@ -64,3 +64,25 @@ The owner asked to start the overlay (M4) before guild feedback, like D3 and D4.
   that only acts, and swallows the click, while the game is active.
 - **The remote page gets four commands only** (hide the window, open a link in the browser, listen
   for and save a new hotkey), allowed for poe2.ritzcar.dev and localhost.
+
+## D6. A new look: "Tooltip First" (2026-12-10)
+The owner asked for a full redesign. (D5 is the overlay, in its own PR.) After two rounds of more
+unusual directions, the owner asked for something closer to what PoE players already use (poe.ninja,
+maxroll, mobalytics) and picked "Tooltip First" from three such directions.
+
+- **The game's tooltip is the hero.** Every item answer shows the item as the game draws it, with the
+  verdict stamped on its corner (SELL · 4 EX).
+- **Near-black panes, condensed caps, one gold accent.** Rarity colours only on item names.
+- The owner made the reference mockups with Gemini from our prompts:
+  `docs/design/`. DESIGN.md records the system.
+
+## D7. Ascendancies tab (2026-12-10)
+Guildmates asked for one place to browse all updated and reworked ascendancy trees for patch `0.5`.
+The owner chose to add **Ascendancies** as its own top-level tab rather than tucking it inside Build.
+
+- **Data from PoB (`tools/data/build-tree.mjs`):** alongside `public/data/tree.json`, `pnpm data`
+  now writes `public/data/ascendancies.json` with normalized SVG coordinates for every ascendancy
+  and an automatic diff against the previous PoB `TreeData` version (`0_4` → `0_5`), marking new
+  ascendancies, reworked notables (with previous stats) and removed notables.
+- **Interactive 8-point planner + AI tool:** players can click nodes to allocate/prune shortest paths
+  up to 8 points, filter to updated ascendancies, and ask the chat via `lookup_ascendancy`.

@@ -1,3 +1,4 @@
+import { BookOpen, Check, ChevronDown, Gem, Network, ScrollText, Shield } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { diffStage, gemKey, progressFromBuild, type Progress, type Tree } from "../build/compare.ts";
 import { buildFromCode, codeFromPaste, loadTree } from "../build/load.ts";
@@ -5,6 +6,8 @@ import { mainSkill, PobError, stageForLevel, type Build } from "../build/pob.ts"
 import { addTicks, setBuildState, toggleTick, useBuildState } from "../build/store.ts";
 import { updateCharacter, useCharacter } from "../character/store.ts";
 import { sendToChat } from "./Chat.tsx";
+import { artUrl, findGem, loadGems, type GemSummary } from "../data/gameData.ts";
+import { HelpTip } from "./HelpTip.tsx";
 import { ItemTooltip } from "./ItemTooltip.tsx";
 import { useConnected } from "./useAi.ts";
 
@@ -57,7 +60,19 @@ export function BuildPanel() {
   const [own, setOwn] = useState<Build>();
   const [tree, setTree] = useState<Tree>();
   const [error, setError] = useState<string>();
-  const [openSlot, setOpenSlot] = useState<string>();
+  // Guide gear tooltips start open, as the guide shows them; a slot can be folded away.
+  const [closedSlots, setClosedSlots] = useState<Set<string>>(() => new Set());
+  const [gemData, setGemData] = useState<Record<string, GemSummary>>();
+  useEffect(() => {
+    loadGems().then(setGemData, () => undefined);
+  }, []);
+  const toggleSlot = (slot: string) =>
+    setClosedSlots((prev) => {
+      const next = new Set(prev);
+      if (next.has(slot)) next.delete(slot);
+      else next.add(slot);
+      return next;
+    });
   const [changing, setChanging] = useState(false);
 
   useEffect(() => {
@@ -101,26 +116,45 @@ export function BuildPanel() {
 
   if (!state.guide || changing || error) {
     return (
-      <div className="build">
-        <p className="build-intro">
-          Guides on maxroll, mobalytics and poe.ninja share a Path of Building code or a pobb.in link. Paste it and you get each stage's gems, passives and gear, checked against
-          where you are.
-        </p>
-        {error && (
-          <p className="paste-error" role="alert">
-            {error}
-          </p>
-        )}
-        <PobPaste label="Your guide's PoB" hint="Paste a PoB code or a pobb.in link" onCode={useGuide} />
-        {changing && (
-          <button className="link" onClick={() => setChanging(false)}>
-            Keep the current guide
-          </button>
-        )}
-      </div>
+      <section className="pane start-pane" aria-labelledby="build-start-title">
+        <div className="pane-head">
+          <h2 className="pane-title" id="build-start-title">
+            <BookOpen aria-hidden="true" />
+            Follow a guide
+          </h2>
+          <div className="pane-tools">
+            <HelpTip
+              align="right"
+              label="How Follow a guide works"
+              text="Paste a Path of Building code or pobb.in link from maxroll, mobalytics, or poe.ninja. You get each stage's gems, nearest passives, and gear checked against your character."
+            />
+          </div>
+        </div>
+        <div className="pane-body">
+          {error && (
+            <p className="paste-error" role="alert">
+              {error}
+            </p>
+          )}
+          <PobPaste label="Guide PoB code or pobb.in link" hint="Paste a PoB code or pobb.in link" onCode={useGuide} />
+          {changing && (
+            <button className="link" onClick={() => setChanging(false)}>
+              Keep the current guide
+            </button>
+          )}
+        </div>
+      </section>
     );
   }
-  if (!guide || !stage || !diff) return <p className="build-intro">Reading the guide…</p>;
+  if (!guide || !stage || !diff) {
+    return (
+      <section className="pane start-pane">
+        <div className="pane-body">
+          <p className="hint">Reading the guide…</p>
+        </div>
+      </section>
+    );
+  }
 
   const tickMode = !own;
   const main = guide.mainSkill ?? mainSkill(stage);
@@ -128,176 +162,233 @@ export function BuildPanel() {
     sendToChat(
       `I'm following a ${[guide.ascendancy, guide.className].filter(Boolean).join(" ")} guide${main ? ` (${main})` : ""}, at the "${stage.title}" stage. What should I do next and why?`,
     );
+  const gems = stage.skills.filter((g) => g.enabled && g.gems.length).flatMap((g) => g.gems);
+  const seen = new Set<string>();
+  const stageGems = gems
+    .filter((g) => !seen.has(gemKey(g.name)) && seen.add(gemKey(g.name)))
+    .map((g) => ({ ...g, have: progress.gems.has(gemKey(g.name)) }))
+    .sort((a, b) => Number(a.have) - Number(b.have) || Number(a.support) - Number(b.support));
+  const haveGems = stageGems.filter((g) => g.have).length;
+  const passives = [
+    ...diff.nextPassives.slice(0, 8).map((p) => ({ ...p, tag: `${p.kind}${p.points < 99 ? ` · ${p.points} pt${p.points === 1 ? "" : "s"} away` : ""}` })),
+    ...diff.ascendancy.map((p) => ({ ...p, tag: "ascendancy" })),
+  ];
 
   return (
-    <div className="build">
-      <div className="build-head">
-        <div>
-          <p className="build-name">{[guide.ascendancy ?? guide.className, main].filter(Boolean).join(" · ") || "Guide"}</p>
-          <p className="build-meta">
-            {guide.className}
-            {guide.level ? `, level ${guide.level} in the guide` : ""}
-            {state.guide.source && (
-              <>
-                {" · "}
+    <>
+      <section className="pane guide-head" aria-labelledby="guide-title">
+        <div className="pane-body">
+          <div>
+            <h2 className="guide-name" id="guide-title">
+              {[guide.ascendancy ?? guide.className, main].filter(Boolean).join(" · ") || "Your guide"}
+            </h2>
+            <p className="guide-meta">
+              <span>
+                {guide.className}
+                {guide.level ? `, level ${guide.level} in the guide` : ""}
+              </span>
+              {state.guide.source && (
                 <a href={state.guide.source} target="_blank" rel="noreferrer">
                   pobb.in ↗
                 </a>
-              </>
-            )}
-          </p>
-        </div>
-        <button className="link" onClick={() => setChanging(true)}>
-          Change guide
-        </button>
-      </div>
-
-      <div className="build-bar">
-        <label className="build-stage">
-          Stage
-          <select value={stageIndex} onChange={(e) => setBuildState({ stage: Number(e.target.value) })}>
-            {guide.stages.map((s, i) => (
-              <option key={i} value={i}>
-                {s.title}
-                {s.level ? ` (level ${s.level}+)` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-        {state.stage !== undefined && guide.stages.length > 1 && (
-          <button className="link" onClick={() => setBuildState({ stage: undefined })}>
-            Follow my level
-          </button>
-        )}
-        {connected && (
-          <button className="btn" onClick={askAbout}>
-            Ask what to do next
-          </button>
-        )}
-      </div>
-
-      <div className="build-you">
-        {own ? (
-          <p>
-            Compared with your PoB ({own.ascendancy ?? own.className}, level {own.level}, pasted {state.own?.added}).{" "}
-            <button className="link" onClick={() => setBuildState({ own: undefined })}>
-              Stop comparing
-            </button>
-          </p>
-        ) : (
-          <details>
-            <summary>Tick off what you have, or paste your own PoB to check automatically</summary>
-            <PobPaste label="Your own PoB" hint="In Path of Building: Import/Export → Generate → Copy, then paste here" onCode={async (code) => setBuildState({ own: { code, added: today() } })} />
-          </details>
-        )}
-      </div>
-
-      <section className="build-section" aria-labelledby="build-gems">
-        <h2 id="build-gems">Gems</h2>
-        {diff.missingGems.length === 0 ? (
-          <p className="build-done">You have every gem for this stage.</p>
-        ) : (
-          <p className="build-sub">
-            {diff.missingGems.length} still to get. {tickMode ? "Click a gem when you have it." : "Ticked ones you already have."} Skill gems are gold, supports follow them.
-          </p>
-        )}
-        <div className="gem-groups">
-          {stage.skills
-            .filter((g) => g.enabled && g.gems.length)
-            .map((g, i) => (
-              <div key={i} className="gem-group">
-                {g.gems.map((gem) => {
-                  const have = progress.gems.has(gemKey(gem.name));
-                  const cls = `gem-chip${gem.support ? " gem-support" : ""}${have ? " gem-have" : ""}`;
-                  const text = `${gem.name}${gem.level > 1 ? ` ${gem.level}` : ""}${gem.quality ? ` · ${gem.quality}%` : ""}`;
-                  return tickMode ? (
-                    <button key={gem.name} className={cls} aria-pressed={have} onClick={() => toggleTick(`gem:${gemKey(gem.name)}`)} title={have ? "You have it (click to untick)" : "Click when you have it"}>
-                      {have ? "✓ " : ""}
-                      {text}
-                    </button>
-                  ) : (
-                    <span key={gem.name} className={cls}>
-                      {have ? "✓ " : ""}
-                      {text}
-                    </span>
-                  );
-                })}
+              )}
+              <button className="link link-quiet" onClick={() => setChanging(true)}>
+                Change guide
+              </button>
+            </p>
+          </div>
+          <div className="stepper">
+            {guide.stages.length > 1 && (
+              <div className="steps" role="group" aria-label="Guide stages">
+                {guide.stages.map((s, i) => (
+                  <button
+                    key={i}
+                    className={`step${i < stageIndex ? " step-past" : i === stageIndex ? " step-now" : ""}`}
+                    aria-pressed={i === stageIndex}
+                    title={`${s.title}${s.level ? ` (level ${s.level}+)` : ""}`}
+                    onClick={() => setBuildState({ stage: i })}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
               </div>
-            ))}
+            )}
+            <div className="stepper-text">
+              <strong>
+                Stage {stageIndex + 1} of {guide.stages.length}
+              </strong>
+              <span>
+                {stage.title}
+                {state.stage !== undefined && guide.stages.length > 1 ? (
+                  <>
+                    {" · "}
+                    <button className="link" onClick={() => setBuildState({ stage: undefined })}>
+                      Follow my level
+                    </button>
+                  </>
+                ) : character.level || own?.level ? (
+                  ` · for your level ${character.level ?? own?.level}`
+                ) : (
+                  ""
+                )}
+              </span>
+            </div>
+          </div>
+          <div className="guide-tools">
+            {own ? (
+              <span>
+                Compared with your PoB ({own.ascendancy ?? own.className}, level {own.level}, pasted {state.own?.added}).{" "}
+                <button className="link" onClick={() => setBuildState({ own: undefined })}>
+                  Stop comparing
+                </button>
+              </span>
+            ) : (
+              <details>
+                <summary>Tick off what you have, or paste your own PoB to check automatically</summary>
+                <PobPaste label="Your own PoB" hint="In Path of Building: Import/Export → Generate → Copy, then paste here" onCode={async (code) => setBuildState({ own: { code, added: today() } })} />
+              </details>
+            )}
+            {connected && (
+              <button className="btn btn-sm" onClick={askAbout}>
+                Ask what to do next
+              </button>
+            )}
+          </div>
         </div>
       </section>
 
-      <section className="build-section" aria-labelledby="build-tree">
-        <h2 id="build-tree">Passives</h2>
-        {!tree ? (
-          <p className="build-sub">Loading the passive tree…</p>
-        ) : diff.pointsLeft === 0 && diff.ascendancy.length === 0 ? (
-          <p className="build-done">You have every passive for this stage.</p>
-        ) : (
-          <>
-            <p className="build-sub">
-              {diff.pointsLeft} point{diff.pointsLeft === 1 ? "" : "s"} still to spend in this stage. Take these next, nearest first
-              {tickMode ? " (tick one when you have it, and the points on the way count too)" : ""}:
-            </p>
-            <ol className="passives">
-              {diff.nextPassives.slice(0, 8).map((p) => (
-                <li key={p.id} className={`passive passive-${p.kind}`}>
-                  <div className="passive-head">
+      <div className="build-cols">
+        <section className="pane" aria-labelledby="build-tree">
+          <div className="pane-head">
+            <div>
+              <h2 className="pane-title" id="build-tree">
+                <Network aria-hidden="true" />
+                Next passives
+              </h2>
+              <span className="pane-sub">{tree ? `${diff.pointsLeft} point${diff.pointsLeft === 1 ? "" : "s"} to spend` : "Loading the tree"}</span>
+            </div>
+          </div>
+          {!tree ? (
+            <p className="list-empty">Loading the passive tree…</p>
+          ) : passives.length === 0 ? (
+            <p className="list-empty">You have every passive for this stage.</p>
+          ) : (
+            <ol className="list">
+              {passives.map((p, i) => (
+                <li key={p.id} className={`row-card${i === 0 ? " row-card-next" : ""}${tickMode ? "" : " row-plain"}`}>
+                  <div className="row-head">
                     {tickMode && <input type="checkbox" aria-label={`I have ${p.name}`} checked={false} onChange={() => addTicks(p.path.map((id) => `node:${id}`))} />}
-                    <span className="passive-name">{p.name}</span>
-                    <span className="passive-kind">{p.kind}</span>
-                    {p.points < 99 && <span className="passive-points">{p.points} pt{p.points === 1 ? "" : "s"}</span>}
+                    <span className="row-name">{p.name}</span>
                   </div>
-                  <p className="passive-stats">{p.stats.join(" · ")}</p>
+                  <span className={`tag${i === 0 ? " tag-gold" : ""}`}>{p.tag}</span>
+                  {p.stats.length > 0 && <p className="row-text">{p.stats.join(" · ")}</p>}
                 </li>
               ))}
             </ol>
-            {diff.ascendancy.length > 0 && (
-              <>
-                <h3>Ascendancy</h3>
-                <ol className="passives">
-                  {diff.ascendancy.map((p) => (
-                    <li key={p.id} className="passive passive-ascendancy">
-                      <div className="passive-head">
-                        {tickMode && <input type="checkbox" aria-label={`I have ${p.name}`} checked={false} onChange={() => addTicks(p.path.map((id) => `node:${id}`))} />}
-                        <span className="passive-name">{p.name}</span>
-                      </div>
-                      <p className="passive-stats">{p.stats.join(" · ")}</p>
-                    </li>
-                  ))}
-                </ol>
-              </>
-            )}
-          </>
-        )}
-      </section>
+          )}
+          {tickMode && tree && passives.length > 0 && <p className="list-foot">Ticking one counts the points on the way too.</p>}
+        </section>
 
-      {stage.gear.length > 0 && (
-        <section className="build-section" aria-labelledby="build-gear">
-          <h2 id="build-gear">Gear the guide uses</h2>
-          <p className="build-sub">Click a slot to see the item.</p>
-          <div className="gear-grid">
-            {stage.gear.map((g) => (
-              <button key={g.slot} className={`gear-slot gear-${RARITY_CLASS[g.item.rarity] ?? "normal"}`} aria-expanded={openSlot === g.slot} onClick={() => setOpenSlot(openSlot === g.slot ? undefined : g.slot)}>
-                <span className="gear-label">{g.slot}</span>
-                <span className="gear-name">{g.item.rarity === "Rare" ? g.item.baseType : g.item.name}</span>
-              </button>
-            ))}
-          </div>
-          {openSlot && stage.gear.find((g) => g.slot === openSlot) && (
-            <div className="gear-open">
-              <ItemTooltip item={stage.gear.find((g) => g.slot === openSlot)!.item} />
+        <section className="pane" aria-labelledby="build-gems">
+          <div className="pane-head">
+            <div>
+              <h2 className="pane-title" id="build-gems">
+                <Gem aria-hidden="true" />
+                Gems still to get
+              </h2>
+              <span className="pane-sub">{diff.missingGems.length ? `${diff.missingGems.length} remaining` : "All collected"}</span>
             </div>
+          </div>
+          {stageGems.length === 0 ? (
+            <p className="list-empty">This stage lists no gems.</p>
+          ) : (
+            <ul className="list">
+              {stageGems.map((gem) => {
+                const label = `${gem.name}`;
+                const level = [gem.level > 1 ? `Level ${gem.level}` : "", gem.quality ? `${gem.quality}%` : ""].filter(Boolean).join(" · ");
+                const body = (
+                  <>
+                    {tickMode ? (
+                      <input type="checkbox" checked={gem.have} onChange={() => toggleTick(`gem:${gemKey(gem.name)}`)} aria-label={`I have ${gem.name}`} />
+                    ) : gem.have ? (
+                      <Check aria-label="You have it" width={17} height={17} color="var(--green)" />
+                    ) : null}
+                    <GemIcon name={gem.name} gems={gemData} support={gem.support} />
+                    <span className="row-name">{label}</span>
+                    {level && <span className="gem-level">{level}</span>}
+                  </>
+                );
+                return (
+                  <li key={gem.name} className={`row-card${gem.have ? " row-card-done" : ""}`}>
+                    {tickMode ? <label className="row-head">{body}</label> : <div className="row-head">{body}</div>}
+                    {gem.support && <span className="tag">Support</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {haveGems > 0 && (
+            <p className="list-foot">
+              <Check aria-hidden="true" />
+              {haveGems} of {stageGems.length} collected
+            </p>
           )}
         </section>
-      )}
+
+        <section className="pane" aria-labelledby="build-gear">
+          <div className="pane-head">
+            <div>
+              <h2 className="pane-title" id="build-gear">
+                <Shield aria-hidden="true" />
+                Guide gear
+              </h2>
+              <span className="pane-sub">{stage.gear.length ? `${stage.gear.length} slots` : "None listed"}</span>
+            </div>
+          </div>
+          {stage.gear.length === 0 ? (
+            <p className="list-empty">This stage of the guide lists no gear.</p>
+          ) : (
+            <ul className="list">
+              {stage.gear.map((g) => (
+                <li key={g.slot}>
+                  <button className={`gear-slot gear-${RARITY_CLASS[g.item.rarity] ?? "normal"}`} aria-expanded={!closedSlots.has(g.slot)} onClick={() => toggleSlot(g.slot)}>
+                    <span className="gear-label">{g.slot}</span>
+                    <span className="gear-name">{g.item.rarity === "Rare" ? g.item.baseType : g.item.name}</span>
+                    <ChevronDown aria-hidden="true" />
+                  </button>
+                  {!closedSlots.has(g.slot) && (
+                    <div className="gear-open">
+                      <ItemTooltip item={g.item} />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
 
       {guide.notes && (
-        <details className="build-section build-notes">
-          <summary>The guide's notes</summary>
-          <pre>{guide.notes}</pre>
+        <details className="pane notes">
+          <summary className="pane-head">
+            <h2 className="pane-title">
+              <ScrollText aria-hidden="true" />
+              The guide's notes
+            </h2>
+          </summary>
+          <div className="pane-body">
+            <pre>{guide.notes}</pre>
+          </div>
         </details>
       )}
-    </div>
+    </>
   );
+}
+
+// The gem's own icon from the game art; a small diamond while it loads or if there's none.
+function GemIcon({ name, gems, support }: { name: string; gems?: Record<string, GemSummary>; support?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const icon = gems && !failed ? artUrl(findGem(gems, name)?.[1].icon) : undefined;
+  if (icon) return <img className="gem-icon" src={icon} alt="" loading="lazy" onError={() => setFailed(true)} />;
+  return <span className={`gem-dot${support ? " gem-dot-support" : ""}`} aria-hidden="true" />;
 }

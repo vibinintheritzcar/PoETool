@@ -1,6 +1,7 @@
+import { ImagePlus, MessagesSquare, SendHorizontal, Settings2, SquarePen } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ask } from "../ai/agent.ts";
-import { forgetKey, getModel, loadModels, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
+import { CreditError, forgetKey, getModel, groupModels, loadModels, pickFreeModel, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
 import type { Card } from "../ai/tools.ts";
 import { CardList } from "./Cards.tsx";
 
@@ -11,6 +12,7 @@ interface Entry {
   cards?: Card[];
   cost?: number;
   error?: boolean;
+  creditError?: boolean;
 }
 
 const STORE = "ec.chat";
@@ -69,9 +71,19 @@ function ModelPicker() {
   const [current, setCurrent] = useState(getModel);
   useEffect(() => {
     loadModels().then(setModels).catch(() => {});
+    const onModel = () => setCurrent(getModel());
+    window.addEventListener("ec-ai-model", onModel);
+    return () => window.removeEventListener("ec-ai-model", onModel);
   }, []);
-  const list = models?.filter((m) => m.images || m.id === current).slice(0, 60) ?? [];
-  if (models && !list.some((m) => m.id === current)) list.unshift({ id: current, name: current, inPrice: 0, outPrice: 0, images: false });
+  const grouped = models ? groupModels(models) : undefined;
+  const freeList = grouped?.free ?? [];
+  const paidList = grouped?.paid ?? [];
+  const premiumList = grouped?.premium ?? [];
+  const hasCurrent =
+    freeList.some((m) => m.id === current) ||
+    paidList.some((m) => m.id === current) ||
+    premiumList.some((m) => m.id === current);
+
   return (
     <label className="chat-model">
       Model
@@ -82,12 +94,35 @@ function ModelPicker() {
           setCurrent(e.target.value);
         }}
       >
-        {!models && <option value={current}>{current}</option>}
-        {list.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.name} {m.inPrice ? `($${m.inPrice.toFixed(2)} / $${m.outPrice.toFixed(2)})` : ""}
-          </option>
-        ))}
+        {(!models || !hasCurrent) && <option value={current}>{current}</option>}
+        {freeList.length > 0 && (
+          <optgroup label="Free models">
+            {freeList.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} ({m.limitedFree ? "Limited free" : "Free"}
+                {m.images ? " · images" : ""})
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {paidList.length > 0 && (
+          <optgroup label="Recommended (fast & cheap)">
+            {paidList.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} (${m.inPrice.toFixed(2)} / ${m.outPrice.toFixed(2)})
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {premiumList.length > 0 && (
+          <optgroup label="Premium (costs more)">
+            {premiumList.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} — costs more (${m.inPrice.toFixed(2)} / ${m.outPrice.toFixed(2)})
+              </option>
+            ))}
+          </optgroup>
+        )}
       </select>
     </label>
   );
@@ -126,7 +161,10 @@ export function Chat() {
       setEntries((es) => [...es, { role: "assistant", text: turn.text, cards: turn.cards, cost: turn.cost }]);
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) {
-        setEntries((es) => [...es, { role: "assistant", text: e instanceof Error ? e.message : String(e), error: true }]);
+        setEntries((es) => [
+          ...es,
+          { role: "assistant", text: e instanceof Error ? e.message : String(e), error: true, creditError: e instanceof CreditError },
+        ]);
       }
     } finally {
       setBusy(undefined);
@@ -148,24 +186,27 @@ export function Chat() {
 
   return (
     <section
-      className="chat"
-      aria-label="Ask anything"
+      className="pane chat"
+      aria-labelledby="chat-title"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
         void attach(e.dataTransfer.files[0]);
       }}
     >
-      <div className="chat-head">
-        <h2>Ask anything</h2>
-        <div className="chat-tools">
+      <div className="pane-head">
+        <h2 className="pane-title" id="chat-title">
+          <MessagesSquare aria-hidden="true" />
+          Ask anything
+        </h2>
+        <div className="pane-tools">
           {entries.length > 0 && (
-            <button className="link" onClick={() => setEntries([])} disabled={!!busy}>
-              New chat
+            <button className="icon-btn" onClick={() => setEntries([])} disabled={!!busy} aria-label="New chat" title="New chat">
+              <SquarePen aria-hidden="true" />
             </button>
           )}
-          <button className="link" onClick={() => setSettings((s) => !s)} aria-expanded={settings}>
-            Settings
+          <button className="icon-btn" onClick={() => setSettings((s) => !s)} aria-expanded={settings} aria-label="Chat settings" title="Chat settings">
+            <Settings2 aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -180,6 +221,7 @@ export function Chat() {
       <div className="chat-log" aria-live="polite">
         {entries.length === 0 && (
           <div className="chat-empty">
+            <p>Mechanics, prices, loot, your build. Try:</p>
             {SUGGESTIONS.map((s) => (
               <button key={s} className="chip" onClick={() => send(s)}>
                 {s}
@@ -190,6 +232,25 @@ export function Chat() {
         {entries.map((e, i) => (
           <div key={i} className={`msg msg-${e.role}${e.error ? " msg-error" : ""}`}>
             {e.role === "assistant" && !e.error ? <Formatted text={e.text} /> : <p>{e.text}</p>}
+            {e.creditError && (
+              <p className="msg-meta">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() =>
+                    void pickFreeModel().then((id) =>
+                      setEntries((es) =>
+                        es.map((entry, idx) =>
+                          idx === i ? { ...entry, error: false, creditError: false, text: `Switched to free model (${id}). Send your message again.` } : entry,
+                        ),
+                      ),
+                    )
+                  }
+                >
+                  Switch to a free model
+                </button>
+              </p>
+            )}
             {e.hadImage && <p className="msg-meta">with a screenshot</p>}
             {e.cards && <CardList cards={e.cards} />}
             {e.cost ? <p className="msg-meta">cost ${e.cost < 0.001 ? e.cost.toFixed(5) : e.cost.toFixed(4)}</p> : null}
@@ -220,10 +281,15 @@ export function Chat() {
             </button>
           </div>
         )}
+        <div className="composer">
+        <button type="button" className="icon-btn" onClick={() => fileInput.current?.click()} aria-label="Attach a screenshot" title="Attach a screenshot">
+          <ImagePlus aria-hidden="true" />
+        </button>
+        <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => void attach(e.target.files?.[0])} />
         <textarea
-          rows={2}
+          rows={1}
           value={input}
-          placeholder="Ask, or paste a screenshot…"
+          placeholder="Ask Exile Companion…"
           aria-label="Message"
           onChange={(e) => setInput(e.target.value)}
           onPaste={(e) => {
@@ -240,14 +306,9 @@ export function Chat() {
             }
           }}
         />
-        <div className="chat-actions">
-          <button type="button" className="btn" onClick={() => fileInput.current?.click()} aria-label="Attach a screenshot">
-            Screenshot
-          </button>
-          <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => void attach(e.target.files?.[0])} />
-          <button className="btn btn-primary" disabled={!!busy || (!input.trim() && !image)}>
-            Send
-          </button>
+        <button className="icon-btn send" disabled={!!busy || (!input.trim() && !image)} aria-label="Send" title="Send (Enter)">
+          <SendHorizontal aria-hidden="true" />
+        </button>
         </div>
       </form>
     </section>

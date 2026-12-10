@@ -1,20 +1,27 @@
+import { ExternalLink, History, Image, MessageCircleQuestion, ScanSearch, Search, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { CreditError, pickFreeModel } from "../ai/openrouter.ts";
 import { judgeItem, type Verdict } from "../ai/verdict.ts";
 import { findBase, loadItems } from "../data/gameData.ts";
-import { priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
+import { formatPrice, onLeagueChange, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
 import { ItemParseError, parseItemText, type ParsedItem } from "../items/parse.ts";
+import { CURRENCY, UNIQUE_BOOTS } from "../items/samples.ts";
 import { tradeQueryFor, tradeUrl } from "../items/trade.ts";
-import { PriceTag } from "./Cards.tsx";
 import { imageToDataUrl, sendToChat } from "./Chat.tsx";
+import { HelpTip } from "./HelpTip.tsx";
 import { ItemTooltip } from "./ItemTooltip.tsx";
 import { useConnected } from "./useAi.ts";
 
-const VERDICT_LABEL: Record<Verdict["verdict"], string> = {
-  equip: "Equip it",
-  keep: "Keep it",
-  sell: "Sell it",
-  salvage: "Salvage it",
-  vendor: "Vendor it",
+/** The overlay app (overlay/) sends copied items to its page with this event. */
+export const OVERLAY_ITEM_EVENT = "ec-overlay-item";
+
+/** The word stamped on the tooltip and set large in the verdict panel. */
+const VERDICT_WORD: Record<Verdict["verdict"], string> = {
+  equip: "Equip",
+  keep: "Keep",
+  sell: "Sell",
+  salvage: "Salvage",
+  vendor: "Vendor",
 };
 
 interface Result {
@@ -24,20 +31,45 @@ interface Result {
   trade?: string;
 }
 
-/** The overlay app (overlay/) sends copied items to its page with this event. */
-export const OVERLAY_ITEM_EVENT = "ec-overlay-item";
+const priceText = (p: PriceAnswer) => (p.name === "Divine Orb" ? `${Math.round(p.exalted)} ex` : formatPrice(p));
+
+function PasteBox({ id, rows, label, onText }: { id: string; rows: number; label: string; onText: (text: string, file?: File) => void }) {
+  return (
+    <>
+      <label className="sr-only" htmlFor={id}>
+        {label}
+      </label>
+      <textarea
+        id={id}
+        className="paste-box"
+        rows={rows}
+        placeholder="Paste item (Ctrl+V) or use overlay hotkey"
+        onChange={(e) => onText(e.target.value)}
+        onPaste={(e) => {
+          const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
+          if (file) {
+            e.preventDefault();
+            onText("", file);
+          }
+        }}
+        spellCheck={false}
+      />
+    </>
+  );
+}
 
 /**
- * Paste an item (Ctrl+C in game): tooltip, market price, trade link, and the AI's verdict.
- * In the overlay (compact) there's no paste box: items arrive from the tray app's hotkey.
+ * Paste an item (Ctrl+C in game): its tooltip with the verdict stamped on it, the price and a trade link.
+ * In the Windows overlay (compact) there's no paste box: items arrive from the tray app's hotkey.
  */
 export function LootPanel({ compact = false }: { compact?: boolean }) {
   const connected = useConnected();
   const [result, setResult] = useState<Result>();
+  const [recent, setRecent] = useState<Result[]>([]);
   const [error, setError] = useState<string>();
   const [verdict, setVerdict] = useState<Verdict>();
   const [judging, setJudging] = useState(false);
-  const [verdictError, setVerdictError] = useState<string>();
+  const [verdictError, setVerdictError] = useState<{ text: string; credit?: boolean }>();
   const run = useRef(0);
 
   async function read(text: string) {
@@ -46,7 +78,6 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
     setVerdict(undefined);
     setVerdictError(undefined);
     if (!text.trim()) {
-      setResult(undefined);
       setError(undefined);
       return;
     }
@@ -54,12 +85,13 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
     try {
       item = parseItemText(text);
     } catch (e) {
-      setResult(undefined);
       setError(e instanceof ItemParseError ? e.message : "Couldn't read that item.");
       return;
     }
+    const next: Result = { text, item };
     setError(undefined);
-    setResult({ text, item });
+    setResult(next);
+    setRecent((prev) => [next, ...prev.filter((r) => r.text !== text)].slice(0, 5));
     const data = await loadItems().catch(() => undefined);
     const base = data ? findBase(data, item.name, item.baseType)?.[0] : undefined;
     // Only uniques, currency, gems and the like have market prices; rares are judged by the AI.
@@ -69,7 +101,11 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
       tradeLeague().catch(() => "Standard"),
     ]);
     const q = tradeQueryFor(item, base);
-    if (id === run.current) setResult({ text, item, price, trade: q ? tradeUrl(league, q) : undefined });
+    if (id === run.current) {
+      const settled: Result = { text, item, price, trade: q ? tradeUrl(league, q) : undefined };
+      setResult(settled);
+      setRecent((prev) => prev.map((r) => (r.text === text ? settled : r)));
+    }
   }
 
   async function judge(r: Result) {
@@ -80,24 +116,22 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
       const v = await judgeItem(r.text, r.price);
       if (id === run.current) setVerdict(v);
     } catch (e) {
-      if (id === run.current) setVerdictError(e instanceof Error ? e.message : String(e));
+      if (id === run.current) {
+        setVerdictError({ text: e instanceof Error ? e.message : String(e), credit: e instanceof CreditError });
+      }
     } finally {
       if (id === run.current) setJudging(false);
     }
   }
 
-  // Ask for a verdict as soon as the price lookup has settled, if the AI is connected.
-  const ready = result && "trade" in result;
+  // Re-check price and trade link when the player switches leagues in the top bar.
   useEffect(() => {
-    if (ready && connected && !verdict && !judging) void judge(result);
+    if (!result?.text) return;
+    return onLeagueChange(() => void read(result.text));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, connected]);
+  }, [result?.text]);
 
-  async function screenshot(file: File | undefined | null) {
-    if (!file?.type.startsWith("image/")) return;
-    sendToChat("Look at the items in this screenshot. For each one worth mentioning, say keep, sell, salvage or equip for my character, and why. Check prices for uniques and currency.", await imageToDataUrl(file));
-  }
-
+  // In overlay mode, receive copied items from the Tauri tray app.
   useEffect(() => {
     if (!compact) return;
     const onItem = (e: Event) => void read(String((e as CustomEvent<string>).detail ?? ""));
@@ -105,93 +139,335 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
     return () => window.removeEventListener(OVERLAY_ITEM_EVENT, onItem);
   });
 
+  const ready = result && "trade" in result;
+  useEffect(() => {
+    if (ready && connected && !verdict && !judging) void judge(result);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, connected, result?.text]);
+
+  async function screenshot(file: File | undefined | null) {
+    if (!file?.type.startsWith("image/")) return;
+    sendToChat("Look at the items in this screenshot. For each one worth mentioning, say keep, sell, salvage or equip for my character, and why. Check prices for uniques and currency.", await imageToDataUrl(file));
+  }
+
+  const onPaste = (text: string, file?: File) => (file ? void screenshot(file) : void read(text));
+  const screenshotLink = (
+    <label className="link">
+      send a stash screenshot to the chat
+      <input type="file" accept="image/*" hidden onChange={(e) => void screenshot(e.target.files?.[0])} />
+    </label>
+  );
+
   if (compact && !result && !error) return null;
 
-  return (
-    <div className="loot">
-      {!compact && (
-        <>
-          <label className="paste-label" htmlFor="paste-item">
-            Paste an item
-          </label>
-          <textarea
-            id="paste-item"
-            className="paste-box"
-            rows={5}
-            placeholder="In game, hover an item and press Ctrl+C (or Ctrl+Alt+C for mod tiers), then paste here."
-            onChange={(e) => void read(e.target.value)}
-            onPaste={(e) => {
-              const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
-              if (file) {
-                e.preventDefault();
-                void screenshot(file);
-              }
-            }}
-            spellCheck={false}
-          />
-          <p className="loot-or">
-            Or{" "}
-            <label className="link">
-              send a stash screenshot to the chat
-              <input type="file" accept="image/*" hidden onChange={(e) => void screenshot(e.target.files?.[0])} />
-            </label>
-            {connected ? "" : " (needs the AI connected)"}.
-          </p>
-        </>
-      )}
-      {error && (
+  if (!result) {
+    if (compact) {
+      return error ? (
         <p className="paste-error" role="alert">
           {error}
         </p>
-      )}
-      {result && (
-        <div className="loot-result">
+      ) : null;
+    }
+    return (
+      <section className="pane loot-start" aria-labelledby="loot-start-title">
+        <div className="pane-head">
+          <h2 className="pane-title" id="loot-start-title">
+            <ScanSearch aria-hidden="true" />
+            Check an item
+          </h2>
+          <div className="pane-tools">
+            <HelpTip
+              align="right"
+              label="How to check items"
+              text="Hover an item in game and press Ctrl+C (or Ctrl+Alt+C for mod tiers), then paste here with Ctrl+V. If you have the Windows overlay hotkey set, press it in game to send items straight here."
+            />
+          </div>
+        </div>
+        <div className="pane-body">
+          <PasteBox id="paste-item" rows={5} label="Paste an item" onText={onPaste} />
+          {error && (
+            <p className="paste-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="loot-actions">
+            <button className="btn btn-sm" onClick={() => void read(CURRENCY)}>
+              Try currency
+            </button>
+            <button className="btn btn-sm" onClick={() => void read(UNIQUE_BOOTS)}>
+              Try unique
+            </button>
+            <span>
+              <Image aria-hidden="true" width={15} height={15} style={{ verticalAlign: "-3px", marginRight: 6 }} />
+              {screenshotLink}
+            </span>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const kind = verdict?.verdict;
+  const stamp = verdict ? `${VERDICT_WORD[verdict.verdict]}${result.price ? ` · ${priceText(result.price)}` : ""}` : undefined;
+  const priced = ["Unique", "Currency", "Gem"].includes(result.item.rarity);
+
+  // Compact Tooltip-First layout for the Windows overlay (#/overlay, docs/design/overlay.jpg).
+  if (compact) {
+    return (
+      <div className="overlay-loot">
+        {error && (
+          <p className="paste-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className={`stamped${kind ? ` v-${kind}` : ""}`}>
+          {stamp && (
+            <span className="stamp" key={stamp}>
+              {stamp}
+            </span>
+          )}
           <ItemTooltip item={result.item} />
-          <div className="loot-side">
-            {verdict && (
-              <div className={`verdict verdict-${verdict.verdict}`}>
-                <p className="verdict-label">{VERDICT_LABEL[verdict.verdict]}</p>
-                <p className="verdict-headline">{verdict.headline}</p>
-                <ul>
-                  {verdict.reasons.map((r) => (
-                    <li key={r}>{r}</li>
-                  ))}
-                </ul>
-                {verdict.cost > 0 && <p className="msg-meta">cost ${verdict.cost.toFixed(5)}</p>}
-              </div>
-            )}
-            {judging && <p className="verdict-wait">Judging this for your character…</p>}
+        </div>
+        <section className={`pane verdict-pane overlay-verdict${kind ? ` v-${kind}` : ""}`} aria-live="polite">
+          <div className="pane-body">
+            <p className="overlay-v-label">Verdict</p>
+            <div className="v-row">
+              {verdict ? (
+                <p className="v-word overlay-v-word">{VERDICT_WORD[verdict.verdict]}</p>
+              ) : (
+                <p className="v-word overlay-v-word v-word-wait">
+                  {judging ? "Judging…" : connected ? (verdictError ? "No verdict" : "Checking…") : "Price only"}
+                </p>
+              )}
+              {result.price && <span className="v-price overlay-v-price">{priceText(result.price)}</span>}
+            </div>
+            {verdict && <p className="v-headline">{verdict.headline}</p>}
             {verdictError && (
               <p className="paste-error" role="alert">
-                {verdictError}{" "}
+                {verdictError.text}{" "}
+                {verdictError.credit && (
+                  <>
+                    <button className="link" onClick={() => void pickFreeModel().then(() => judge(result))}>
+                      Switch to free &amp; retry
+                    </button>
+                    {" · "}
+                  </>
+                )}
                 <button className="link" onClick={() => judge(result)}>
                   Try again
                 </button>
               </p>
             )}
-            {!connected && <p className="verdict-wait">Connect the AI {compact ? "(below)" : "(right)"} to get a keep, sell or equip verdict.</p>}
-            {result.price && (
-              <div className="price-list">
-                <PriceTag price={result.price} />
-                <span className="credit">Price from poe.ninja</span>
-              </div>
-            )}
-            {"trade" in result && !result.price && ["Unique", "Currency", "Gem"].includes(result.item.rarity) && (
-              <p className="verdict-wait">No market price for this one.</p>
-            )}
-            {result.trade && (
-              <a className="btn btn-trade" href={result.trade} target="_blank" rel="noreferrer">
-                Search trade ↗
+            {!result.price && "trade" in result && priced && <p className="v-meta">No poe.ninja listings</p>}
+            <div className="v-actions">
+              {result.trade ? (
+                <a className="btn btn-primary" href={result.trade} target="_blank" rel="noreferrer">
+                  <Search aria-hidden="true" />
+                  Search trade
+                </a>
+              ) : (
+                <button className="btn btn-primary" disabled>
+                  <Search aria-hidden="true" />
+                  {"trade" in result ? "No trade" : "Finding…"}
+                </button>
+              )}
+              <a className="btn" href="https://poe2.ritzcar.dev/" target="_blank" rel="noreferrer">
+                <ExternalLink aria-hidden="true" />
+                Full app
               </a>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="loot">
+      <section className="pane item-pane" aria-labelledby="item-title">
+        <div className="pane-head">
+          <h2 className="pane-title" id="item-title">
+            <ScanSearch aria-hidden="true" />
+            Inspected item
+          </h2>
+          <div className="pane-tools">
+            <HelpTip
+              align="right"
+              label="How to paste items"
+              text="In game: Ctrl+C (or Ctrl+Alt+C for mod tiers) then Ctrl+V below, or press your Windows overlay hotkey. You can also drop a stash screenshot."
+            />
+          </div>
+        </div>
+        <div className="pane-body">
+          <div className={`stamped${kind ? ` v-${kind}` : ""}`}>
+            {stamp && (
+              <span className="stamp" key={stamp}>
+                {stamp}
+              </span>
             )}
-            {connected && (
-              <button className="link" onClick={() => sendToChat(`Tell me more about this item for my character:\n\n${result.text}`)}>
-                Ask the chat about it
-              </button>
+            <ItemTooltip item={result.item} />
+          </div>
+          <div className="repaste">
+            <PasteBox id="paste-item" rows={2} label="Paste another item" onText={onPaste} />
+            {error && (
+              <p className="paste-error" role="alert">
+                {error}
+              </p>
             )}
           </div>
         </div>
+      </section>
+
+      <div className="loot-right">
+      <section className={`pane verdict-pane${kind ? ` v-${kind}` : ""}`} aria-labelledby="verdict-title" aria-live="polite">
+        <div className="pane-head">
+          <h2 className="pane-title" id="verdict-title">
+            <span className={`dot${judging ? " dot-busy" : ""}`} aria-hidden="true" />
+            Verdict
+          </h2>
+          <div className="pane-tools">
+            <HelpTip
+              align="right"
+              label="About verdicts and prices"
+              text="Prices come from poe.ninja for the selected league (some unique categories empty out between leagues). Connect AI on the right for a keep, sell, or equip verdict tailored to your character."
+            />
+          </div>
+        </div>
+        <div className="pane-body">
+          <div className="v-row">
+            {verdict ? (
+              <p className="v-word">{VERDICT_WORD[verdict.verdict]}</p>
+            ) : (
+              <p className="v-word v-word-wait">{judging ? "Judging…" : connected ? (verdictError ? "No verdict" : "Checking price…") : "Price only"}</p>
+            )}
+            {result.price && <span className="v-price">{priceText(result.price)}</span>}
+          </div>
+
+          {verdict && (
+            <>
+              <p className="v-headline">{verdict.headline}</p>
+              {verdict.reasons.length > 0 && (
+                <ul className="v-reasons">
+                  {verdict.reasons.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+          {verdictError && (
+            <p className="paste-error" role="alert">
+              {verdictError.text}{" "}
+              {verdictError.credit && (
+                <>
+                  <button
+                    className="link"
+                    onClick={() => void pickFreeModel().then(() => judge(result))}
+                  >
+                    Switch to a free model &amp; retry
+                  </button>
+                  {" · "}
+                </>
+              )}
+              <button className="link" onClick={() => judge(result)}>
+                Try again
+              </button>
+            </p>
+          )}
+
+          {result.price ? (
+            <dl className="tiles">
+              {result.price.change !== undefined && (
+                <div className="tile">
+                  <dt>7 days</dt>
+                  <dd className={result.price.change >= 0 ? "up" : "down"}>
+                    {result.price.change >= 0 ? <TrendingUp aria-hidden="true" /> : <TrendingDown aria-hidden="true" />}
+                    {result.price.change >= 0 ? "Up" : "Down"} {Math.abs(Math.round(result.price.change))}%
+                  </dd>
+                  <small>{result.price.divine >= 1 ? `${Math.round(result.price.exalted).toLocaleString()} exalted each` : `${result.price.divine.toFixed(result.price.divine >= 0.1 ? 2 : 3)} divine each`}</small>
+                </div>
+              )}
+              {result.price.listings !== undefined && (
+                <div className="tile">
+                  <dt>Listed</dt>
+                  <dd>{result.price.listings.toLocaleString()}</dd>
+                  <small>{result.price.thin ? "Few listed" : result.price.lastLeague ? `${result.price.league} · last league` : result.price.league}</small>
+                </div>
+              )}
+            </dl>
+          ) : (
+            "trade" in result && (
+              <p className="v-meta v-meta-row">
+                <span>{priced ? "No poe.ninja listings" : "No fixed market price"}</span>
+                <HelpTip
+                  align="left"
+                  label="Why is there no price?"
+                  text={
+                    priced
+                      ? "Some unique categories go empty on poe.ninja between leagues or for very rare/new uniques. Use Search trade below."
+                      : "Rare and magic items depend on their exact mod rolls, so poe.ninja doesn't price them. Use Search trade or connect AI."
+                  }
+                />
+              </p>
+            )
+          )}
+
+          <div className="v-actions">
+            {result.trade ? (
+              <a className="btn btn-primary" href={result.trade} target="_blank" rel="noreferrer">
+                <Search aria-hidden="true" />
+                Search trade
+              </a>
+            ) : (
+              <button className="btn btn-primary" disabled>
+                <Search aria-hidden="true" />
+                {"trade" in result ? "No trade search" : "Finding trade…"}
+              </button>
+            )}
+            <button
+              className="btn"
+              disabled={!connected}
+              title={connected ? "Send this item to Ask anything" : "Connect AI on the right to ask about this item"}
+              onClick={() => sendToChat(`Tell me more about this item for my character:\n\n${result.text}`)}
+            >
+              <MessageCircleQuestion aria-hidden="true" />
+              {verdict ? "Explain verdict" : "Ask AI about item"}
+            </button>
+          </div>
+          {verdict && verdict.cost > 0 && <p className="v-meta">AI cost ${verdict.cost.toFixed(5)}</p>}
+        </div>
+      </section>
+
+      {recent.length > 1 && (
+        <section className="pane recent-pane" aria-labelledby="recent-title">
+          <div className="pane-head">
+            <h2 className="pane-title" id="recent-title">
+              <History aria-hidden="true" />
+              Recent items
+            </h2>
+            <span className="pane-sub">{recent.length} checked</span>
+          </div>
+          <div className="pane-body">
+            <div className="recent-list">
+              {recent.map((r) => {
+                const isCur = r.text === result.text;
+                return (
+                  <button
+                    key={r.text}
+                    type="button"
+                    className={`row-card recent-row${isCur ? " row-card-next" : ""}`}
+                    onClick={() => void read(r.text)}
+                  >
+                    <span className={`gear-name r-${r.item.rarity.toLowerCase()}`}>{r.item.name}</span>
+                    <span className="recent-price">{r.price ? priceText(r.price) : r.item.baseType ?? r.item.rarity}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
       )}
+      </div>
     </div>
   );
 }

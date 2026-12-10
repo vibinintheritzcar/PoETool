@@ -35,12 +35,20 @@ export interface PriceList {
   prices: Record<string, Price>;
 }
 
+export interface LeagueOption {
+  name: string;
+  hardcore?: boolean;
+  last?: boolean;
+}
+
 export interface Leagues {
   /** The challenge league, if one is running. */
   current?: string;
   /** The most recent league poe.ninja still prices. */
   last?: string;
   standard: string;
+  /** All selectable non-private leagues poe.ninja lists. */
+  all: LeagueOption[];
 }
 
 interface IndexLeague {
@@ -61,7 +69,21 @@ export async function leagues(): Promise<Leagues> {
   const softcore = (l: IndexLeague) => !l.hardcore && !l.isPrivate;
   const current = state.economyLeagues.find((l) => softcore(l) && l.name !== "Standard");
   const last = state.oldEconomyLeagues.find((l) => softcore(l) && l.indexed);
-  return { current: current?.name, last: last?.name, standard: "Standard" };
+  const seen = new Set<string>();
+  const all: LeagueOption[] = [];
+  const add = (name: string, hardcore?: boolean, isLast?: boolean) => {
+    if (!name || seen.has(name)) return;
+    seen.add(name);
+    all.push({ name, ...(hardcore ? { hardcore: true } : {}), ...(isLast ? { last: true } : {}) });
+  };
+  for (const l of state.economyLeagues) {
+    if (!l.isPrivate && l.name !== "Standard") add(l.name, l.hardcore);
+  }
+  for (const l of state.oldEconomyLeagues.filter((x) => !x.isPrivate && x.indexed).slice(0, 2)) {
+    add(l.name, l.hardcore, true);
+  }
+  add("Standard");
+  return { current: current?.name, last: last?.name, standard: "Standard", all };
 }
 
 export async function prices(league: string): Promise<PriceList> {

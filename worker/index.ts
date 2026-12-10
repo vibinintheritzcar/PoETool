@@ -94,7 +94,8 @@ async function api(request: Request, url: URL, ctx: ExecutionContext): Promise<R
       // Only leagues poe.ninja lists, so a request can't make us fetch anything else.
       const league = url.searchParams.get("league") ?? "";
       const known = await leagues();
-      if (![known.current, known.last, known.standard].includes(league)) return json(400, { error: "league" });
+      const allowed = new Set([...(known.all ?? []).map((l) => l.name), known.current, known.last, known.standard].filter(Boolean));
+      if (!allowed.has(league)) return json(400, { error: "league" });
       return await cached(request, ctx, PRICE_TTL, async () => json(200, await prices(league), PRICE_TTL));
     }
   } catch (e) {

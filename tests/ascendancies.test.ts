@@ -1,0 +1,73 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  ascendancySlug,
+  findAscendancy,
+  findAscendancyBySlug,
+  formatPatch,
+  groupByClass,
+  pointsSpent,
+  slugFromHash,
+  toggleAscendancyNode,
+  type AscendancyData,
+  type AscendancyTree,
+} from "../src/ascendancies/data.ts";
+
+const sampleTree: AscendancyTree = {
+  name: "Test Ascendancy",
+  className: "Monk",
+  changedNotables: 1,
+  nodes: [
+    { id: 1, name: "Start", kind: "x", x: 500, y: 800, stats: [], links: [2, 5] },
+    { id: 2, name: "Small A", kind: "s", x: 400, y: 600, stats: ["+10% Damage"], links: [1, 3] },
+    { id: 3, name: "Notable A", kind: "n", x: 350, y: 400, stats: ["Big buff"], links: [2, 4], change: "reworked", prevStats: ["Old buff"] },
+    { id: 4, name: "Notable A2", kind: "n", x: 350, y: 200, stats: ["Bigger buff"], links: [3] },
+    { id: 5, name: "Small B", kind: "s", x: 600, y: 600, stats: ["+10% Defence"], links: [1, 6] },
+    { id: 6, name: "Notable B", kind: "n", x: 650, y: 400, stats: ["Huge defence"], links: [5] },
+  ],
+};
+
+test("formatPatch turns underscore versions into dotted patch strings", () => {
+  assert.equal(formatPatch("0_5"), "0.5");
+  assert.equal(formatPatch(undefined), "");
+});
+
+test("toggleAscendancyNode allocates shortest path, enforces cap, and prunes disconnected nodes", () => {
+  // Clicking Notable A allocates Small A + Notable A (2 points; start is free).
+  const s1 = toggleAscendancyNode(sampleTree, new Set(), 3, 8);
+  assert.deepEqual([...s1].sort((a, b) => a - b), [1, 2, 3]);
+  assert.equal(pointsSpent(sampleTree, s1), 2);
+
+  // Clicking Notable A2 extends from Notable A (+1 point = 3 points).
+  const s2 = toggleAscendancyNode(sampleTree, s1, 4, 8);
+  assert.deepEqual([...s2].sort((a, b) => a - b), [1, 2, 3, 4]);
+  assert.equal(pointsSpent(sampleTree, s2), 3);
+
+  // Respects maxPoints cap: if cap is 3, adding Small B + Notable B (+2) is ignored.
+  const capped = toggleAscendancyNode(sampleTree, s2, 6, 3);
+  assert.deepEqual([...capped].sort((a, b) => a - b), [1, 2, 3, 4]);
+
+  // Removing Small A prunes Notable A and Notable A2, leaving only Start.
+  const pruned = toggleAscendancyNode(sampleTree, s2, 2, 8);
+  assert.deepEqual([...pruned], [1]);
+  assert.equal(pointsSpent(sampleTree, pruned), 0);
+});
+
+test("committed ascendancies.json loads cleanly with 0.5 trees and 0.4 diff", () => {
+  const data = JSON.parse(readFileSync("public/data/ascendancies.json", "utf8")) as AscendancyData;
+  assert.equal(data.version, "0_5");
+  assert.equal(data.prevVersion, "0_4");
+  assert.ok(data.ascendancies.length >= 20);
+  const groups = groupByClass(data.ascendancies);
+  assert.ok(groups.length >= 8);
+  const bloodMage = findAscendancy(data.ascendancies, "blood mage");
+  assert.equal(bloodMage?.name, "Blood Mage");
+  assert.ok((bloodMage?.changedNotables ?? 0) > 0);
+  const martialArtist = findAscendancy(data.ascendancies, "martial artist");
+  assert.equal(martialArtist?.isNew, true);
+  assert.equal(ascendancySlug("Smith of Kitava"), "smith-of-kitava");
+  assert.equal(findAscendancyBySlug(data.ascendancies, "blood-mage")?.name, "Blood Mage");
+  assert.equal(slugFromHash("#/ascendancies/blood-mage"), "blood-mage");
+  assert.equal(slugFromHash("#/ascendancies"), undefined);
+});

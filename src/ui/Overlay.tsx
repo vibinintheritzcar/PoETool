@@ -1,9 +1,10 @@
+import { Pencil, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { describe, useCharacter } from "../character/store.ts";
+import { hotkeyFromKey, hotkeyFromMouse } from "../overlay/hotkey.ts";
 import { CharacterCard } from "./CharacterCard.tsx";
 import { ConnectCard } from "./ConnectCard.tsx";
 import { LootPanel, OVERLAY_ITEM_EVENT } from "./LootPanel.tsx";
-import { hotkeyFromKey, hotkeyFromMouse } from "../overlay/hotkey.ts";
 import { useConnected } from "./useAi.ts";
 
 /** The overlay app tells the page its hotkey with this event (see overlay/src-tauri). */
@@ -30,9 +31,8 @@ async function invoke(cmd: string, args?: Record<string, unknown>) {
 const show = (hotkey: string) => hotkey.replace(/Mouse(\d)/, "Mouse $1").replace("MiddleMouse", "Middle mouse");
 
 /**
- * The page the Windows overlay shows (#/overlay): the Loot answer for the item under the cursor,
- * compact enough for a small always-on-top window. Items arrive from the tray app's hotkey, which
- * is changed here: press Change, then the keys or mouse button you want.
+ * The page the Windows overlay shows (#/overlay): Tooltip First compact Loot window matching
+ * docs/design/overlay.jpg. Items arrive from the tray app's hotkey, which is changed here.
  */
 export function Overlay({ connectError }: { connectError?: string }) {
   const connected = useConnected();
@@ -60,6 +60,7 @@ export function Overlay({ connectError }: { connectError?: string }) {
     };
   }, []);
 
+  const hide = () => void invoke("hide_window").catch(() => {});
   const listen = (on: boolean) =>
     invoke("listen_for_hotkey", { listen: on }).catch((e: unknown) =>
       setCapture({ listening: false, message: `Couldn't reach the overlay app: ${e instanceof Error ? e.message : String(e)}` }),
@@ -81,7 +82,7 @@ export function Overlay({ connectError }: { connectError?: string }) {
     const onMouse = (e: MouseEvent) => {
       const hotkey = hotkeyFromMouse(e);
       if (!hotkey) return;
-      e.preventDefault(); // the back and forward buttons would otherwise navigate the page
+      e.preventDefault();
       if (e.type === "mousedown") void choose(hotkey);
     };
     window.addEventListener("keydown", onKey, true);
@@ -92,58 +93,76 @@ export function Overlay({ connectError }: { connectError?: string }) {
     };
   }, [capture.listening]);
 
-  if (capture.listening) {
-    return (
-      <div className="overlay">
-        <section className="overlay-listen" aria-live="polite">
-          <h2>Press your new hotkey</h2>
-          <p>
-            A key with Ctrl, Alt or Shift (like Ctrl+Shift+D), an F key, or a mouse button: middle, or a side button (mouse 4
-            or 5), with or without Ctrl, Alt or Shift.
-          </p>
-          {capture.message && (
-            <p className="overlay-listen-note" role="alert">
-              {capture.message}
-            </p>
-          )}
-          <button type="button" className="btn" onClick={() => void listen(false)}>
-            Cancel (Esc)
-          </button>
-        </section>
-      </div>
-    );
-  }
+  const hotkeyLabel = info?.hotkey ? show(info.hotkey) : "Ctrl+Shift+D";
 
   return (
     <div className="overlay">
-      {!hasItem && (
-        <p className="overlay-hint">
-          In game, hover an item and press <kbd>{info?.hotkey ? show(info.hotkey) : "your overlay hotkey"}</kbd>. Its price and trade
-          link show here{connected ? ", with a verdict for your character" : ""}.
-        </p>
-      )}
-      {capture.message && (
-        <p className="overlay-saved" role="status">
-          {capture.message}
-        </p>
-      )}
-      <LootPanel compact />
-      {!connected && <ConnectCard error={connectError} verdictsOnly />}
-      <details className="overlay-char">
-        <summary>{describe(character) === "Not known yet." ? "Tell it about your character" : `For: ${describe(character).split("\n")[0]}`}</summary>
-        <CharacterCard />
-      </details>
-      {info?.hotkey && (
-        <p className="overlay-keys">
-          Hotkey <kbd>{show(info.hotkey)}</kbd>
-          <button type="button" className="link" onClick={() => void listen(true)}>
-            Change
+      <header className="overlay-head">
+        <div className="overlay-brand">
+          <span className="brand-name">Exile Companion</span>
+          <span className="brand-badge">POE 2</span>
+        </div>
+        <div className="overlay-close">
+          <span className="overlay-esc">Esc to hide</span>
+          <button type="button" className="icon-btn" onClick={hide} aria-label="Hide overlay">
+            <X size={16} aria-hidden="true" />
           </button>
-        </p>
-      )}
-      <a className="overlay-full" href="https://poe2.ritzcar.dev/" target="_blank" rel="noreferrer">
-        Open the full app ↗
-      </a>
+        </div>
+      </header>
+
+      <div className="overlay-body">
+        {capture.listening ? (
+          <section className="pane overlay-listen" aria-live="polite">
+            <div className="pane-body">
+              <h2>Press your new hotkey</h2>
+              <p>
+                A key with Ctrl, Alt or Shift (like Ctrl+Shift+D), an F key, or a mouse button (middle, mouse 4 or 5).
+              </p>
+              {capture.message && (
+                <p className="paste-error" role="alert">
+                  {capture.message}
+                </p>
+              )}
+              <button type="button" className="btn btn-sm" onClick={() => void listen(false)}>
+                Cancel (Esc)
+              </button>
+            </div>
+          </section>
+        ) : (
+          <>
+            {!hasItem && (
+              <section className="pane overlay-idle">
+                <div className="pane-body">
+                  <p className="overlay-hint">
+                    Hover an item in game and press <kbd>{hotkeyLabel}</kbd>.
+                  </p>
+                </div>
+              </section>
+            )}
+            {capture.message && (
+              <p className="overlay-saved" role="status">
+                {capture.message}
+              </p>
+            )}
+            <LootPanel compact />
+            {!connected && <ConnectCard error={connectError} verdictsOnly />}
+            <details className="overlay-char">
+              <summary>{describe(character) === "Not known yet." ? "Character details" : `For: ${describe(character).split("\n")[0]}`}</summary>
+              <CharacterCard />
+            </details>
+          </>
+        )}
+      </div>
+
+      <footer className="overlay-foot">
+        <span className="overlay-keys">
+          Hotkey <kbd>{hotkeyLabel}</kbd>
+        </span>
+        <button type="button" className="overlay-change" onClick={() => void listen(true)}>
+          Change
+          <Pencil size={13} aria-hidden="true" />
+        </button>
+      </footer>
     </div>
   );
 }

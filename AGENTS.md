@@ -32,7 +32,10 @@ owner's say-so.
 ## Layout
 | Path | What |
 |---|---|
-| `src/` | The React app (Vite, TypeScript, plain CSS) |
+| `src/` | The React app (Vite, TypeScript, plain CSS). The look is recorded in [DESIGN.md](DESIGN.md): read it before changing any UI |
+| `src/styles.css` | Every app style: tokens at the top, then shell, panes, and one section per tab. Tooltips are in `src/ui/tooltip.css` |
+| `public/fonts/` | Self-hosted Oswald (shell), Barlow (body) and Cinzel (tooltip names). Icons come from `lucide-react` |
+| `PRODUCT.md`, `.impeccable/` | Product context and the design contract for the Impeccable design skill; `docs/design/` holds the owner-approved mockups |
 | `src/items/` | `parse.ts` reads Ctrl+C item text; `markup.ts` the game's `[Keyword\|text]` markup; `baseItem.ts` turns a base type into an item; `samples.ts` test items |
 | `src/data/gameData.ts` | Loads `public/data/` on demand; `artUrl()` for pictures |
 | `src/ui/` | `ItemTooltip`, `SkillTooltip`, `Markup` (glossary on hover), `PasteItem`, `Gallery` (`#/gallery`, every tooltip kind on one page) |
@@ -42,13 +45,15 @@ owner's say-so.
 | `src/character/store.ts` | The player's character in localStorage, with a React hook |
 | `src/data/prices.ts` | poe.ninja prices via the Worker; current league, else last league (labelled) |
 | `src/items/trade.ts` | Official trade2 search links (links only) |
-| `src/ui/` (M1) | `LootPanel`, `Chat` (images, cards, model picker), `CharacterCard` (click to edit), `ConnectCard`, `Cards` |
+| `src/ui/` (M1) | `LootPanel`, `Chat` (images, cards, curated model picker), `CharacterCard` (bordered click-to-edit fields), `ConnectCard`, `Cards`, `HelpTip` (`?` hover popovers), `Tour` (4-step first-run spotlight tour) |
 | `worker/index.ts` | Worker for `/api/*` only: health, art, `/api/ninja/*` (`ninja.ts`), `/api/pobb/<id>` (a pobb.in build's code). All read-only and edge-cached; prices only for leagues poe.ninja lists. No wiki route: the wiki blocks Workers |
 | `src/build/` | Build tab logic: `pob.ts` decodes PoB codes and reads stages (trees, skill sets, item sets paired by title), `pobItem.ts` PoB item text, `compare.ts` what's left (gems, nearest passives), `store.ts` guide/own build/ticks in localStorage, `load.ts` pobb.in and the tree |
 | `src/ui/BuildPanel.tsx` | The Build tab |
+| `src/ascendancies/data.ts` | Ascendancy tree loader, class grouping and 8-point path planner |
+| `src/ui/AscendanciesPanel.tsx` | The Ascendancies tab: all current-patch trees, `0.4 → 0.5` reworked/new diffs, 8-point planner |
 | `src/tonight/plan.ts` | Tonight: the market summary for the AI, the plan request (JSON) and its parser |
 | `src/ui/TonightPanel.tsx` | The Tonight tab: one sentence in, a checklist with prices out |
-| `public/data/tree.json` | Passive tree from Path of Building (`tools/data/build-tree.mjs`, run by `pnpm data`) |
+| `public/data/tree.json`, `public/data/ascendancies.json` | Passive tree and ascendancy trees + patch diff from Path of Building (`tools/data/build-tree.mjs`, run by `pnpm data`) |
 | `src/data/wikiSnapshot.ts` | Search and read the wiki snapshot in the browser; unique item stats |
 | `public/data/wiki/` | The wiki snapshot (committed): `index.json` for search, `pages/<n>.json` text shards, `uniques.json` |
 | `tools/data/build-wiki.mjs` | Rebuilds the wiki snapshot (`pnpm wiki`), weekly and on patch day. `wikitext.mjs` turns wikitext into plain text |
@@ -72,6 +77,9 @@ cd overlay && npm install && npm run dev   # the Windows overlay (needs Rust); s
 ```
 
 ## Status
+- Redesign ("Tooltip First", 2026-12-10): the game's item tooltip is the centrepiece and the verdict is stamped on it. Near-black panes, condensed caps, one gold accent. Built from three owner-approved mockups; see DESIGN.md.
+- Ascendancies tab (D7, 2026-12-10): interactive browser for all 22 patch `0.5` ascendancy trees with automatic `0.4 → 0.5` new/reworked/removed diffs, 8-point path planning, and the chat's `lookup_ascendancy` tool.
+- UX & AI onboarding polish (2026-12-10): top-bar league dropdown (`ec.league`), curated OpenRouter model picker (5 free/limited-free, 16 fast paid, 2 premium labelled `costs more`), quiet UI with `?` hover popovers (`HelpTip`), skippable 4-step guided tour (`Tour`), bordered editable character fields, Recent items in Loot, and the 4th tab renamed from **Tonight** to **Plan** (`#/plan` + `#/tonight` alias).
 - M0 Restart: done. The page shows the three parts and what comes first.
 - Tooltips and game data: item tooltips (pasted or from a base type) and skill/support gem
   tooltips at any level, with glossary hovers. The Loot tab has a paste box that shows the tooltip.

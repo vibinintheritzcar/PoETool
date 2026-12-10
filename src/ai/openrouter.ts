@@ -9,10 +9,14 @@ const KEY = "ec.ai.key";
 const PKCE = "ec.ai.pkce";
 const MODEL = "ec.ai.model";
 
-/** Cheap, can call tools and read screenshots. Chosen 2026-12-10 from OpenRouter's list. */
+/** Cheap paid default, can call tools and read screenshots. */
 export const DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash-1017";
 
+/** Free default for $0 OpenRouter accounts, supports tools and images. */
+export const FREE_DEFAULT_MODEL = "meta/muse-ember-1.1:free";
+
 export class AiError extends Error {}
+export class CreditError extends AiError {}
 
 // ---- Key ----
 
@@ -93,26 +97,112 @@ export interface ModelInfo {
   inPrice: number;
   outPrice: number;
   images: boolean;
+  /** True when both prompt and completion pricing are $0. */
+  free?: boolean;
+  /** True when $0 without the permanent `:free` suffix (usually a strong limited-time promo/preview model). */
+  limitedFree?: boolean;
+}
+
+/** Curated priority patterns for the 3 selector tiers (matched against lowercase model id). */
+const FREE_PICKS = ["muse", "minimax", "glm", "deepseek", "gemma", "nemotron", "qwen", "gemini", "llama"];
+const PAID_PICKS = [
+  "deepseek-v4.1-flash-1017",
+  "muse-spark-1.3-contributor",
+  "muse-spark-1.2-contributor",
+  "hy4-flash",
+  "glm-5.3-flash",
+  "minimax-m3.1-flash",
+  "deepseek-v4.1-flash",
+  "muse-ember",
+  "glm-5.3-flashx",
+  "deepseek-v4-pro",
+  "deepseek-pro",
+  "tencent/hy4",
+  "minimax-m4",
+  "gemini-3.8-flash",
+  "gemini-3.7-flash",
+  "muse-spark-1.3",
+  "glm-5.4",
+  "qwen",
+];
+const PREMIUM_PICKS = ["claude-sonnet-5", "claude-opus-5", "claude-sonnet-4", "claude-opus-4", "gpt-5", "gemini-3-pro", "muse-wonder"];
+
+const isVariantNoise = (id: string) =>
+  id.startsWith("~") || id.endsWith(":batch") || id.endsWith(":tee") || id.endsWith(":exacto") || id.startsWith("openrouter/");
+
+const pickRank = (id: string, picks: string[]): number => {
+  const low = id.toLowerCase();
+  const idx = picks.findIndex((p) => low.includes(p));
+  return idx === -1 ? 999 : idx;
+};
+
+/**
+ * Curates OpenRouter's full list into a short, scannable menu:
+ * - up to 5 free & limited-time free models
+ * - up to 16 fast/value paid models
+ * - up to 2 premium models (labelled as costing more)
+ */
+export function groupModels(list: ModelInfo[]): { free: ModelInfo[]; paid: ModelInfo[]; premium: ModelInfo[] } {
+  const clean = list.filter((m) => !isVariantNoise(m.id));
+  const isFree = (m: ModelInfo) => Boolean(m.free || (m.inPrice === 0 && m.outPrice === 0));
+
+  const free = clean
+    .filter(isFree)
+    .sort(
+      (a, b) =>
+        Number(Boolean(b.limitedFree)) - Number(Boolean(a.limitedFree)) ||
+        Number(b.images) - Number(a.images) ||
+        pickRank(a.id, FREE_PICKS) - pickRank(b.id, FREE_PICKS) ||
+        a.name.localeCompare(b.name),
+    )
+    .slice(0, 5);
+
+  const nonFree = clean.filter((m) => !isFree(m));
+
+  const premium = nonFree
+    .filter((m) => pickRank(m.id, PREMIUM_PICKS) < 999 && m.inPrice >= 1.5)
+    .sort((a, b) => pickRank(a.id, PREMIUM_PICKS) - pickRank(b.id, PREMIUM_PICKS) || a.inPrice - b.inPrice)
+    .slice(0, 2);
+  const premiumIds = new Set(premium.map((m) => m.id));
+
+  const paid = nonFree
+    .filter((m) => !premiumIds.has(m.id) && (pickRank(m.id, PAID_PICKS) < 999 || (m.images && m.inPrice <= 1.5)))
+    .sort((a, b) => {
+      const ra = pickRank(a.id, PAID_PICKS);
+      const rb = pickRank(b.id, PAID_PICKS);
+      if (ra !== rb) return ra - rb;
+      return a.inPrice + a.outPrice / 4 - (b.inPrice + b.outPrice / 4);
+    })
+    .slice(0, 16);
+
+  return { free, paid, premium };
 }
 
 let models: Promise<ModelInfo[]> | undefined;
 
-/** Models that can use tools, cheapest first. */
+/** Models that can use tools: includes free, limited-time free ($0) and paid models. */
 export function loadModels(): Promise<ModelInfo[]> {
   models ??= fetch(`${API}/models`)
     .then((r) => r.json())
     .then((d: { data: { id: string; name: string; pricing?: { prompt?: string; completion?: string }; supported_parameters?: string[]; architecture?: { input_modalities?: string[] } }[] }) =>
       d.data
-        .filter((m) => m.supported_parameters?.includes("tools"))
-        .map((m) => ({
-          id: m.id,
-          name: m.name,
-          inPrice: Number(m.pricing?.prompt ?? 0) * 1e6,
-          outPrice: Number(m.pricing?.completion ?? 0) * 1e6,
-          images: m.architecture?.input_modalities?.includes("image") ?? false,
-        }))
-        .filter((m) => m.inPrice > 0 || m.id.endsWith(":free"))
-        .sort((a, b) => a.inPrice + a.outPrice / 4 - (b.inPrice + b.outPrice / 4)),
+        .filter((m) => m.supported_parameters?.includes("tools") && !isVariantNoise(m.id))
+        .map((m) => {
+          const inPrice = Number(m.pricing?.prompt ?? 0) * 1e6;
+          const outPrice = Number(m.pricing?.completion ?? 0) * 1e6;
+          const isZero = inPrice === 0 && outPrice === 0;
+          const hasFreeTag = m.id.endsWith(":free");
+          return {
+            id: m.id,
+            name: m.name,
+            inPrice,
+            outPrice,
+            images: m.architecture?.input_modalities?.includes("image") ?? false,
+            free: isZero || hasFreeTag,
+            limitedFree: isZero && !hasFreeTag,
+          };
+        })
+        .filter((m) => Number.isFinite(m.inPrice) && Number.isFinite(m.outPrice) && m.inPrice >= 0 && m.outPrice >= 0),
     )
     .catch((e) => {
       models = undefined;
@@ -121,8 +211,35 @@ export function loadModels(): Promise<ModelInfo[]> {
   return models;
 }
 
-export const getModel = () => localStorage.getItem(MODEL) ?? DEFAULT_MODEL;
-export const setModel = (id: string) => localStorage.setItem(MODEL, id);
+export const getModel = () => {
+  try {
+    return localStorage.getItem(MODEL) ?? DEFAULT_MODEL;
+  } catch {
+    return DEFAULT_MODEL;
+  }
+};
+
+export const setModel = (id: string) => {
+  try {
+    localStorage.setItem(MODEL, id);
+  } catch {
+    // Ignore storage errors in private mode / tests.
+  }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("ec-ai-model"));
+};
+
+/** Selects the best available free tool-capable model (falling back to FREE_DEFAULT_MODEL). */
+export async function pickFreeModel(): Promise<string> {
+  try {
+    const list = await loadModels();
+    const best = groupModels(list).free[0]?.id ?? FREE_DEFAULT_MODEL;
+    setModel(best);
+    return best;
+  } catch {
+    setModel(FREE_DEFAULT_MODEL);
+    return FREE_DEFAULT_MODEL;
+  }
+}
 
 // ---- Chat ----
 
@@ -176,7 +293,7 @@ export async function complete(messages: Message[], opts: { tools?: ToolSpec[]; 
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
     if (res.status === 401) throw new AiError("OpenRouter didn't accept your key. Connect again.");
-    if (res.status === 402) throw new AiError("Your OpenRouter key is out of credit or past its limit. Top up or raise the limit on openrouter.ai.");
+    if (res.status === 402) throw new CreditError("Out of OpenRouter credit (or $0 balance). Switch to a free model or top up on openrouter.ai.");
     if (res.status === 429) throw new AiError("OpenRouter says slow down. Try again in a moment.");
     throw new AiError(body.error?.message ? `OpenRouter: ${body.error.message}` : `OpenRouter answered ${res.status}.`);
   }

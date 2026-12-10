@@ -1,8 +1,9 @@
+import { Coins, Lightbulb, ListChecks, MoonStar } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { priceFor, type PriceAnswer } from "../data/prices.ts";
+import { formatPrice, onLeagueChange, priceFor, type PriceAnswer } from "../data/prices.ts";
 import { makePlan, type Plan, type StepKind } from "../tonight/plan.ts";
-import { PriceTag } from "./Cards.tsx";
 import { sendToChat } from "./Chat.tsx";
+import { HelpTip } from "./HelpTip.tsx";
 import { useConnected } from "./useAi.ts";
 
 interface Saved {
@@ -45,10 +46,14 @@ export function TonightPanel() {
 
   useEffect(() => () => abort.current?.abort(), []);
   useEffect(() => {
-    setPrices([]);
-    if (!saved) return;
-    const names = [...saved.plan.sell, ...saved.plan.buy];
-    if (names.length) priceFor(names).then(setPrices).catch(() => {});
+    const refresh = () => {
+      setPrices([]);
+      if (!saved) return;
+      const names = [...saved.plan.sell, ...saved.plan.buy];
+      if (names.length) priceFor(names).then(setPrices).catch(() => {});
+    };
+    refresh();
+    return onLeagueChange(refresh);
   }, [saved?.made]);
 
   function update(s: Saved | undefined) {
@@ -79,115 +84,173 @@ export function TonightPanel() {
 
   if (!saved || busy) {
     return (
-      <div className="tonight">
-        <p className="build-intro">Say how long you have and what you want. It plans the session from your character, your guide and today's prices.</p>
-        <form
-          className="tonight-ask"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void plan(request);
-          }}
-        >
-          <label className="paste-label" htmlFor="tonight-request">
-            What's tonight?
-          </label>
-          <div className="tonight-row">
-            <input id="tonight-request" className="tonight-input" value={request} onChange={(e) => setRequest(e.target.value)} placeholder="An hour, I want currency" disabled={busy || !connected} />
-            <button className="btn btn-primary" type="submit" disabled={busy || !connected || !request.trim()}>
-              {busy ? "Planning…" : "Plan it"}
-            </button>
+      <section className="pane start-pane" aria-labelledby="tonight-title">
+        <div className="pane-head">
+          <h2 className="pane-title" id="tonight-title">
+            <MoonStar aria-hidden="true" />
+            Session plan
+          </h2>
+          <div className="pane-tools">
+            <HelpTip
+              align="right"
+              label="How Session plan works"
+              text="Type how long you have and what you want (currency, levels, bosses). Builds a timed checklist from your character, build guide, and poe.ninja prices."
+            />
           </div>
-        </form>
-        {connected ? (
-          <div className="tonight-examples">
-            {EXAMPLES.map((x) => (
-              <button key={x} className="chip" disabled={busy} onClick={() => void plan(x)}>
-                {x}
+        </div>
+        <div className="pane-body">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void plan(request);
+            }}
+          >
+            <label className="sr-only" htmlFor="tonight-request">
+              Session goal
+            </label>
+            <div className="ask-row">
+              <input id="tonight-request" className="field" value={request} onChange={(e) => setRequest(e.target.value)} placeholder="An hour, I want currency" disabled={busy || !connected} />
+              <button className="btn btn-primary" type="submit" disabled={busy || !connected || !request.trim()}>
+                {busy ? "Planning…" : "Plan it"}
               </button>
-            ))}
-          </div>
-        ) : (
-          <p className="build-sub">Connect your AI in the Ask anything panel to make plans.</p>
-        )}
-        {error && (
-          <p className="paste-error" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
+            </div>
+          </form>
+          {connected ? (
+            <div className="examples">
+              {EXAMPLES.map((x) => (
+                <button key={x} className="chip" disabled={busy} onClick={() => void plan(x)}>
+                  {x}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="hint">Connect AI on the right to generate a plan.</p>
+          )}
+          {error && (
+            <p className="paste-error" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+      </section>
     );
   }
 
   const { plan: p } = saved;
   const done = saved.ticks.length;
+  const trade = [
+    ["Sell", p.sell],
+    ["Buy", p.buy],
+  ] as const;
   return (
-    <div className="tonight">
-      <div className="build-head">
-        <div>
-          <p className="build-name">{p.headline}</p>
-          <p className="build-meta">
-            “{saved.request}”{p.minutes ? ` · about ${p.minutes} minutes` : ""} · {done} of {p.steps.length} done
-          </p>
+    <>
+      <section className="pane plan-head" aria-labelledby="plan-title">
+        <div className="pane-body">
+          <div>
+            <h2 className="plan-title" id="plan-title">
+              {p.headline}
+            </h2>
+            <p className="plan-meta">
+              “{saved.request}”{p.minutes ? ` · about ${p.minutes} minutes` : ""} ·{" "}
+              <button className="link link-quiet" onClick={() => update(undefined)}>
+                New plan
+              </button>
+            </p>
+          </div>
+          <div className="progress">
+            <span>
+              {done} of {p.steps.length} done
+            </span>
+            <div className="progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={p.steps.length} aria-valuenow={done} aria-label="Steps done">
+              <span style={{ width: `${p.steps.length ? (done / p.steps.length) * 100 : 0}%` }} />
+            </div>
+          </div>
         </div>
-        <button className="link" onClick={() => update(undefined)}>
-          New plan
-        </button>
-      </div>
+      </section>
 
-      <ol className="tonight-steps">
-        {p.steps.map((s, i) => {
-          const ticked = saved.ticks.includes(i);
-          return (
-            <li key={i} className={`tonight-step${ticked ? " tonight-done" : ""}`}>
-              <label>
-                <input type="checkbox" checked={ticked} onChange={() => toggle(i)} />
-                <span className="tonight-title">{s.title}</span>
-                <span className="tonight-kind">{KIND_LABEL[s.kind]}</span>
-                {s.minutes && <span className="passive-points">{s.minutes} min</span>}
-              </label>
-              {s.detail && <p className="passive-stats">{s.detail}</p>}
-            </li>
-          );
-        })}
-      </ol>
+      <div className="plan-grid">
+        <section className="pane" aria-labelledby="plan-steps">
+          <div className="pane-head">
+            <h2 className="pane-title" id="plan-steps">
+              <ListChecks aria-hidden="true" />
+              Checklist
+            </h2>
+          </div>
+          <ol className="list">
+            {p.steps.map((s, i) => {
+              const ticked = saved.ticks.includes(i);
+              const next = !ticked && p.steps.findIndex((_, j) => !saved.ticks.includes(j)) === i;
+              return (
+                <li key={i} className={`row-card plan-step${ticked ? " row-card-done" : ""}${next ? " row-card-next" : ""}`}>
+                  <label>
+                    <input type="checkbox" checked={ticked} onChange={() => toggle(i)} aria-label={`Done: ${s.title}`} />
+                    <span className="row-name">{s.title}</span>
+                    <span className={`tag${next ? " tag-gold" : ""}`}>{KIND_LABEL[s.kind]}</span>
+                    {s.minutes && <span className="plan-min">{s.minutes} min</span>}
+                  </label>
+                  {s.detail && <p className="row-text">{s.detail}</p>}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
 
-      {(p.sell.length > 0 || p.buy.length > 0) && (
-        <div className="tonight-trade">
-          {[
-            ["Sell", p.sell],
-            ["Buy", p.buy],
-          ].map(([label, names]) =>
-            (names as string[]).length ? (
-              <div key={label as string}>
-                <h2>{label as string}</h2>
-                <div className="price-list">
-                  {priced(names as string[]).map(({ n, p: price }) =>
-                    price ? (
-                      <PriceTag key={n} price={price} />
-                    ) : (
-                      <span key={n} className="price">
-                        <span className="price-name">{n}</span>
-                      </span>
-                    ),
-                  )}
-                </div>
+        <div className="plan-side">
+          {(p.sell.length > 0 || p.buy.length > 0) && (
+            <section className="pane" aria-labelledby="plan-trade">
+              <div className="pane-head">
+                <h2 className="pane-title" id="plan-trade">
+                  <Coins aria-hidden="true" />
+                  Trade
+                </h2>
               </div>
-            ) : null,
+              {trade.map(([label, names]) =>
+                names.length ? (
+                  <div key={label} className="trade-group">
+                    <h3>{label}</h3>
+                    <ul className="trade-list">
+                      {priced([...names]).map(({ n, p: price }) => (
+                        <li key={n}>
+                          <span>{n}</span>
+                          {price ? (
+                            <span className="price-value" title={`${price.divine} divine · ${price.exalted} exalted${price.listings ? ` · ${price.listings} listed` : ""}`}>
+                              {price.name === "Divine Orb" ? `${Math.round(price.exalted)} ex` : formatPrice(price)}
+                            </span>
+                          ) : (
+                            <span className="muted">no price</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null,
+              )}
+              {saved.league && (
+                <p className="credit trade-credit">
+                  Prices from poe.ninja, {saved.league}
+                  {saved.lastLeague ? " (last league)" : ""}
+                </p>
+              )}
+            </section>
           )}
-          {saved.league && <span className="credit">Prices from poe.ninja, {saved.league}{saved.lastLeague ? " (last league)" : ""}</span>}
+          {p.tip && (
+            <p className="tip">
+              <Lightbulb aria-hidden="true" />
+              <span>{p.tip}</span>
+            </p>
+          )}
+          <div className="plan-foot">
+            {connected && (
+              <button className="btn btn-sm" onClick={() => sendToChat(`About tonight's plan (${p.steps.map((s) => s.title).join("; ")}): what should I watch out for, and what if I finish early?`)}>
+                Ask about this plan
+              </button>
+            )}
+            <span>
+              Made {new Date(saved.made).toLocaleString()} · cost ${saved.cost < 0.001 ? saved.cost.toFixed(5) : saved.cost.toFixed(4)}
+            </span>
+          </div>
         </div>
-      )}
-
-      {p.tip && <p className="tonight-tip">Tip: {p.tip}</p>}
-
-      <div className="build-bar">
-        {connected && (
-          <button className="btn" onClick={() => sendToChat(`About tonight's plan (${p.steps.map((s) => s.title).join("; ")}): what should I watch out for, and what if I finish early?`)}>
-            Ask about this plan
-          </button>
-        )}
-        <span className="build-sub">Made {new Date(saved.made).toLocaleString()} · cost ${saved.cost < 0.001 ? saved.cost.toFixed(5) : saved.cost.toFixed(4)}</span>
       </div>
-    </div>
+    </>
   );
 }
