@@ -267,19 +267,13 @@ kbd {
 }
 
 .league-select {
-  appearance: none;
-  -webkit-appearance: none;
   background-color: transparent;
   color: var(--muted);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  padding: 5px 24px 5px 8px;
+  padding: 5px 8px;
   font: 500 13px/1.2 var(--body);
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8a82' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-position: right 6px center;
-  background-size: 12px 12px;
-  background-repeat: no-repeat;
   transition: color 140ms ease-out, border-color 140ms ease-out, background-color 140ms ease-out, box-shadow 140ms ease-out;
 }
 
@@ -1512,7 +1506,7 @@ button.row-head {
 
 .help-pop {
   position: absolute;
-  bottom: calc(100% + 8px);
+  top: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
   width: 250px;
