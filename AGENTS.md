@@ -45,7 +45,7 @@ owner's say-so.
 | `src/character/store.ts` | The player's character in localStorage, with a React hook |
 | `src/data/prices.ts` | poe.ninja prices via the Worker; current league, else last league (labelled) |
 | `src/items/trade.ts` | Official trade2 search links (links only) |
-| `src/ui/` (M1) | `LootPanel`, `Chat` (images, cards, model picker), `CharacterCard` (click to edit), `ConnectCard`, `Cards` |
+| `src/ui/` (M1) | `LootPanel`, `Chat` (images, cards, curated model picker), `CharacterCard` (bordered click-to-edit fields), `ConnectCard`, `Cards`, `HelpTip` (`?` hover popovers), `Tour` (4-step first-run spotlight tour) |
 | `worker/index.ts` | Worker for `/api/*` only: health, art, `/api/ninja/*` (`ninja.ts`), `/api/pobb/<id>` (a pobb.in build's code). All read-only and edge-cached; prices only for leagues poe.ninja lists. No wiki route: the wiki blocks Workers |
 | `src/build/` | Build tab logic: `pob.ts` decodes PoB codes and reads stages (trees, skill sets, item sets paired by title), `pobItem.ts` PoB item text, `compare.ts` what's left (gems, nearest passives), `store.ts` guide/own build/ticks in localStorage, `load.ts` pobb.in and the tree |
 | `src/ui/BuildPanel.tsx` | The Build tab |
@@ -76,6 +76,7 @@ pnpm wiki         # rebuild the wiki snapshot (5–8 minutes, polite)
 ## Status
 - Redesign ("Tooltip First", 2026-12-10): the game's item tooltip is the centrepiece and the verdict is stamped on it. Near-black panes, condensed caps, one gold accent. Built from three owner-approved mockups; see DESIGN.md.
 - Ascendancies tab (D7, 2026-12-10): interactive browser for all 22 patch `0.5` ascendancy trees with automatic `0.4 → 0.5` new/reworked/removed diffs, 8-point path planning, and the chat's `lookup_ascendancy` tool.
+- UX & AI onboarding polish (2026-12-10): top-bar league dropdown (`ec.league`), curated OpenRouter model picker (5 free/limited-free, 16 fast paid, 2 premium labelled `costs more`), quiet UI with `?` hover popovers (`HelpTip`), skippable 4-step guided tour (`Tour`), bordered editable character fields, Recent items in Loot, and the 4th tab renamed from **Tonight** to **Plan** (`#/plan` + `#/tonight` alias).
 - M0 Restart: done. The page shows the three parts and what comes first.
 - Tooltips and game data: item tooltips (pasted or from a base type) and skill/support gem
   tooltips at any level, with glossary hovers. The Loot tab has a paste box that shows the tooltip.

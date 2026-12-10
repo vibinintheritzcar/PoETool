@@ -7,6 +7,7 @@ import { addTicks, setBuildState, toggleTick, useBuildState } from "../build/sto
 import { updateCharacter, useCharacter } from "../character/store.ts";
 import { sendToChat } from "./Chat.tsx";
 import { artUrl, findGem, loadGems, type GemSummary } from "../data/gameData.ts";
+import { HelpTip } from "./HelpTip.tsx";
 import { ItemTooltip } from "./ItemTooltip.tsx";
 import { useConnected } from "./useAi.ts";
 
@@ -121,19 +122,21 @@ export function BuildPanel() {
             <BookOpen aria-hidden="true" />
             Follow a guide
           </h2>
+          <div className="pane-tools">
+            <HelpTip
+              align="right"
+              label="How Follow a guide works"
+              text="Paste a Path of Building code or pobb.in link from maxroll, mobalytics, or poe.ninja. You get each stage's gems, nearest passives, and gear checked against your character."
+            />
+          </div>
         </div>
         <div className="pane-body">
-          <p className="lead">What's your next gem, passive or gear target, and why?</p>
-          <p className="hint">
-            Guides on maxroll, mobalytics and poe.ninja share a Path of Building code or a pobb.in link. Paste it and you get each stage's gems, passives and gear, checked
-            against where you are.
-          </p>
           {error && (
             <p className="paste-error" role="alert">
               {error}
             </p>
           )}
-          <PobPaste label="Your guide's PoB" hint="Paste a PoB code or a pobb.in link" onCode={useGuide} />
+          <PobPaste label="Guide PoB code or pobb.in link" hint="Paste a PoB code or pobb.in link" onCode={useGuide} />
           {changing && (
             <button className="link" onClick={() => setChanging(false)}>
               Keep the current guide
