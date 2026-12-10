@@ -82,19 +82,30 @@ export async function decodePobCode(code: string): Promise<string> {
 
 const ACT_LEVEL: Record<string, number> = { "1": 1, "2": 16, "3": 29, "4": 42, "5": 50, "6": 55 };
 
-/** The level a stage title points at: "Level 30" → 30, "Act 3" → 29, "Endgame" → 65. */
+/** The level a stage title points at: "Level 30" → 30, "Act 3" → 29, "Late Campaign" → 45, "Late Endgame" → 92. */
 export function levelFromTitle(title: string): number | undefined {
   const t = title.toLowerCase();
   const valid = (m: RegExpExecArray | null) => (m && Number(m[1]) >= 1 && Number(m[1]) <= 100 ? Number(m[1]) : undefined);
-  const named = valid(/\b(?:level|lvl|lv|l)\.?\s*(\d{1,3})\b/.exec(t));
+  const named = valid(/\b(?:level|lvl|lv|l|niveau|nivel)\.?\s*(\d{1,3})\b/.exec(t));
   if (named) return named;
-  const act = /\bact\s*(\d)\b/.exec(t);
+  const act = /\b(?:act\s*|a)([1-6])\b/.exec(t);
   if (act) return ACT_LEVEL[act[1]];
   const bare = valid(/^(\d{1,3})\b/.exec(t)) ?? valid(/\b(\d{1,3})\s*(?:\+|-\s*\d{1,3})?\s*$/.exec(t));
   if (bare) return bare;
   if (/interlude/.test(t)) return 55;
-  if (/end\s*game|maps?\b|mapping|atlas|t1[0-6]|pinnacle|late/.test(t)) return 70;
-  if (/early|start|leveling|campaign/.test(t)) return 1;
+  // Distinguish campaign progression before generic "late" / endgame checks.
+  if (/campaign|leveling/.test(t)) {
+    if (/late/.test(t)) return 45;
+    if (/mid|progress/.test(t)) return 30;
+    return 1;
+  }
+  if (/late\s*(?:end\s*game|game)|pinnacle|uber/.test(t)) return 92;
+  if (/early\s*end\s*game/.test(t)) return 85;
+  if (/late\s*(?:atlas|maps?)|red\s*maps?|t1[1-6]\b/.test(t)) return 82;
+  if (/(?:atlas|map)\s*progress|mid\s*(?:atlas|maps?)|yellow\s*maps?/.test(t)) return 75;
+  if (/early\s*(?:atlas|maps?)|white\s*maps?/.test(t)) return 68;
+  if (/end\s*game|maps?\b|mapping|atlas|t10\b|\blate\b/.test(t)) return 70;
+  if (/early|start/.test(t)) return 1;
   return undefined;
 }
 
