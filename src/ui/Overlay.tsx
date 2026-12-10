@@ -39,7 +39,7 @@ export function Overlay({ connectError }: { connectError?: string }) {
   const character = useCharacter();
   const [info, setInfo] = useState<Info | undefined>(() => sent<Info>(OVERLAY_INFO_EVENT));
   const [capture, setCapture] = useState<Capture>({ listening: false });
-  const [hasItem, setHasItem] = useState(false);
+  const [hasItem, setHasItem] = useState(() => /[?&]sample=(currency|unique)\b/i.test(window.location.hash + window.location.search));
 
   useEffect(() => {
     const onInfo = (e: Event) => setInfo((e as CustomEvent<Info>).detail ?? {});

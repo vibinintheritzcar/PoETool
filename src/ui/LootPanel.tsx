@@ -131,13 +131,30 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result?.text]);
 
-  // In overlay mode, receive copied items from the Tauri tray app.
+  // In overlay mode, receive copied items from the Tauri tray app (or Ctrl+V / ?sample= for testing).
   useEffect(() => {
     if (!compact) return;
     const onItem = (e: Event) => void read(String((e as CustomEvent<string>).detail ?? ""));
+    const onWindowPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      const text = e.clipboardData?.getData("text");
+      if (text) void read(text);
+    };
     window.addEventListener(OVERLAY_ITEM_EVENT, onItem);
-    return () => window.removeEventListener(OVERLAY_ITEM_EVENT, onItem);
+    window.addEventListener("paste", onWindowPaste);
+    return () => {
+      window.removeEventListener(OVERLAY_ITEM_EVENT, onItem);
+      window.removeEventListener("paste", onWindowPaste);
+    };
   });
+
+  useEffect(() => {
+    if (!compact) return;
+    const m = /[?&]sample=(currency|unique)\b/i.exec(window.location.hash + window.location.search);
+    if (m) void read(m[1].toLowerCase() === "currency" ? CURRENCY : UNIQUE_BOOTS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compact]);
 
   const ready = result && "trade" in result;
   useEffect(() => {

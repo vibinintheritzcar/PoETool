@@ -16,7 +16,7 @@ import { isTourDone, Tour } from "./ui/Tour.tsx";
 import { useConnected } from "./ui/useAi.ts";
 
 const isGallery = () => window.location.hash === "#/gallery";
-const isOverlay = () => window.location.hash === "#/overlay";
+const isOverlay = () => window.location.hash === "#/overlay" || window.location.hash.startsWith("#/overlay?");
 
 /** Which league prices come from: defaults to the running league (or last league), with a selector to switch. */
 function LeagueStatus() {
