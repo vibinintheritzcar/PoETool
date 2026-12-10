@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { finishConnectIfReturning } from "./ai/openrouter.ts";
-import { STATUS_LABEL, TABS, tabFromHash, type TabId } from "./tabs.ts";
+import { loadLeagues, type Leagues } from "./data/prices.ts";
+import { TABS, tabFromHash, type TabId } from "./tabs.ts";
 import { BuildPanel } from "./ui/BuildPanel.tsx";
 import { CharacterCard } from "./ui/CharacterCard.tsx";
 import { Chat } from "./ui/Chat.tsx";
@@ -11,6 +12,26 @@ import { TonightPanel } from "./ui/TonightPanel.tsx";
 import { useConnected } from "./ui/useAi.ts";
 
 const isGallery = () => window.location.hash === "#/gallery";
+
+/** Which league prices come from: the running league, or the last one between leagues. */
+function LeagueStatus() {
+  const [leagues, setLeagues] = useState<Leagues>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    loadLeagues()
+      .then(setLeagues)
+      .catch(() => setFailed(true));
+  }, []);
+  const label = leagues ? (leagues.current ?? (leagues.last ? `${leagues.last} · last league` : leagues.standard)) : failed ? "Prices offline" : "Loading prices";
+  const dot = leagues ? (leagues.current ? "dot-live" : "dot-old") : failed ? "" : "dot-busy";
+  return (
+    <p className="status" title="Prices come from poe.ninja for this league">
+      <span className={`dot ${dot}`} aria-hidden="true" />
+      <span className="status-text">{label}</span>
+      <span className="status-short">{leagues ? (leagues.current ? "Live prices" : "Last league") : failed ? "Offline" : ""}</span>
+    </p>
+  );
+}
 
 export function App() {
   const [active, setActive] = useState<TabId>(() => tabFromHash(window.location.hash));
@@ -33,48 +54,35 @@ export function App() {
   return (
     <div className="shell">
       <header className="top">
-        <div className="brand">
-          <svg viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M16 5 25 16 16 27 7 16Z" fill="none" stroke="currentColor" strokeWidth="2.5" />
-            <circle cx="16" cy="16" r="3" fill="currentColor" />
-          </svg>
-          <span>Exile Companion</span>
+        <div className="top-inner">
+          <a className="brand" href="#/loot">
+            <span className="brand-name">Exile Companion</span>
+            <span className="brand-badge">POE 2</span>
+          </a>
+          <nav className="tabs" aria-label="Parts">
+            {TABS.map((t) => (
+              <a key={t.id} href={`#/${t.id}`} className="tab" aria-current={t.id === active && !gallery ? "page" : undefined}>
+                {t.label}
+              </a>
+            ))}
+          </nav>
+          <LeagueStatus />
         </div>
-        <nav className="tabs" aria-label="Parts">
-          {TABS.map((t) => (
-            <a key={t.id} href={`#/${t.id}`} className="tab" aria-current={t.id === active && !gallery ? "page" : undefined}>
-              {t.label}
-            </a>
-          ))}
-        </nav>
       </header>
 
       {gallery ? (
-        <main className="main">
+        <main>
           <Gallery />
         </main>
       ) : (
         <div className="layout">
-          <main className="main">
-            <section className="panel" aria-labelledby="panel-title">
-              {tab.status !== "live" && <span className={`badge badge-${tab.status}`}>{STATUS_LABEL[tab.status]}</span>}
-              <h1 id="panel-title">{tab.question}</h1>
-              {tab.status === "live" ? (
-                tab.id === "loot" ? (
-                  <LootPanel />
-                ) : (
-                  tab.id === "build" ? <BuildPanel /> : <TonightPanel />
-                )
-              ) : (
-                <ol className="how">
-                  {tab.how.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ol>
-              )}
-            </section>
+          <main className="main" aria-labelledby="page-title">
+            <h1 id="page-title" className="sr-only">
+              {tab.question}
+            </h1>
+            {tab.id === "loot" ? <LootPanel /> : tab.id === "build" ? <BuildPanel /> : <TonightPanel />}
           </main>
-          <aside className="side">
+          <aside className="side" aria-label="Your character and the chat">
             <CharacterCard />
             {connected ? <Chat /> : <ConnectCard error={connectError} />}
           </aside>

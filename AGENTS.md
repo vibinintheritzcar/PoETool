@@ -32,7 +32,10 @@ owner's say-so.
 ## Layout
 | Path | What |
 |---|---|
-| `src/` | The React app (Vite, TypeScript, plain CSS) |
+| `src/` | The React app (Vite, TypeScript, plain CSS). The look is recorded in [DESIGN.md](DESIGN.md): read it before changing any UI |
+| `src/styles.css` | Every app style: tokens at the top, then shell, panes, and one section per tab. Tooltips are in `src/ui/tooltip.css` |
+| `public/fonts/` | Self-hosted Oswald (shell), Barlow (body) and Cinzel (tooltip names). Icons come from `lucide-react` |
+| `PRODUCT.md`, `.impeccable/` | Product context and the design contract for the Impeccable design skill; `docs/design/` holds the owner-approved mockups |
 | `src/items/` | `parse.ts` reads Ctrl+C item text; `markup.ts` the game's `[Keyword\|text]` markup; `baseItem.ts` turns a base type into an item; `samples.ts` test items |
 | `src/data/gameData.ts` | Loads `public/data/` on demand; `artUrl()` for pictures |
 | `src/ui/` | `ItemTooltip`, `SkillTooltip`, `Markup` (glossary on hover), `PasteItem`, `Gallery` (`#/gallery`, every tooltip kind on one page) |
@@ -69,6 +72,7 @@ pnpm wiki         # rebuild the wiki snapshot (5–8 minutes, polite)
 ```
 
 ## Status
+- Redesign ("Tooltip First", 2026-12-10): the game's item tooltip is the centrepiece and the verdict is stamped on it. Near-black panes, condensed caps, one gold accent. Built from three owner-approved mockups; see DESIGN.md.
 - M0 Restart: done. The page shows the three parts and what comes first.
 - Tooltips and game data: item tooltips (pasted or from a base type) and skill/support gem
   tooltips at any level, with glossary hovers. The Loot tab has a paste box that shows the tooltip.

@@ -1,3 +1,4 @@
+import { ImagePlus, MessagesSquare, SendHorizontal, Settings2, SquarePen } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ask } from "../ai/agent.ts";
 import { forgetKey, getModel, loadModels, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
@@ -148,24 +149,27 @@ export function Chat() {
 
   return (
     <section
-      className="chat"
-      aria-label="Ask anything"
+      className="pane chat"
+      aria-labelledby="chat-title"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
         void attach(e.dataTransfer.files[0]);
       }}
     >
-      <div className="chat-head">
-        <h2>Ask anything</h2>
-        <div className="chat-tools">
+      <div className="pane-head">
+        <h2 className="pane-title" id="chat-title">
+          <MessagesSquare aria-hidden="true" />
+          Ask anything
+        </h2>
+        <div className="pane-tools">
           {entries.length > 0 && (
-            <button className="link" onClick={() => setEntries([])} disabled={!!busy}>
-              New chat
+            <button className="icon-btn" onClick={() => setEntries([])} disabled={!!busy} aria-label="New chat" title="New chat">
+              <SquarePen aria-hidden="true" />
             </button>
           )}
-          <button className="link" onClick={() => setSettings((s) => !s)} aria-expanded={settings}>
-            Settings
+          <button className="icon-btn" onClick={() => setSettings((s) => !s)} aria-expanded={settings} aria-label="Chat settings" title="Chat settings">
+            <Settings2 aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -180,6 +184,7 @@ export function Chat() {
       <div className="chat-log" aria-live="polite">
         {entries.length === 0 && (
           <div className="chat-empty">
+            <p>Mechanics, prices, loot, your build. Try:</p>
             {SUGGESTIONS.map((s) => (
               <button key={s} className="chip" onClick={() => send(s)}>
                 {s}
@@ -220,10 +225,15 @@ export function Chat() {
             </button>
           </div>
         )}
+        <div className="composer">
+        <button type="button" className="icon-btn" onClick={() => fileInput.current?.click()} aria-label="Attach a screenshot" title="Attach a screenshot">
+          <ImagePlus aria-hidden="true" />
+        </button>
+        <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => void attach(e.target.files?.[0])} />
         <textarea
-          rows={2}
+          rows={1}
           value={input}
-          placeholder="Ask, or paste a screenshot…"
+          placeholder="Ask Exile Companion…"
           aria-label="Message"
           onChange={(e) => setInput(e.target.value)}
           onPaste={(e) => {
@@ -240,14 +250,9 @@ export function Chat() {
             }
           }}
         />
-        <div className="chat-actions">
-          <button type="button" className="btn" onClick={() => fileInput.current?.click()} aria-label="Attach a screenshot">
-            Screenshot
-          </button>
-          <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => void attach(e.target.files?.[0])} />
-          <button className="btn btn-primary" disabled={!!busy || (!input.trim() && !image)}>
-            Send
-          </button>
+        <button className="icon-btn send" disabled={!!busy || (!input.trim() && !image)} aria-label="Send" title="Send (Enter)">
+          <SendHorizontal aria-hidden="true" />
+        </button>
         </div>
       </form>
     </section>

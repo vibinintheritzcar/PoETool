@@ -114,7 +114,9 @@ export async function marketList(): Promise<{ list: PriceList; lastLeague: boole
 
 /** "3.2 div" or "45 ex", the way players say it. */
 export function formatPrice(p: Pick<PriceAnswer, "divine" | "exalted">): string {
-  if (p.divine >= 1) return `${p.divine >= 10 ? Math.round(p.divine) : p.divine.toFixed(1)} div`;
-  if (p.exalted >= 1) return `${p.exalted >= 10 ? Math.round(p.exalted) : p.exalted.toFixed(1)} ex`;
+  // One decimal under 10, without a trailing ".0": "4 ex", "2.3 div".
+  const short = (n: number) => (n >= 10 ? String(Math.round(n)) : String(Number(n.toFixed(1))));
+  if (p.divine >= 1) return `${short(p.divine)} div`;
+  if (p.exalted >= 1) return `${short(p.exalted)} ex`;
   return "under 1 ex";
 }
