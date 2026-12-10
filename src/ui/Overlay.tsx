@@ -1,9 +1,10 @@
-import { Pencil, X } from "lucide-react";
+import { Bug, Pencil, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { describe, useCharacter } from "../character/store.ts";
 import { hotkeyFromKey, hotkeyFromMouse } from "../overlay/hotkey.ts";
 import { CharacterCard } from "./CharacterCard.tsx";
 import { ConnectCard } from "./ConnectCard.tsx";
+import { ReportBug } from "./ReportBug.tsx";
 import { LootPanel, OVERLAY_ITEM_EVENT } from "./LootPanel.tsx";
 import { useConnected } from "./useAi.ts";
 
@@ -39,6 +40,7 @@ export function Overlay({ connectError }: { connectError?: string }) {
   const character = useCharacter();
   const [info, setInfo] = useState<Info | undefined>(() => sent<Info>(OVERLAY_INFO_EVENT));
   const [capture, setCapture] = useState<Capture>({ listening: false });
+  const [reportOpen, setReportOpen] = useState(false);
   const [hasItem, setHasItem] = useState(() => /[?&]sample=(currency|unique)\b/i.test(window.location.hash + window.location.search));
 
   useEffect(() => {
@@ -162,7 +164,12 @@ export function Overlay({ connectError }: { connectError?: string }) {
           Change
           <Pencil size={13} aria-hidden="true" />
         </button>
+        <button type="button" className="overlay-change overlay-report" onClick={() => setReportOpen(true)}>
+          <Bug size={13} aria-hidden="true" />
+          Report a bug
+        </button>
       </footer>
+      <ReportBug open={reportOpen} onClose={() => setReportOpen(false)} where="overlay" />
     </div>
   );
 }

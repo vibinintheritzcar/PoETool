@@ -18,7 +18,11 @@ const DATA = {
 
 export default defineConfig({
   plugins: [react()],
-  define: { __DATA__: JSON.stringify(DATA) },
+  define: {
+    __DATA__: JSON.stringify(DATA),
+    // Which commit is live, for bug reports (src/report/send.ts). CI sets GITHUB_SHA.
+    __BUILD__: JSON.stringify((process.env.GITHUB_SHA ?? "local").slice(0, 7)),
+  },
   server: {
     proxy: {
       "/api": "http://127.0.0.1:8787",
