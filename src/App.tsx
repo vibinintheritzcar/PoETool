@@ -161,10 +161,10 @@ export function App() {
             {bridgeOnline && (
               <span
                 className="bridge-pill"
-                title="Desktop overlay connected — hotkeyed items and character details sync automatically"
+                title="Desktop companion connected: items you hotkey and your character details sync automatically"
               >
                 <span className="dot dot-live" aria-hidden="true" />
-                Overlay
+                Companion
               </span>
             )}
             <LeagueStatus />
@@ -242,7 +242,7 @@ export function App() {
       )}
 
       <footer className="foot">
-        Made for our guild. Not affiliated with or endorsed by Grinding Gear Games. Prices from poe.ninja; game data from RePoE.
+        Not affiliated with or endorsed by Grinding Gear Games. Prices from poe.ninja; game data from RePoE.
       </footer>
       {!gallery && <ChatDock connected={connected} connectError={connectError} />}
       <Tour open={tourOpen && !gallery} onClose={() => setTourOpen(false)} />

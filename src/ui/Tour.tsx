@@ -12,8 +12,13 @@ interface TourStep {
 const STEPS: TourStep[] = [
   {
     selector: ".loot-start, .item-pane, a.tab[href='#/loot']",
-    title: "Check loot in one step",
-    body: "Hover an item in PoE2, press Ctrl+C → Ctrl+V on the Loot tab (or use your Windows overlay hotkey) for its tooltip, live price, and trade link.",
+    title: "Check any item: copy, then paste",
+    body: "In game, hover an item and press Ctrl+C. Then click the box here and press Ctrl+V. You get its tooltip, price and trade link. That's all this site needs: nothing to install.",
+  },
+  {
+    selector: ".overlay-link, a.tab[href='#/loot']",
+    title: "Optional: the desktop companion",
+    body: "A small Windows app for while you play. Hover an item and press its one hotkey (Ctrl+Shift+D unless you change it): it copies the item for you and shows the answer in a little window over the game, so you don't alt-tab or paste. Skip it if copy and paste is enough.",
   },
   {
     selector: ".char",
