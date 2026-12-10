@@ -2,17 +2,20 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { AscendancyData } from "../src/ascendancies/data.ts";
-import type { Build } from "../src/build/pob.ts";
+import { parseBuild, type Build } from "../src/build/pob.ts";
 import { describeTree } from "../src/tree/describe.ts";
 import {
   allocate,
+  allocateIn,
   buildGraph,
   CLASSES,
   classStart,
   compareSets,
   diffStats,
   formatStat,
+  nodeStats,
   pathTo,
+  pointSplit,
   pointsUsed,
   refund,
   refundSet,
@@ -22,9 +25,11 @@ import {
   type TreeData,
 } from "../src/tree/graph.ts";
 import { draftsFromBuild } from "../src/tree/import.ts";
+import { isJewel, jewelLines, parseJewel } from "../src/tree/jewels.ts";
 import {
   activeLoadout,
   addLoadout,
+  attrsOf,
   compareLoadout,
   deleteLoadout,
   duplicateLoadout,
@@ -33,6 +38,8 @@ import {
   renameLoadout,
   selectLoadout,
   setCompare,
+  setsOf,
+  toRecord,
   uniqueName,
   writeTreeState,
   type TreeState,
@@ -113,6 +120,59 @@ test("refunding takes the node and whatever hung on it, never leaving orphans", 
 test("refunds keep nodes that weren't joined to the start before (an import from another patch)", () => {
   const imported = new Set([2, 3, 8]);
   assert.deepEqual(sorted(refund(g, imported, witch, 3)), [2, 8]);
+});
+
+test("weapon set passives: their own paths, kept apart, and keystones stay on the main tree", () => {
+  const set1 = { start: 1, mode: 1 as const, sets: new Map() };
+  const a = allocateIn(g, new Set(), set1, 5);
+  assert.deepEqual(sorted(a.nodes), [2, 3, 5]);
+  assert.deepEqual([...a.sets.values()], [1, 1, 1], "all three are weapon set I's");
+  assert.deepEqual(pointSplit(g, a.nodes, a.sets), { main: 0, set1: 3, set2: 0, used: 3 });
+
+  // Set II can't walk through set I's passives.
+  assert.equal(pathTo(g, a.nodes, { start: 1, mode: 2, sets: a.sets }, 4), undefined);
+  // The main tree can: taking a passive beyond them moves them to the main tree.
+  const m = allocateIn(g, a.nodes, { start: 1, mode: 0, sets: a.sets }, 4);
+  assert.deepEqual(sorted(m.nodes), [2, 3, 4, 5]);
+  assert.deepEqual([...m.sets], [[5, 1]], "only the ignite node is still set I's");
+  assert.deepEqual(pointSplit(g, m.nodes, m.sets), { main: 3, set1: 1, set2: 0, used: 4 });
+
+  // A weapon set can't take a keystone.
+  assert.equal(pathTo(g, m.nodes, { start: 1, mode: 1, sets: m.sets }, 6), undefined);
+  assert.deepEqual(pathTo(g, m.nodes, { start: 1, mode: 0, sets: m.sets }, 6), [6]);
+
+  // Both sets on the same main tree: the bigger one counts against the level's points.
+  const both = allocateIn(g, new Set([2]), { start: 1, mode: 2, sets: new Map([]) }, 3);
+  assert.deepEqual(pointSplit(g, [2, 3, 5], new Map([[3, 2], [5, 1]])), { main: 1, set1: 1, set2: 1, used: 2 });
+  assert.deepEqual([...both.sets], [[3, 2]]);
+});
+
+test("weapon set refunds: what hangs on a refunded passive goes, in either set", () => {
+  const sets = new Map<number, 1 | 2>([[5, 1]]);
+  // Refunding the main-tree notable takes set I's passive that hung on it.
+  assert.deepEqual(sorted(refundSet(g, new Set([2, 3, 5]), { start: 1, sets }, 3)), [3, 5]);
+  // A set passive hanging on another set passive goes with it.
+  const s2 = new Map<number, 1 | 2>([[3, 1], [5, 1]]);
+  assert.deepEqual(sorted(refund(g, new Set([2, 3, 5]), { start: 1, sets: s2 }, 3)), [2]);
+  // A main-tree passive can't hang on a weapon set's: it isn't joined, so a refund leaves it alone.
+  assert.deepEqual(sorted(refund(g, new Set([2, 3, 4]), { start: 1, sets: new Map([[3, 1]]) }, 2)), [4]);
+});
+
+test("Attribute nodes give the attribute picked", () => {
+  const ag = buildGraph({
+    version: "t",
+    nodes: { "1": ["Start", "c", "", [], [2], 0, 0], "2": ["Attribute", "a", "", ["+5 to any Attribute"], [1], 10, 0] } as unknown as TreeData["nodes"],
+    edges: [[1, 2]],
+    classes: { Witch: 1 },
+  });
+  assert.deepEqual(nodeStats(ag, 2), ["+5 to any Attribute"], "not picked yet");
+  assert.deepEqual(nodeStats(ag, 2, new Map([[2, 2]])), ["+5 to Dexterity"]);
+  const c = compareSets(ag, [2], [2], new Map([[2, 1]]), new Map([[2, 3]]));
+  assert.deepEqual(
+    c.stats.map((d) => d.template),
+    ["+# to Intelligence", "+# to Strength"],
+    "the same node picked differently is a difference",
+  );
 });
 
 test("points: a level's worth plus quest points", () => {
@@ -219,6 +279,77 @@ test("loadouts round-trip through storage, and junk is dropped", () => {
   assert.equal(junk.questPoints, 24);
 });
 
+test("weapon sets, attribute picks and jewels are saved per loadout", () => {
+  const store = memoryStorage();
+  let s = addLoadout(readTreeState(store), {
+    name: "Sets",
+    nodes: [2, 3, 5],
+    sets: { "3": 1, "5": 2, "9": 1 },
+    attrs: { "2": 3 },
+    jewels: { "4": { text: "Rarity: Rare\nX\nRuby" } },
+  });
+  s = { ...s, mode: 2, attrPick: 1 };
+  writeTreeState(s, store);
+  const back = readTreeState(store);
+  assert.deepEqual(back, s);
+  assert.deepEqual([...setsOf(back.loadouts[0])], [[3, 1], [5, 2]], "a set mark on a node not taken is dropped");
+  assert.deepEqual([...attrsOf(back.loadouts[0])], [[2, 3]]);
+  assert.equal(back.mode, 2);
+
+  // Refunding through patchLoadout drops the weapon set marks of nodes that went.
+  const after = patchLoadout(back, back.loadouts[0].id, { nodes: [2, 3] });
+  assert.deepEqual(after.loadouts[0].sets, { "3": 1 });
+  assert.equal(patchLoadout(after, after.loadouts[0].id, { sets: undefined }).loadouts[0].sets, undefined);
+  assert.deepEqual(toRecord(new Map([[7, 2]])), { "7": 2 });
+
+  const junk = readTreeState(memoryStorage({ loadouts: [{ id: "j", nodes: [3], sets: { "3": 7, x: 1 }, attrs: { "3": 0 }, jewels: { "4": { text: 5 }, "-1": { text: "a" } } }], mode: 9, attrPick: "1" }));
+  assert.equal(junk.loadouts[0].sets, undefined);
+  assert.equal(junk.loadouts[0].attrs, undefined);
+  assert.equal(junk.loadouts[0].jewels, undefined);
+  assert.equal(junk.mode, undefined);
+  assert.equal(junk.attrPick, undefined);
+});
+
+test("jewels: a pasted Ctrl+C jewel and a PoB one both read", () => {
+  const pasted = parseJewel({ text: "Item Class: Jewels\nRarity: Rare\nGloom Spark\nRuby\n--------\nItem Level: 75\n--------\n+12% to Fire Resistance\n10% increased Fire Damage\n" });
+  assert.ok(pasted && isJewel(pasted));
+  assert.deepEqual(jewelLines(pasted), ["+12% to Fire Resistance", "10% increased Fire Damage"]);
+  const pob = parseJewel({ text: "Rarity: MAGIC\nNimble Emerald of the Hunt\nItem Level: 80\nImplicits: 0\n8% increased Projectile Damage", pob: true });
+  assert.ok(pob && isJewel(pob));
+  assert.deepEqual(jewelLines(pob), ["8% increased Projectile Damage"]);
+  assert.equal(parseJewel({ text: "nonsense" }), undefined);
+});
+
+test("a PoB build's weapon sets, attribute picks and socketed jewels import too", () => {
+  const xml = `<PathOfBuilding2>
+  <Build level="60" className="Witch"/>
+  <Tree activeSpec="1">
+    <Spec title="Main" treeVersion="0_5" nodes="1,2,3,4,5">
+      <WeaponSet1 nodes="5"/>
+      <WeaponSet2 nodes="4"/>
+      <Overrides><AttributeOverride strNodes="" dexNodes="2" intNodes="3"/></Overrides>
+      <Sockets><Socket nodeId="4" itemId="7"/><Socket nodeId="6" itemId="0"/></Sockets>
+    </Spec>
+  </Tree>
+  <Items><Item id="7">
+Rarity: RARE
+Gloom Spark
+Ruby
+Implicits: 0
+10% increased Fire Damage
+  </Item></Items>
+</PathOfBuilding2>`;
+  const b = parseBuild(xml);
+  assert.deepEqual(b.stages[0].weaponSets, { 5: 1, 4: 2 });
+  assert.deepEqual(b.stages[0].attributes, { 2: 2, 3: 3 });
+  assert.match(b.stages[0].jewels?.[4] ?? "", /Gloom Spark/);
+  const [d] = draftsFromBuild(b, data.nodes, "Imported");
+  assert.deepEqual(d.sets, { "4": 2, "5": 1 });
+  assert.deepEqual(d.attrs, { "2": 2, "3": 3 });
+  assert.equal(d.jewels?.["4"].pob, true);
+  assert.deepEqual(jewelLines(parseJewel(d.jewels?.["4"])), ["10% increased Fire Damage"]);
+});
+
 test("a PoB build imports as one loadout per stage, ascendancy split off", () => {
   const build = {
     className: "Witch",
@@ -249,6 +380,11 @@ test("the chat's tree description names what's taken and the comparison", () => 
   assert.match(text, /\+10 to Intelligence/);
   assert.match(text, /Notables only in "Mine": Keystone\. Only in "Guide": none/);
   assert.match(describeTree(g, [], s, 10, "nope"), /No other loadout called "nope"/);
+
+  s = patchLoadout(s, s.loadouts[0].id, { sets: { "6": 1, "4": 2 } });
+  const withSets = describeTree(g, [], s, 10);
+  assert.match(withSets, /Weapon set passives: set I 1\/24, set II 1\/24/);
+  assert.match(withSets, /Weapon set II only: \+5 to Intelligence/);
 });
 
 // ---- The real tree ----

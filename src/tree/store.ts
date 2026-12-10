@@ -2,6 +2,7 @@
 // `ec.tree`), like the character and the build. The functions that change them are pure, so
 // they're easy to test; the hook below reads and writes the real storage.
 import { useEffect, useState } from "react";
+import type { AllocMode, Attribute, WeaponSet } from "./graph.ts";
 
 export interface Loadout {
   id: string;
@@ -12,9 +13,21 @@ export interface Loadout {
   nodes: number[];
   /** Ascendancy node ids (the ascendancy's start isn't stored). */
   ascNodes: number[];
+  /** Nodes (of `nodes`) taken for one weapon set only: node id -> 1 or 2. */
+  sets?: Record<string, WeaponSet>;
+  /** What each Attribute node gives: node id -> 1 Strength, 2 Dexterity, 3 Intelligence. */
+  attrs?: Record<string, Attribute>;
+  /** Jewels in sockets: socket node id -> the jewel's text (Ctrl+C, or PoB's item text when `pob`). */
+  jewels?: Record<string, Jewel>;
   /** Where it came from: a pobb.in link, "Build tab guide"… */
   source?: string;
   updated: string;
+}
+
+export interface Jewel {
+  text: string;
+  /** Path of Building's item format (imported), not the game's Ctrl+C text. */
+  pob?: boolean;
 }
 
 export interface TreeState {
@@ -22,8 +35,12 @@ export interface TreeState {
   activeId?: string;
   /** The loadout to compare the active one against. */
   compareId?: string;
-  /** Passive points from quests the player has (0-24). */
+  /** Passive points from quests the player has (0-24). Each weapon set gets as many. */
   questPoints: number;
+  /** Where clicks put new passives: the main tree or a weapon set. */
+  mode?: AllocMode;
+  /** What new Attribute nodes give (until changed on the node). */
+  attrPick?: Attribute;
 }
 
 const KEY = "ec.tree";
@@ -33,6 +50,31 @@ const QUEST_POINTS = 24;
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem">;
 
 const ids = (v: unknown): number[] => (Array.isArray(v) ? [...new Set(v.map(Number).filter((n) => Number.isInteger(n) && n > 0))] : []);
+/** { "123": 1 } maps of node id -> a small number, keeping only allowed values. */
+function idMap<T extends number>(v: unknown, allowed: readonly T[], keep?: readonly number[]): Record<string, T> | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const out: Record<string, T> = {};
+  for (const [k, val] of Object.entries(v)) {
+    const id = Number(k);
+    if (!Number.isInteger(id) || id <= 0 || !allowed.includes(val as T)) continue;
+    if (keep && !keep.includes(id)) continue;
+    out[id] = val as T;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+function jewelMap(v: unknown): Record<string, Jewel> | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const out: Record<string, Jewel> = {};
+  for (const [k, val] of Object.entries(v)) {
+    const id = Number(k);
+    const j = val as Partial<Jewel> | null;
+    if (!Number.isInteger(id) || id <= 0 || !j || typeof j.text !== "string" || !j.text.trim()) continue;
+    out[id] = { text: j.text.slice(0, 6000), ...(j.pob ? { pob: true } : {}) };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 const text = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim().slice(0, 80) : undefined);
 
 export function newId(): string {
@@ -54,13 +96,17 @@ export function readTreeState(storage: Storage | undefined = globalThis.localSto
     const id = text(l.id) ?? newId();
     if (seen.has(id)) continue;
     seen.add(id);
+    const nodes = ids(l.nodes);
     loadouts.push({
       id,
       name: text(l.name) ?? "Loadout",
       className: text(l.className),
       ascendancy: text(l.ascendancy),
-      nodes: ids(l.nodes),
+      nodes,
       ascNodes: ids(l.ascNodes),
+      sets: idMap(l.sets, [1, 2] as const, nodes),
+      attrs: idMap(l.attrs, [1, 2, 3] as const),
+      jewels: jewelMap(l.jewels),
       source: typeof l.source === "string" ? l.source.slice(0, 200) : undefined,
       updated: typeof l.updated === "string" ? l.updated : new Date(0).toISOString(),
     });
@@ -73,6 +119,8 @@ export function readTreeState(storage: Storage | undefined = globalThis.localSto
     activeId,
     compareId: has(raw.compareId) && raw.compareId !== activeId ? raw.compareId : undefined,
     questPoints: Number.isFinite(q) ? Math.min(Math.max(Math.round(q), 0), QUEST_POINTS) : QUEST_POINTS,
+    ...(raw.mode === 1 || raw.mode === 2 ? { mode: raw.mode } : {}),
+    ...(raw.attrPick === 1 || raw.attrPick === 2 || raw.attrPick === 3 ? { attrPick: raw.attrPick } : {}),
   };
 }
 
@@ -109,6 +157,9 @@ export function addLoadout(state: TreeState, init: Partial<Omit<Loadout, "id" | 
     ascendancy: init.ascendancy,
     nodes: ids(init.nodes),
     ascNodes: ids(init.ascNodes),
+    sets: idMap(init.sets, [1, 2] as const, ids(init.nodes)),
+    attrs: idMap(init.attrs, [1, 2, 3] as const),
+    jewels: jewelMap(init.jewels),
     source: init.source,
     updated: new Date().toISOString(),
   };
@@ -123,7 +174,7 @@ export function renameLoadout(state: TreeState, id: string, name: string): TreeS
 export function duplicateLoadout(state: TreeState, id: string): TreeState {
   const from = state.loadouts.find((l) => l.id === id);
   if (!from) return state;
-  const copy: Loadout = { ...from, id: newId(), name: uniqueName(state, `${from.name} copy`), nodes: [...from.nodes], ascNodes: [...from.ascNodes], updated: new Date().toISOString() };
+  const copy: Loadout = { ...from, id: newId(), name: uniqueName(state, `${from.name} copy`), nodes: [...from.nodes], ascNodes: [...from.ascNodes], sets: from.sets && { ...from.sets }, attrs: from.attrs && { ...from.attrs }, jewels: from.jewels && { ...from.jewels }, updated: new Date().toISOString() };
   const at = state.loadouts.indexOf(from) + 1;
   return { ...state, loadouts: [...state.loadouts.slice(0, at), copy, ...state.loadouts.slice(at)], activeId: copy.id };
 }
@@ -148,6 +199,7 @@ export function patchLoadout(state: TreeState, id: string, change: Partial<Omit<
             ...change,
             ...(change.nodes ? { nodes: ids(change.nodes) } : {}),
             ...(change.ascNodes ? { ascNodes: ids(change.ascNodes) } : {}),
+            ...("sets" in change || change.nodes ? { sets: idMap("sets" in change ? change.sets : l.sets, [1, 2] as const, change.nodes ? ids(change.nodes) : l.nodes) } : {}),
             updated: new Date().toISOString(),
           }
         : l,
@@ -162,6 +214,20 @@ export function selectLoadout(state: TreeState, id: string): TreeState {
 
 export function setCompare(state: TreeState, id: string | undefined): TreeState {
   return { ...state, compareId: id && id !== state.activeId && state.loadouts.some((l) => l.id === id) ? id : undefined };
+}
+
+/** A loadout's maps as Maps keyed by number, for the graph functions. */
+export function setsOf(l: Pick<Loadout, "sets"> | undefined): Map<number, WeaponSet> {
+  return new Map(Object.entries(l?.sets ?? {}).map(([k, v]) => [Number(k), v]));
+}
+
+export function attrsOf(l: Pick<Loadout, "attrs"> | undefined): Map<number, Attribute> {
+  return new Map(Object.entries(l?.attrs ?? {}).map(([k, v]) => [Number(k), v]));
+}
+
+/** Map -> the stored { "id": value } shape (undefined when empty). */
+export function toRecord<T>(m: ReadonlyMap<number, T>): Record<string, T> | undefined {
+  return m.size ? Object.fromEntries([...m].map(([k, v]) => [String(k), v])) : undefined;
 }
 
 // ---- The real storage, shared by every component and the chat ----

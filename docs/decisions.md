@@ -120,4 +120,9 @@ feature. The v0 archive's tree was looked at for ideas only; no PoB engine came 
 - **Loadouts stay in the browser** (`ec.tree`): create, rename, duplicate, delete, import from a PoB
   code, a pobb.in link or the Build tab's guide and own build (one loadout per stage), and compare
   two (only in A, only in B, both, and the stats that differ).
+- **Weapon set passives, Attribute picks and jewels** (asked for the same day, after the first
+  version): points can go to weapon set I or II as in game (each set has as many points as the
+  quests gave; keystones and jewel sockets stay on the main tree), each Attribute node gives the
+  attribute picked, and a jewel can be pasted into a taken socket. PoB imports bring all three.
+  A jewel's radius effects on nearby passives aren't worked out.
 - **The chat sees it** through a `passive_tree` tool.

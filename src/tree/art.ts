@@ -8,6 +8,8 @@ export interface ArtMap {
   cols: number;
   /** Node id -> icon cell. */
   icons: Record<string, number>;
+  /** Icon cells for an Attribute node's pick: Strength, Dexterity, Intelligence. */
+  attributes?: number[];
   /** Frame name -> [x, y, w, h] in frames.webp (half the game's size: one pixel per tree unit). */
   frames: Record<string, [number, number, number, number]>;
   /** Ascendancy node id -> its frames [not taken, can take, taken]. */

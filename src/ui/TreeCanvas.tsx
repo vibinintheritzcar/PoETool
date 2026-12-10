@@ -5,7 +5,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import type { AscendancyNode, AscendancyTree } from "../ascendancies/data.ts";
 import { FRAMES, START_FRAME, type TreeArt } from "../tree/art.ts";
-import { CLASSES, type PassiveNode, type TreeGraph } from "../tree/graph.ts";
+import { CLASSES, type Attribute, type PassiveNode, type TreeGraph, type WeaponSet } from "../tree/graph.ts";
 
 /** The ascendancy's 0-1000 layout is scaled into the middle of the tree, inside the class starts. */
 const ASC_SCALE = 3.1;
@@ -35,6 +35,9 @@ const C = {
   red: "#ec6a55",
   /** Compare: only in B. */
   other: "#c9d4ff",
+  /** Weapon set I and II passives. */
+  set1: "#e8835f",
+  set2: "#6fc2a4",
 };
 
 export interface CompareSets {
@@ -57,6 +60,12 @@ export interface TreeCanvasProps {
   hovered?: number;
   selected?: number;
   ascendancyLocked?: (id: number) => boolean;
+  /** Passives taken for one weapon set only. */
+  sets?: ReadonlyMap<number, WeaponSet>;
+  /** What each Attribute node gives (its icon follows). */
+  attrs?: ReadonlyMap<number, Attribute>;
+  /** Sockets with a jewel in them: socket id -> the jewel's colour. */
+  jewels?: ReadonlyMap<number, string>;
   /** The game's icons and frames; plain shapes until they load (and when zoomed far out). */
   art?: TreeArt;
   onHover: (id: number | undefined, at?: { x: number; y: number }) => void;
@@ -141,6 +150,8 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
     const allocB = (id: number) => id === p.start || (cmp ? cmp.onlyB.has(id) || cmp.both.has(id) : false);
     const add = p.previewAdd;
     const rem = p.previewRemove;
+    const setOf = (id: number) => p.sets?.get(id);
+    const setColor = (id: number) => (setOf(id) === 1 ? C.set1 : setOf(id) === 2 ? C.set2 : undefined);
 
     // ---- Lines ----
     const paths = {
@@ -150,6 +161,8 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
       both: new Path2D(),
       add: new Path2D(),
       rem: new Path2D(),
+      set1: new Path2D(),
+      set2: new Path2D(),
     };
     for (const e of graph.edges) {
       const a = graph.nodes.get(e[0])!;
@@ -163,7 +176,8 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
         else if (inA) path = paths.on;
         else if (inB) path = paths.onB;
       } else if (on(a.id) && on(b.id)) {
-        path = rem && (rem.has(a.id) || rem.has(b.id)) ? paths.rem : paths.on;
+        const set = setOf(a.id) ?? setOf(b.id);
+        path = rem && (rem.has(a.id) || rem.has(b.id)) ? paths.rem : set === 1 ? paths.set1 : set === 2 ? paths.set2 : paths.on;
       } else if (add && (add.has(a.id) || on(a.id)) && (add.has(b.id) || on(b.id)) && (add.has(a.id) || add.has(b.id))) {
         path = paths.add;
       }
@@ -196,6 +210,10 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
     ctx.stroke(paths.onB);
     ctx.strokeStyle = C.text;
     ctx.stroke(paths.both);
+    ctx.strokeStyle = C.set1;
+    ctx.stroke(paths.set1);
+    ctx.strokeStyle = C.set2;
+    ctx.stroke(paths.set2);
     ctx.strokeStyle = C.red;
     ctx.stroke(paths.rem);
     ctx.setLineDash([strong * 1.6, strong * 1.4]);
@@ -255,6 +273,7 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
         const fr = (frame[2] * ART_SCALE) / 2;
         if (cmp && (a || b) && !(a && b)) rings.push({ n, r: fr + Math.max(4, 2 * px), color: a ? C.gold : C.other, width: Math.max(6, 2 * px) });
         if (!cmp && rem?.has(n.id)) rings.push({ n, r: fr + Math.max(4, 2 * px), color: C.red, width: Math.max(6, 2 * px) });
+        else if (!cmp && setColor(n.id)) rings.push({ n, r: fr + Math.max(4, 2 * px), color: setColor(n.id)!, width: Math.max(8, 2.4 * px) });
         if (searching && p.matches!.has(n.id)) rings.push({ n, r: fr + Math.max(10, 4 * px), color: C.gold, width: Math.max(6, 2 * px) });
         if (n.id === p.hovered || n.id === p.selected) rings.push({ n, r: fr + Math.max(6, 3 * px), color: C.text, width: Math.max(5, 1.5 * px) });
         continue;
@@ -265,7 +284,8 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
         const color = a && b ? C.text : a ? C.gold : C.other;
         look = { fill: big ? C.raise : color, stroke: color, width: w, alpha };
       } else if (on(n.id)) {
-        look = rem?.has(n.id) ? { fill: big ? C.raise : C.red, stroke: C.red, width: w, alpha } : { fill: big ? C.goldDim : C.gold, stroke: C.gold, width: w, alpha };
+        const sc = setColor(n.id) ?? C.gold;
+        look = rem?.has(n.id) ? { fill: big ? C.raise : C.red, stroke: C.red, width: w, alpha } : { fill: big ? C.goldDim : sc, stroke: sc, width: w, alpha };
       } else if (add?.has(n.id)) {
         look = { fill: big ? C.raise : C.goldDim, stroke: C.gold, width: w, alpha };
       } else if ((RADIUS[n.kind] ?? 22) * s < 3) {
@@ -297,7 +317,8 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
         const f = art.map.frames[frame];
         if (!f) continue;
         ctx.globalAlpha = alpha;
-        const icon = art.map.icons[n.id];
+        const pick = n.kind === "a" ? p.attrs?.get(n.id) : undefined;
+        const icon = pick && art.map.attributes?.[pick - 1] !== undefined && art.map.attributes[pick - 1] >= 0 ? art.map.attributes[pick - 1] : art.map.icons[n.id];
         const k = n.kind === "c" ? 1 : ART_SCALE;
         const fw = f[2] * k;
         const fh = f[3] * k;
@@ -306,6 +327,26 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
           ctx.drawImage(lit ? art.lit : art.dim, (icon % cols) * cell, Math.floor(icon / cols) * cell, cell, cell, n.x - d / 2, n.y - d / 2, d, d);
         }
         ctx.drawImage(art.frames, f[0], f[1], f[2], f[3], n.x - fw / 2, n.y - fh / 2, fw, fh);
+      }
+    }
+    // A socketed jewel: a gem of its rarity's colour in the socket.
+    if (p.jewels?.size) {
+      for (const [id, color] of p.jewels) {
+        const n = graph.nodes.get(id);
+        if (!n || !inView(n.x, n.y) || !on(id)) continue;
+        const r = Math.max(RADIUS.j * 0.42, 3 * px);
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.moveTo(n.x, n.y - r);
+        ctx.lineTo(n.x + r * 0.8, n.y);
+        ctx.lineTo(n.x, n.y + r);
+        ctx.lineTo(n.x - r * 0.8, n.y);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = Math.max(4, 1 * px);
+        ctx.strokeStyle = C.sunk;
+        ctx.stroke();
       }
     }
     ctx.globalAlpha = 1;
@@ -540,7 +581,7 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
   );
 
   // Redraw whenever what's shown changes.
-  useEffect(request, [request, props.art, props.allocated, props.ascAllocated, props.previewAdd, props.previewRemove, props.matches, props.compare, props.hovered, props.selected, props.ascendancy, props.start]);
+  useEffect(request, [request, props.art, props.allocated, props.ascAllocated, props.previewAdd, props.previewRemove, props.matches, props.compare, props.hovered, props.selected, props.ascendancy, props.start, props.sets, props.attrs, props.jewels]);
 
   // Size the canvas to its box, at the screen's pixel density.
   useEffect(() => {

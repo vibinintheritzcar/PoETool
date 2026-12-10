@@ -80,11 +80,31 @@ export function classStart(g: TreeGraph, className: string | undefined): number 
   return hit ? g.classes[hit] : undefined;
 }
 
+/** Weapon set passives: points spent for one weapon set only (PoE2's weapon swap). */
+export type WeaponSet = 1 | 2;
+/** Where new passives go: the main tree (0) or one weapon set. */
+export type AllocMode = 0 | WeaponSet;
+/** What an Attribute node gives: 1 Strength, 2 Dexterity, 3 Intelligence. */
+export type Attribute = 1 | 2 | 3;
+export const ATTRIBUTES = ["Strength", "Dexterity", "Intelligence"] as const;
+
 export interface WalkContext {
   /** The class's start node: always allocated, never refunded. */
   start: number;
   /** Unlocks nodes only one ascendancy can take. */
   ascendancy?: string;
+  /** Which allocated nodes belong to a weapon set (the rest are the main tree). */
+  sets?: ReadonlyMap<number, WeaponSet>;
+  /** Where new passives go. Default: the main tree. */
+  mode?: AllocMode;
+}
+
+const modeOf = (ctx: WalkContext, id: number): AllocMode => ctx.sets?.get(id) ?? 0;
+
+/** Keystones and jewel sockets always belong to the main tree, as in game. */
+export function isGlobal(g: TreeGraph, id: number): boolean {
+  const k = g.nodes.get(id)?.kind;
+  return k === "k" || k === "j";
 }
 
 /** Whether a walk may pass through or end on a node: not another class's start, not locked. */
@@ -101,13 +121,20 @@ export function canTake(g: TreeGraph, id: number, ctx: WalkContext): boolean {
  * ending with the target. Empty if it's already allocated; undefined if it can't be reached.
  */
 export function pathTo(g: TreeGraph, allocated: ReadonlySet<number>, ctx: WalkContext, target: number): number[] | undefined {
-  if (allocated.has(target) || target === ctx.start) return [];
+  const mode = ctx.mode ?? 0;
+  if (target === ctx.start) return [];
+  if (allocated.has(target)) {
+    // Taking a weapon set's passive for the main tree moves it there (and what it hangs on).
+    if (mode !== 0 || modeOf(ctx, target) === 0) return [];
+  }
   if (!canTake(g, target, ctx)) return undefined;
+  // A weapon set can't take keystones or jewel sockets: they are always the main tree's.
+  if (mode !== 0 && !allocated.has(target) && isGlobal(g, target)) return undefined;
   const parent = new Map<number, number>();
   const queue: number[] = [ctx.start];
   const seen = new Set<number>([ctx.start]);
   // Only allocated nodes that hang off the start count as somewhere to walk from.
-  for (const id of connected(g, allocated, ctx.start)) {
+  for (const id of connectedIn(g, allocated, ctx, mode)) {
     if (!seen.has(id)) {
       seen.add(id);
       queue.push(id);
@@ -117,6 +144,12 @@ export function pathTo(g: TreeGraph, allocated: ReadonlySet<number>, ctx: WalkCo
     const cur = queue[i];
     for (const next of g.nodes.get(cur)?.links ?? []) {
       if (seen.has(next) || !canTake(g, next, ctx)) continue;
+      if (mode !== 0) {
+        // The other weapon set's passives and untaken keystones or sockets are walls.
+        const m = allocated.has(next) ? modeOf(ctx, next) : 0;
+        if (m !== 0 && m !== mode) continue;
+        if (!allocated.has(next) && isGlobal(g, next)) continue;
+      }
       seen.add(next);
       parent.set(next, cur);
       if (next === target) {
@@ -146,11 +179,61 @@ export function connected(g: TreeGraph, allocated: ReadonlySet<number>, start: n
   return out;
 }
 
+/**
+ * Allocated nodes a mode can walk from: joined to the start through the main tree's nodes, plus
+ * (for a weapon set) that set's own.
+ */
+export function connectedIn(g: TreeGraph, allocated: ReadonlySet<number>, ctx: WalkContext, mode: AllocMode): Set<number> {
+  const out = new Set<number>([ctx.start]);
+  const queue = [ctx.start];
+  for (let i = 0; i < queue.length; i++) {
+    for (const next of g.nodes.get(queue[i])?.links ?? []) {
+      if (!allocated.has(next) || out.has(next)) continue;
+      const m = modeOf(ctx, next);
+      if (m !== 0 && m !== mode) continue;
+      out.add(next);
+      queue.push(next);
+    }
+  }
+  return out;
+}
+
+/** Nodes that are properly joined: main-tree ones through the main tree, weapon set ones through it or their own set. */
+export function live(g: TreeGraph, allocated: ReadonlySet<number>, ctx: WalkContext): Set<number> {
+  const out = new Set<number>();
+  for (const mode of [0, 1, 2] as AllocMode[]) {
+    if (mode !== 0 && ![...(ctx.sets?.values() ?? [])].includes(mode)) continue;
+    for (const id of connectedIn(g, allocated, ctx, mode)) if (modeOf(ctx, id) === mode || id === ctx.start) out.add(id);
+  }
+  return out;
+}
+
+export interface Allocation {
+  nodes: Set<number>;
+  sets: Map<number, WeaponSet>;
+}
+
+/**
+ * Allocates the shortest path to a node in the context's mode. A weapon set's new passives are
+ * marked as that set's; keystones and sockets, and anything the main tree takes, are the main
+ * tree's. Unchanged if it can't be reached.
+ */
+export function allocateIn(g: TreeGraph, allocated: ReadonlySet<number>, ctx: WalkContext, target: number): Allocation {
+  const nodes = new Set(allocated);
+  const sets = new Map(ctx.sets ?? []);
+  const mode = ctx.mode ?? 0;
+  for (const id of pathTo(g, allocated, ctx, target) ?? []) {
+    if (mode !== 0 && allocated.has(id)) continue;
+    nodes.add(id);
+    if (mode === 0 || isGlobal(g, id)) sets.delete(id);
+    else sets.set(id, mode);
+  }
+  return { nodes, sets };
+}
+
 /** Allocates the shortest path to a node. Unchanged if it can't be reached. */
 export function allocate(g: TreeGraph, allocated: ReadonlySet<number>, ctx: WalkContext, target: number): Set<number> {
-  const next = new Set(allocated);
-  for (const id of pathTo(g, allocated, ctx, target) ?? []) next.add(id);
-  return next;
+  return allocateIn(g, allocated, ctx, target).nodes;
 }
 
 /**
@@ -159,10 +242,10 @@ export function allocate(g: TreeGraph, allocated: ReadonlySet<number>, ctx: Walk
  */
 export function refundSet(g: TreeGraph, allocated: ReadonlySet<number>, ctx: WalkContext, target: number): number[] {
   if (!allocated.has(target) || target === ctx.start) return [];
-  const before = connected(g, allocated, ctx.start);
+  const before = live(g, allocated, ctx);
   const without = new Set(allocated);
   without.delete(target);
-  const after = connected(g, without, ctx.start);
+  const after = live(g, without, ctx);
   const out = [target];
   for (const id of before) if (id !== target && !after.has(id)) out.push(id);
   return out;
@@ -182,6 +265,28 @@ export function pointsUsed(g: TreeGraph, allocated: Iterable<number>): number {
     if (node && node.kind !== "c") n++;
   }
   return n;
+}
+
+export interface PointSplit {
+  main: number;
+  set1: number;
+  set2: number;
+  /** What counts against the level's points: the main tree plus the bigger weapon set (as PoB counts). */
+  used: number;
+}
+
+/** Points spent on the main tree and on each weapon set. Each weapon set has as many points as the quests gave. */
+export function pointSplit(g: TreeGraph, allocated: Iterable<number>, sets?: ReadonlyMap<number, WeaponSet>): PointSplit {
+  const split = { main: 0, set1: 0, set2: 0 };
+  for (const id of allocated) {
+    const node = g.nodes.get(id);
+    if (!node || node.kind === "c") continue;
+    const m = sets?.get(id) ?? 0;
+    if (m === 1) split.set1++;
+    else if (m === 2) split.set2++;
+    else split.main++;
+  }
+  return { ...split, used: split.main + Math.max(split.set1, split.set2) };
 }
 
 /** Passive points at a level: one a level after the first, plus up to 24 from quests. */
@@ -231,10 +336,18 @@ export function formatStat(template: string, nums: number[]): string {
   });
 }
 
+/** A node's stats, with an Attribute node's pick filled in ("+5 to any Attribute" -> "+5 to Dexterity"). */
+export function nodeStats(g: TreeGraph, id: number, attrs?: ReadonlyMap<number, Attribute>): string[] {
+  const n = g.nodes.get(id);
+  if (!n) return [];
+  const pick = n.kind === "a" ? attrs?.get(id) : undefined;
+  return pick ? n.stats.map((s) => s.replace(/any Attribute/i, ATTRIBUTES[pick - 1])) : n.stats;
+}
+
 /** Every stat line of a set of nodes. */
-export function statLines(g: TreeGraph, ids: Iterable<number>): string[] {
+export function statLines(g: TreeGraph, ids: Iterable<number>, attrs?: ReadonlyMap<number, Attribute>): string[] {
   const out: string[] = [];
-  for (const id of ids) out.push(...(g.nodes.get(id)?.stats ?? []));
+  for (const id of ids) out.push(...nodeStats(g, id, attrs));
   return out;
 }
 
@@ -273,16 +386,18 @@ export interface Comparison {
   stats: StatDiff[];
 }
 
-export function compareSets(g: TreeGraph, a: Iterable<number>, b: Iterable<number>): Comparison {
+export function compareSets(g: TreeGraph, a: Iterable<number>, b: Iterable<number>, attrsA?: ReadonlyMap<number, Attribute>, attrsB?: ReadonlyMap<number, Attribute>): Comparison {
   const A = new Set([...a].filter((id) => g.nodes.has(id)));
   const B = new Set([...b].filter((id) => g.nodes.has(id)));
   const onlyA = [...A].filter((id) => !B.has(id));
   const onlyB = [...B].filter((id) => !A.has(id));
   const both = [...A].filter((id) => B.has(id));
+  // Attribute nodes both take but set to different attributes count as a difference too.
+  const repicked = both.filter((id) => (attrsA?.get(id) ?? 0) !== (attrsB?.get(id) ?? 0));
   const big = (ids: number[]) =>
     ids
       .map((id) => g.nodes.get(id)!)
       .filter((n) => n.kind === "k" || n.kind === "n")
       .sort((x, y) => (x.kind === y.kind ? x.name.localeCompare(y.name) : x.kind === "k" ? -1 : 1));
-  return { onlyA, onlyB, both, notablesA: big(onlyA), notablesB: big(onlyB), stats: diffStats(statLines(g, onlyA), statLines(g, onlyB)) };
+  return { onlyA, onlyB, both, notablesA: big(onlyA), notablesB: big(onlyB), stats: diffStats(statLines(g, [...onlyA, ...repicked], attrsA), statLines(g, [...onlyB, ...repicked], attrsB)) };
 }

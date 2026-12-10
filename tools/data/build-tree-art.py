@@ -10,7 +10,7 @@ Needs Python 3.14+ (for compression.zstd) and Pillow with WebP. Output, all comm
     public/data/tree-art/icons.webp   every node's icon, 64x64 cells
     public/data/tree-art/frames.webp  node frames (normal, notable, keystone, jewel, each
                                       ascendancy's), in three states, and the class start ring
-    public/data/tree-art/art.json     { cell, icons: { nodeId: cell }, frames: { name: [x, y, w, h] },
+    public/data/tree-art/art.json     { cell, icons: { nodeId: cell }, attributes: [str, dex, int cells], frames: { name: [x, y, w, h] },
                                         overlay: { ascNodeId: [unalloc, path, alloc] } }
 Art (c) Grinding Gear Games, used as fan content (see docs/NOTICE.md).
 """
@@ -122,6 +122,16 @@ def main():
             icon_cells[icon] = len(icon_cells)
         node_icons[nid] = icon_cells[icon]
 
+    # Attribute nodes show the attribute the player picked: Strength, Dexterity, Intelligence.
+    attr_icons: list[int] = []
+    for n in tree["nodes"].values():
+        if n.get("isAttribute") and n.get("options"):
+            for o in n["options"]:
+                if o["icon"] not in icon_cells and find(o["icon"], "skills_")[0]:
+                    icon_cells[o["icon"]] = len(icon_cells)
+                attr_icons.append(icon_cells.get(o["icon"], -1))
+            break
+
     rows = (len(icon_cells) + COLS - 1) // COLS
     atlas = Image.new("RGBA", (COLS * CELL, rows * CELL), (0, 0, 0, 0))
     print(f"icons: {len(icon_cells)}")
@@ -191,6 +201,7 @@ def main():
                 "cell": CELL,
                 "cols": COLS,
                 "icons": node_icons,
+                "attributes": attr_icons,
                 "frames": placed,
                 "overlay": overlay,
             },

@@ -25,14 +25,19 @@ import { PobError } from "../build/pob.ts";
 import { useBuildState } from "../build/store.ts";
 import { useCharacter } from "../character/store.ts";
 import {
+  allocateIn,
+  ATTRIBUTES,
   buildGraph,
   canTake,
   CLASSES,
   classStart,
   compareSets,
   formatStat,
+  isGlobal,
   KIND_LABEL,
+  nodeStats,
   pathTo,
+  pointSplit,
   pointsUsed,
   refund,
   refundSet,
@@ -40,12 +45,15 @@ import {
   statLines,
   sumStats,
   totalPoints,
-  allocate,
+  type AllocMode,
+  type Attribute,
   type PassiveNode,
   type TreeData,
   type TreeGraph,
   type WalkContext,
 } from "../tree/graph.ts";
+import { isJewel, jewelLines, parseJewel } from "../tree/jewels.ts";
+import { parseItemText } from "../items/parse.ts";
 import { loadTreeArt, type TreeArt } from "../tree/art.ts";
 import { buildName, draftsFromBuild, type LoadoutDraft } from "../tree/import.ts";
 import {
@@ -58,6 +66,9 @@ import {
   renameLoadout,
   selectLoadout,
   setCompare,
+  attrsOf,
+  setsOf,
+  toRecord,
   updateTreeState,
   useTreeState,
   type Loadout,
@@ -70,12 +81,14 @@ import { TreeCanvas, type TreeCanvasHandle } from "./TreeCanvas.tsx";
 import "./tooltip.css";
 
 const ASC_POINTS = 8;
+const SET_NAME = ["Main tree", "Weapon set I", "Weapon set II"];
+const RARITY_COLOR: Record<string, string> = { normal: "#d4d0c8", magic: "#8888ff", rare: "#e7c94b", unique: "#c8763a" };
 
 const matchClass = (name: string | undefined) => CLASSES.find((c) => c.toLowerCase() === name?.trim().toLowerCase());
 
 /** A passive drawn as the game's tooltip. */
-function PassiveTooltip({ name, kind, stats, note }: { name: string; kind: string; stats: string[]; note?: string }) {
-  const label = kind === "asc" ? "Ascendancy" : (KIND_LABEL[kind as keyof typeof KIND_LABEL] ?? "Passive");
+function PassiveTooltip({ name, kind, stats, note, base }: { name: string; kind: string; stats: string[]; note?: string; base?: string }) {
+  const label = base ?? (kind === "asc" ? "Ascendancy" : (KIND_LABEL[kind as keyof typeof KIND_LABEL] ?? "Passive"));
   return (
     <article className={`tt tt-passive tt-passive-${kind}`} aria-label={name}>
       <header className="tt-head">
@@ -206,7 +219,7 @@ function ImportBox({ tree, onDone }: { tree: Tree; onDone: (message: string) => 
 /** What's only in A, only in B, in both, and the stats that differ. */
 function ComparePane({ graph, a, b, loadouts }: { graph: TreeGraph; a: Loadout; b?: Loadout; loadouts: Loadout[] }) {
   const [all, setAll] = useState(false);
-  const cmp = useMemo(() => (b ? compareSets(graph, a.nodes, b.nodes) : undefined), [graph, a, b]);
+  const cmp = useMemo(() => (b ? compareSets(graph, a.nodes, b.nodes, attrsOf(a), attrsOf(b)) : undefined), [graph, a, b]);
   const others = loadouts.filter((l) => l.id !== a.id);
   const rows = cmp ? (all ? cmp.stats : cmp.stats.slice(0, 10)) : [];
   const nums = (vals: number[], i: number) => Math.round((vals[i] ?? 0) * 100) / 100;
@@ -325,9 +338,18 @@ function ComparePane({ graph, a, b, loadouts }: { graph: TreeGraph; a: Loadout; 
 /** Everything the active loadout gives, added up. */
 function TotalsPane({ graph, loadout, ascNodes }: { graph: TreeGraph; loadout: Loadout; ascNodes: AscendancyNode[] }) {
   const keystones = loadout.nodes.map((id) => graph.nodes.get(id)).filter((n): n is PassiveNode => n?.kind === "k");
-  const totals = useMemo(() => {
-    const lines = [...statLines(graph, loadout.nodes.filter((id) => graph.nodes.get(id)?.kind !== "k")), ...ascNodes.flatMap((n) => n.stats)];
-    return [...sumStats(lines)].map(([t, v]) => formatStat(t, v)).sort((x, y) => x.localeCompare(y));
+  const { totals, setTotals } = useMemo(() => {
+    const sets = setsOf(loadout);
+    const attrs = attrsOf(loadout);
+    const jewels = Object.entries(loadout.jewels ?? {})
+      .filter(([id]) => loadout.nodes.includes(Number(id)))
+      .flatMap(([, j]) => jewelLines(parseJewel(j)));
+    const add = (lines: string[]) => [...sumStats(lines)].map(([t, v]) => formatStat(t, v)).sort((x, y) => x.localeCompare(y));
+    const main = loadout.nodes.filter((id) => !sets.has(id) && graph.nodes.get(id)?.kind !== "k");
+    return {
+      totals: add([...statLines(graph, main, attrs), ...ascNodes.flatMap((n) => n.stats), ...jewels]),
+      setTotals: ([1, 2] as const).map((set) => add(statLines(graph, loadout.nodes.filter((id) => sets.get(id) === set), attrs))),
+    };
   }, [graph, loadout, ascNodes]);
   return (
     <section className="pane tree-totals" aria-labelledby="tree-totals-title">
@@ -336,7 +358,7 @@ function TotalsPane({ graph, loadout, ascNodes }: { graph: TreeGraph; loadout: L
           <Sigma aria-hidden="true" />
           What it gives
         </h2>
-        <span className="pane-sub">{totals.length ? `${totals.length} stats` : "Nothing yet"}</span>
+        <span className="pane-sub">{totals.length + setTotals[0].length + setTotals[1].length ? `${totals.length + setTotals[0].length + setTotals[1].length} stats` : "Nothing yet"}</span>
         <div className="pane-tools">
           <button
             type="button"
@@ -373,8 +395,83 @@ function TotalsPane({ graph, loadout, ascNodes }: { graph: TreeGraph; loadout: L
         ) : (
           <p className="muted tree-empty">Take some passives and their stats add up here.</p>
         )}
+        {setTotals.map(
+          (list, i) =>
+            list.length > 0 && (
+              <div key={i} className="tree-set-totals">
+                <h3 className="tree-mini-title">
+                  <span className={`tree-swatch tree-swatch-set${i + 1}`} aria-hidden="true" />
+                  {SET_NAME[i + 1]} adds
+                </h3>
+                <ul className="tree-total-list">
+                  {list.map((t) => (
+                    <li key={t}>
+                      <Markup text={t} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ),
+        )}
       </div>
     </section>
+  );
+}
+
+/** Paste a jewel (Ctrl+C in game) into a taken socket, or take it out. */
+function JewelBox({ name, onSave, onRemove }: { name?: string; onSave: (text: string) => void; onRemove: () => void }) {
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string>();
+  if (name) {
+    return (
+      <button type="button" className="btn btn-sm btn-wide" onClick={onRemove}>
+        Take out {name}
+      </button>
+    );
+  }
+  function save(raw: string) {
+    try {
+      const item = parseItemText(raw);
+      if (!isJewel(item)) return setError("That isn't a jewel. Hover a jewel in game and press Ctrl+C.");
+      onSave(raw);
+      setText("");
+      setError(undefined);
+    } catch {
+      setError("Couldn't read that. Hover a jewel in game, press Ctrl+C, then paste here.");
+    }
+  }
+  return (
+    <div className="tree-jewel">
+      <label className="sr-only" htmlFor="tree-jewel-text">
+        Paste a jewel
+      </label>
+      <textarea
+        id="tree-jewel-text"
+        className="field tree-jewel-text"
+        rows={2}
+        placeholder="Paste a jewel here (Ctrl+C on it in game)"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onPaste={(e) => {
+          const t = e.clipboardData.getData("text");
+          if (t.trim()) {
+            e.preventDefault();
+            setText(t);
+            save(t);
+          }
+        }}
+      />
+      {text.trim() && (
+        <button type="button" className="btn btn-sm" onClick={() => save(text)}>
+          Socket it
+        </button>
+      )}
+      {error && (
+        <p className="paste-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -429,7 +526,16 @@ export function TreePanel() {
   const ascTrees = useMemo(() => ascData?.ascendancies.filter((a) => a.className === className) ?? [], [ascData, className]);
   const ascTree = ascTrees.find((a) => a.name === active?.ascendancy);
   const ascStart = ascTree?.nodes.find((n) => n.kind === "x")?.id;
-  const ctx: WalkContext | undefined = start !== undefined ? { start, ascendancy: ascTree?.name } : undefined;
+  const mode: AllocMode = state.mode ?? 0;
+  const sets = useMemo(() => setsOf(active), [active]);
+  const attrs = useMemo(() => attrsOf(active), [active]);
+  const jewelItems = useMemo(() => new Map(Object.entries(active?.jewels ?? {}).map(([k, j]) => [Number(k), parseJewel(j)])), [active]);
+  const jewelColors = useMemo(() => {
+    const m = new Map<number, string>();
+    for (const [id, item] of jewelItems) if (item) m.set(id, RARITY_COLOR[item.rarity.toLowerCase()] ?? RARITY_COLOR.normal);
+    return m;
+  }, [jewelItems]);
+  const ctx: WalkContext | undefined = start !== undefined ? { start, ascendancy: ascTree?.name, sets, mode } : undefined;
 
   const allocated = useMemo(() => new Set(active?.nodes ?? []), [active]);
   const ascAllocated = useMemo(() => {
@@ -445,13 +551,13 @@ export function TreePanel() {
     const path = pathTo(graph, allocated, ctx, target);
     return path ? { add: new Set(path) } : { unreachable: true };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [graph, ctx?.start, ctx?.ascendancy, target, allocated, other]);
+  }, [graph, ctx?.start, ctx?.ascendancy, target, allocated, other, sets, mode]);
 
   const matchList = useMemo(() => (graph ? searchNodes(graph, query) : []), [graph, query]);
   const matches = useMemo(() => new Set(matchList), [matchList]);
   const compare = useMemo(() => {
     if (!graph || !active || !other) return undefined;
-    const c = compareSets(graph, active.nodes, other.nodes);
+    const c = compareSets(graph, active.nodes, other.nodes, attrsOf(active), attrsOf(other));
     return { onlyA: new Set(c.onlyA), onlyB: new Set(c.onlyB), both: new Set(c.both) };
   }, [graph, active, other]);
 
@@ -480,7 +586,8 @@ export function TreePanel() {
     );
   }
 
-  const used = pointsUsed(graph, active.nodes);
+  const split = pointSplit(graph, active.nodes, sets);
+  const used = split.used;
   const level = char.level;
   const total = totalPoints(level ?? 100, state.questPoints);
   const ascUsed = ascTree ? pointsSpent(ascTree, ascAllocated) : 0;
@@ -502,21 +609,54 @@ export function TreePanel() {
       return;
     }
     if (allocated.has(id)) {
-      save({ nodes: [...refund(graph, allocated, ctx, id)] });
+      const nodes = refund(graph, allocated, ctx, id);
+      save({ nodes: [...nodes], sets: toRecord(new Map([...sets].filter(([k]) => nodes.has(k)))) });
       return;
     }
     const path = pathTo(graph, allocated, ctx, id);
     if (!path) {
       const n = graph.nodes.get(id);
-      setToast(n?.lock ? `Only the ${n.lock} can take ${n.name}.` : n?.kind === "c" ? "That's another class's start." : "Can't reach that from your class start.");
+      setToast(
+        n?.lock
+          ? `Only the ${n.lock} can take ${n.name}.`
+          : n?.kind === "c"
+            ? "That's another class's start."
+            : mode !== 0 && isGlobal(graph, id)
+              ? "Keystones and jewel sockets always go on the main tree. Switch to Main tree to take it."
+              : mode !== 0
+                ? `Can't reach that for ${SET_NAME[mode]} from your main tree.`
+                : "Can't reach that from your class start.",
+      );
       return;
     }
-    save({ nodes: [...allocate(graph, allocated, ctx, id)] });
+    const next = allocateIn(graph, allocated, ctx, id);
+    // New Attribute nodes give the attribute picked last.
+    const nextAttrs = new Map(attrs);
+    if (state.attrPick) for (const p of path) if (graph.nodes.get(p)?.kind === "a" && !nextAttrs.has(p)) nextAttrs.set(p, state.attrPick);
+    save({ nodes: [...next.nodes], sets: toRecord(next.sets), attrs: toRecord(nextAttrs) });
+    if (mode !== 0) {
+      const inSet = [...next.sets.values()].filter((v) => v === mode).length;
+      if (inSet > state.questPoints) setToast(`${SET_NAME[mode]} uses ${inSet} points: each weapon set has ${state.questPoints}, as many as your quest points.`);
+    }
+  }
+
+  function pickAttribute(id: number, value: Attribute) {
+    const next = new Map(attrs);
+    next.set(id, value);
+    save({ attrs: toRecord(next) });
+    updateTreeState((s) => ({ ...s, attrPick: value }));
+  }
+
+  function setJewel(id: number, text: string | undefined) {
+    const next = { ...(active!.jewels ?? {}) };
+    if (text) next[id] = { text };
+    else delete next[id];
+    save({ jewels: Object.keys(next).length ? next : undefined });
   }
 
   function changeClass(next: string) {
     if (active!.nodes.length && !window.confirm("Changing class clears this loadout's passives. Change it?")) return;
-    save({ className: next || undefined, ascendancy: undefined, nodes: [], ascNodes: [] });
+    save({ className: next || undefined, ascendancy: undefined, nodes: [], ascNodes: [], sets: undefined, attrs: undefined, jewels: undefined });
   }
 
   function changeAscendancy(next: string) {
@@ -524,7 +664,7 @@ export function TreePanel() {
     let nodes = new Set(active!.nodes);
     if (start !== undefined) {
       const nctx = { start, ascendancy: next };
-      for (const id of [...nodes]) if (nodes.has(id) && !canTake(graph!, id, nctx)) nodes = refund(graph!, nodes, { start, ascendancy: active!.ascendancy }, id);
+      for (const id of [...nodes]) if (nodes.has(id) && !canTake(graph!, id, nctx)) nodes = refund(graph!, nodes, { start, ascendancy: active!.ascendancy, sets }, id);
     }
     save({ ascendancy: next || undefined, ascNodes: [], nodes: [...nodes] });
   }
@@ -534,11 +674,16 @@ export function TreePanel() {
   const shownMain = target !== undefined ? graph.nodes.get(target) : undefined;
   const shownAsc = target !== undefined && !shownMain ? ascNode(target) : undefined;
   let note: string | undefined;
+  const shownJewel = shownMain?.kind === "j" && allocated.has(shownMain.id) ? jewelItems.get(shownMain.id) : undefined;
+  const shownSet = shownMain ? sets.get(shownMain.id) : undefined;
+  const shownStats = shownJewel ? jewelLines(shownJewel) : shownMain ? nodeStats(graph, shownMain.id, attrs) : (shown?.stats ?? []);
   if (shownMain) {
     if (other) note = compare?.both.has(shownMain.id) ? "In both loadouts" : compare?.onlyA.has(shownMain.id) ? `Only in ${active.name}` : compare?.onlyB.has(shownMain.id) ? `Only in ${other.name}` : undefined;
     else if (shownMain.kind === "c") note = shownMain.id === start ? "Your class start" : "Another class's start";
-    else if (allocated.has(shownMain.id)) note = `Click to refund${preview.remove && preview.remove.size > 1 ? ` (${preview.remove.size} points)` : ""}`;
-    else if (preview.add) note = `Click to take: ${preview.add.size} point${preview.add.size === 1 ? "" : "s"}`;
+    else if (allocated.has(shownMain.id))
+      note = `${shownSet ? `${SET_NAME[shownSet]} only. ` : ""}Click to refund${preview.remove && preview.remove.size > 1 ? ` (${preview.remove.size} points)` : ""}`;
+    else if (preview.add) note = `Click to take${mode ? ` for ${SET_NAME[mode]}` : ""}: ${preview.add.size} point${preview.add.size === 1 ? "" : "s"}`;
+    else if (mode !== 0 && isGlobal(graph, shownMain.id)) note = "Keystones and jewel sockets always go on the main tree";
     else if (shownMain.lock) note = `Only the ${shownMain.lock} can take this`;
     else if (!ctx) note = "Pick a class to start allocating";
   } else if (shownAsc) {
@@ -568,15 +713,16 @@ export function TreePanel() {
             <Network aria-hidden="true" />
             Passive tree
           </h2>
-          <span className={`pane-sub tree-points${used > total ? " tree-over" : ""}`} title={`Level ${level ?? 100} gives ${Math.max((level ?? 100) - 1, 0)} points, plus ${state.questPoints} from quests`}>
+          <span className={`pane-sub tree-points${used > total || Math.max(split.set1, split.set2) > state.questPoints ? " tree-over" : ""}`} title={`Level ${level ?? 100} gives ${Math.max((level ?? 100) - 1, 0)} points, plus ${state.questPoints} from quests`}>
             {used} / {total} points{level ? "" : " at level 100"}
             {ascTree ? ` · ascendancy ${ascUsed} / ${ASC_POINTS}` : ""}
+            {mode !== 0 || split.set1 || split.set2 ? ` · set I ${split.set1}, set II ${split.set2} of ${state.questPoints} each` : ""}
           </span>
           <div className="pane-tools">
             <HelpTip
               align="right"
               label="How the passive tree works"
-              text="Drag to move, scroll or pinch to zoom. Click a passive to take it and the shortest path to it; click a taken one to refund it and anything that hung on it. Points come from your character's level plus quest points."
+              text="Drag to move, scroll or pinch to zoom. Click a passive to take it and the shortest path to it; click a taken one to refund it and anything that hung on it. Points come from your character's level plus quest points. Main / Set I / Set II picks where new passives go: weapon set passives only work with that weapon set. Tap a taken Attribute node to pick its attribute, or a taken jewel socket to paste a jewel."
             />
           </div>
         </div>
@@ -660,6 +806,21 @@ export function TreePanel() {
             </select>
           </div>
 
+          <div className="tree-group tree-modes" role="group" aria-label="Spend points on">
+            {SET_NAME.map((label, i) => (
+              <button
+                key={label}
+                type="button"
+                className={`tree-mode tree-mode-${i}${mode === i ? " is-on" : ""}`}
+                aria-pressed={mode === i}
+                title={i ? `Passives for ${label} only: they work while that weapon set is in use. Each set gets as many points as your quests gave.` : "Passives that always apply"}
+                onClick={() => updateTreeState((s) => ({ ...s, mode: i as AllocMode }))}
+              >
+                {i === 0 ? "Main" : i === 1 ? "Set I" : "Set II"}
+              </button>
+            ))}
+          </div>
+
           <div className="tree-group tree-search">
             <Search className="tree-search-icon" aria-hidden="true" />
             <label className="sr-only" htmlFor="tree-search">
@@ -713,6 +874,9 @@ export function TreePanel() {
             compare={compare}
             hovered={hover?.id}
             selected={picked}
+            sets={sets}
+            attrs={attrs}
+            jewels={jewelColors}
             ascendancyLocked={(id) => {
               const n = graph.nodes.get(id);
               return !!n?.lock && n.lock !== ascTree?.name;
@@ -745,7 +909,7 @@ export function TreePanel() {
               aria-label="Refund everything in this loadout"
               disabled={!active.nodes.length && !active.ascNodes.length}
               onClick={() => {
-                if (window.confirm(`Refund every passive in "${active.name}"?`)) save({ nodes: [], ascNodes: [] });
+                if (window.confirm(`Refund every passive in "${active.name}"?`)) save({ nodes: [], ascNodes: [], sets: undefined, attrs: undefined, jewels: undefined });
               }}
             >
               <RotateCcw aria-hidden="true" />
@@ -754,7 +918,13 @@ export function TreePanel() {
 
           {hover && shown && tipStyle && (
             <div className="tree-tip" style={tipStyle}>
-              <PassiveTooltip name={shown.name} kind={shownAsc ? "asc" : shownMain!.kind} stats={shown.stats} note={note} />
+              <PassiveTooltip
+                name={shownJewel ? shownJewel.name : shown.name}
+                base={shownJewel ? (shownJewel.baseType ?? "Jewel socket") : undefined}
+                kind={shownAsc ? "asc" : shownMain!.kind}
+                stats={shownStats}
+                note={note}
+              />
             </div>
           )}
 
@@ -763,7 +933,31 @@ export function TreePanel() {
               <button type="button" className="icon-btn tree-card-close" aria-label="Close" onClick={() => setPicked(undefined)}>
                 <X aria-hidden="true" />
               </button>
-              <PassiveTooltip name={shown.name} kind={shownAsc ? "asc" : shownMain!.kind} stats={shown.stats} note={note} />
+              <PassiveTooltip
+                name={shownJewel ? shownJewel.name : shown.name}
+                base={shownJewel ? (shownJewel.baseType ?? "Jewel socket") : undefined}
+                kind={shownAsc ? "asc" : shownMain!.kind}
+                stats={shownStats}
+                note={note}
+              />
+              {!other && shownMain?.kind === "a" && allocated.has(shownMain.id) && (
+                <div className="tree-attr" role="group" aria-label="What this Attribute node gives">
+                  {ATTRIBUTES.map((a, i) => (
+                    <button
+                      key={a}
+                      type="button"
+                      className={`chip tree-attr-${i + 1}${attrs.get(shownMain.id) === i + 1 ? " chip-on" : ""}`}
+                      aria-pressed={attrs.get(shownMain.id) === i + 1}
+                      onClick={() => pickAttribute(shownMain.id, (i + 1) as Attribute)}
+                    >
+                      {a}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!other && shownMain?.kind === "j" && allocated.has(shownMain.id) && (
+                <JewelBox key={shownMain.id} name={shownJewel?.name ?? (active.jewels?.[shownMain.id] ? "the jewel" : undefined)} onSave={(t) => setJewel(shownMain.id, t)} onRemove={() => setJewel(shownMain.id, undefined)} />
+              )}
               {!other && (shownAsc ? shownAsc.kind !== "x" : shownMain && shownMain.kind !== "c") && (
                 <button
                   type="button"
@@ -815,8 +1009,34 @@ export function TreePanel() {
               <span>
                 <i aria-hidden="true" className="tree-swatch tree-swatch-refund" /> Refund
               </span>
+              {(mode !== 0 || split.set1 > 0 || split.set2 > 0) && (
+                <>
+                  <span>
+                    <i aria-hidden="true" className="tree-swatch tree-swatch-set1" /> Set I
+                  </span>
+                  <span>
+                    <i aria-hidden="true" className="tree-swatch tree-swatch-set2" /> Set II
+                  </span>
+                </>
+              )}
             </>
           )}
+          <span className="tree-legend-quest">
+            <label htmlFor="tree-attr-pick">Attribute nodes give</label>
+            <select
+              id="tree-attr-pick"
+              className="tree-select tree-select-sm"
+              value={state.attrPick ?? 0}
+              onChange={(e) => updateTreeState((s) => ({ ...s, attrPick: (Number(e.target.value) || undefined) as Attribute | undefined }))}
+            >
+              <option value={0}>Pick each</option>
+              {ATTRIBUTES.map((a, i) => (
+                <option key={a} value={i + 1}>
+                  {a}
+                </option>
+              ))}
+            </select>
+          </span>
           <span className="tree-legend-quest">
             <label htmlFor="tree-quest">Quest points</label>
             <select id="tree-quest" className="tree-select tree-select-sm" value={state.questPoints} onChange={(e) => updateTreeState((s) => ({ ...s, questPoints: Number(e.target.value) }))}>
