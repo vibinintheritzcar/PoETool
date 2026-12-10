@@ -7,12 +7,14 @@
 //   GET /api/ninja/leagues           current, last and Standard league names
 //   GET /api/ninja/prices?league=    every price poe.ninja has for a league, in one list
 //   GET /api/pobb/<id>               a pobb.in build's PoB code (pobb.in allows no browser calls)
-// Everything is read-only and cached at the edge. The wiki is not here: its bot protection
+//   POST /api/report                 a player's bug report, posted as a GitHub issue (report.ts)
+// Everything else is read-only and cached at the edge. The wiki is not here: its bot protection
 // blocks Workers, so the app reads a weekly snapshot instead (tools/data/build-wiki.mjs).
 
 import { LEAGUE_TTL, leagues, PRICE_TTL, prices } from "./ninja.ts";
+import { report, type ReportEnv } from "./report.ts";
 
-interface Env {
+interface Env extends ReportEnv {
   ASSETS: Fetcher;
 }
 
@@ -69,9 +71,10 @@ async function art(request: Request, path: string, ctx: ExecutionContext): Promi
   });
 }
 
-async function api(request: Request, url: URL, ctx: ExecutionContext): Promise<Response> {
+async function api(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
   const path = url.pathname;
   if (path === "/api/health") return json(200, { ok: true });
+  if (path === "/api/report") return request.method === "POST" ? report(request, env, json) : json(405, { error: "method" });
   if (request.method !== "GET") return json(405, { error: "method" });
   if (path.startsWith("/api/art/")) return art(request, decodeURIComponent(path.slice("/api/art/".length)), ctx);
 
@@ -108,7 +111,7 @@ async function api(request: Request, url: URL, ctx: ExecutionContext): Promise<R
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/")) return api(request, url, ctx);
+    if (url.pathname.startsWith("/api/")) return api(request, url, env, ctx);
     return env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;

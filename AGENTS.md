@@ -41,16 +41,17 @@ owner's say-so.
 | `src/ui/` | `ItemTooltip`, `SkillTooltip`, `Markup` (glossary on hover), `PasteItem`, `Gallery` (`#/gallery`, every tooltip kind on one page) |
 | `public/data/` | Game data built from RePoE (committed): items, gems (one file each), augments, keywords |
 | `tools/data/build-data.mjs` | Rebuilds `public/data/`. Run `pnpm data` on patch day and commit |
-| `src/ai/` | `openrouter.ts` (connect with PKCE, key storage, models, chat calls), `tools.ts` (what the AI can look up; each tool can return a card), `agent.ts` (system prompt and tool loop), `verdict.ts` (Loot keep/sell/equip) |
+| `src/ai/` | `openrouter.ts` (connect with PKCE, key storage, models, chat calls), `tools.ts` (what the AI can look up; each tool can return a card), `agent.ts` (system prompt and tool loop; the chat answers as "Exile Companion Helper" and is told the patch and data dates, baked in by `vite.config.ts`, and to use tools rather than its memory for PoE2 facts), `verdict.ts` (Loot keep/sell/equip) |
 | `src/character/store.ts` | The player's character in localStorage, with a React hook |
 | `src/data/prices.ts` | poe.ninja prices via the Worker; current league, else last league (labelled) |
 | `src/items/trade.ts` | Official trade2 search links (links only) |
-| `src/ui/` (M1) | `LootPanel`, `Chat` (images, cards, curated model picker), `CharacterCard` (bordered click-to-edit fields), `ConnectCard`, `Cards`, `HelpTip` (`?` hover popovers), `Tour` (5-step first-run spotlight tour: copy/paste first, then the optional desktop companion) |
-| `worker/index.ts` | Worker for `/api/*` only: health, art, `/api/ninja/*` (`ninja.ts`), `/api/pobb/<id>` (a pobb.in build's code). All read-only and edge-cached; prices only for leagues poe.ninja lists. No wiki route: the wiki blocks Workers |
+| `src/ui/` (M1) | `LootPanel`, `Chat` (images, cards, curated model picker), `CharacterCard` (bordered click-to-edit fields), `ConnectCard`, `Cards`, `HelpTip` (`?` hover popovers), `Tour` (5-step first-run spotlight tour: copy/paste first, then the optional desktop companion), `ChatDock` (Ask anything as a floating chat: corner button + panel; `openChat()` opens it, and anything sent with `sendToChat` opens it too) |
+| `worker/index.ts` | Worker for `/api/*` only: health, art, `/api/ninja/*` (`ninja.ts`), `/api/pobb/<id>` (a pobb.in build's code), and `POST /api/report` (`report.ts`: a player's bug report becomes a GitHub issue; needs the `GITHUB_TOKEN` secret, see docs/deploy.md). The rest is read-only and edge-cached; prices only for leagues poe.ninja lists. No wiki route: the wiki blocks Workers |
 | `src/build/` | Build tab logic: `pob.ts` decodes PoB codes and reads stages (trees, skill sets, item sets paired by title), `pobItem.ts` PoB item text, `compare.ts` what's left (gems, nearest passives), `store.ts` guide/own build/ticks in localStorage, `load.ts` pobb.in and the tree |
 | `src/ui/BuildPanel.tsx` | The Build tab |
 | `src/ascendancies/data.ts` | Ascendancy tree loader, class grouping and 8-point path planner |
 | `src/ui/AscendanciesPanel.tsx` | The Ascendancies tab: all current-patch trees, automatic patch-over-patch reworked/new diffs, 8-point planner |
+| `src/report/send.ts`, `src/ui/ReportBug.tsx` | "Report a bug" (top bar and overlay footer): the form, and what the app attaches (tab, browser, recent errors; character and last item only if ticked) |
 | `src/tonight/plan.ts` | Tonight: the market summary for the AI, the plan request (JSON) and its parser |
 | `src/ui/TonightPanel.tsx` | The Tonight tab: one sentence in, a checklist with prices out |
 | `public/data/tree.json`, `public/data/ascendancies.json` | Passive tree and ascendancy trees + patch diff from Path of Building (`tools/data/build-tree.mjs`, run by `pnpm data`) |
