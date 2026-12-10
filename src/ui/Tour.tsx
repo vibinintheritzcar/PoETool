@@ -11,9 +11,9 @@ interface TourStep {
 
 const STEPS: TourStep[] = [
   {
-    selector: ".main",
+    selector: ".loot-start, .item-pane, a.tab[href='#/loot']",
     title: "Check loot in one step",
-    body: "Hover an item in PoE2, press Ctrl+C → Ctrl+V here (or your Windows overlay hotkey) for its tooltip, live price, and trade link.",
+    body: "Hover an item in PoE2, press Ctrl+C → Ctrl+V on the Loot tab (or use your Windows overlay hotkey) for its tooltip, live price, and trade link.",
   },
   {
     selector: ".char",
@@ -79,7 +79,9 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
         setRect(undefined);
         return;
       }
-      setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
+      const clampedTop = Math.max(8, r.top);
+      const clampedHeight = Math.max(40, Math.min(r.bottom, window.innerHeight - 16) - clampedTop);
+      setRect({ top: clampedTop, left: r.left, width: r.width, height: clampedHeight });
     };
     measure();
     window.addEventListener("resize", measure);
