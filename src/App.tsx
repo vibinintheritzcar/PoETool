@@ -2,7 +2,7 @@ import { HelpCircle, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { finishConnectIfReturning } from "./ai/openrouter.ts";
 import { getSelectedLeague, leagueOptions, loadLeagues, onLeagueChange, resolvePriceLeague, setSelectedLeague, type Leagues } from "./data/prices.ts";
-import { startBridgeSync } from "./sync/bridge.ts";
+import { BRIDGE_LINK_EVENT, isBridgeLinked, linkFromHash, startBridgeSync } from "./sync/bridge.ts";
 import { applySyncPayload, readSyncFromHash, syncWouldReplace, type SyncPayload } from "./sync/code.ts";
 import { TABS, tabFromHash, type TabId } from "./tabs.ts";
 import { AscendanciesPanel } from "./ui/AscendanciesPanel.tsx";
@@ -105,21 +105,36 @@ export function App() {
       if (changes.length) setPendingSync({ payload: synced, changes });
       else void applySync(synced);
     }
-    const stopBridge = startBridgeSync({
-      isOverlayWindow: isOverlay(),
-      onStatus: setBridgeOnline,
-      onItem: (text) => {
-        if (tabFromHash(window.location.hash) !== "loot") {
-          window.location.hash = "#/loot";
-        }
-        window.setTimeout(() => {
-          window.dispatchEvent(new CustomEvent(OVERLAY_ITEM_EVENT, { detail: text }));
-        }, 0);
-      },
-    });
+    // The overlay window always syncs; a browser tab only once the player has linked it.
+    linkFromHash();
+    let stopBridge: (() => void) | undefined;
+    const syncBridge = () => {
+      const want = isOverlay() || isBridgeLinked();
+      if (want && !stopBridge) {
+        stopBridge = startBridgeSync({
+          isOverlayWindow: isOverlay(),
+          onStatus: setBridgeOnline,
+          onItem: (text) => {
+            if (tabFromHash(window.location.hash) !== "loot") {
+              window.location.hash = "#/loot";
+            }
+            window.setTimeout(() => {
+              window.dispatchEvent(new CustomEvent(OVERLAY_ITEM_EVENT, { detail: text }));
+            }, 0);
+          },
+        });
+      } else if (!want && stopBridge) {
+        stopBridge();
+        stopBridge = undefined;
+        setBridgeOnline(false);
+      }
+    };
+    syncBridge();
+    window.addEventListener(BRIDGE_LINK_EVENT, syncBridge);
     return () => {
       window.removeEventListener("hashchange", onHash);
-      stopBridge();
+      window.removeEventListener(BRIDGE_LINK_EVENT, syncBridge);
+      stopBridge?.();
     };
   }, []);
 
@@ -156,7 +171,7 @@ export function App() {
               <>
                 <button
                   type="button"
-                  className="icon-btn"
+                  className="icon-btn hide-phone"
                   onClick={() => setSyncOpen(true)}
                   aria-label="Open on phone or tablet"
                   title="Sync to phone (QR code)"
@@ -175,7 +190,7 @@ export function App() {
               </>
             )}
             <a
-              className="icon-btn"
+              className="icon-btn hide-phone"
               href="https://github.com/vibinintheritzcar/PoETool"
               target="_blank"
               rel="noreferrer"

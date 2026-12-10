@@ -263,6 +263,12 @@ kbd {
   gap: 8px;
 }
 
+.overlay-link {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--faint);
+}
+
 .bridge-pill {
   display: inline-flex;
   align-items: center;
@@ -2536,11 +2542,30 @@ button.row-head {
     grid-row: 2;
   }
   .tab {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0;
     justify-content: center;
     height: 46px;
-    padding: 0 6px;
-    font-size: 15px;
+    padding: 0 4px;
+    font-size: 14px;
+    letter-spacing: 0.01em;
+  }
+  /* The header has to fit 375px: no phone-sync button on a phone, no GitHub link, and a short
+     league picker. */
+  .hide-phone {
+    display: none;
+  }
+  .brand-badge {
+    display: none;
+  }
+  .top-right {
+    gap: 4px;
+    min-width: 0;
+  }
+  .league-select {
+    max-width: 136px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .asc-classes {
     grid-template-columns: 1fr;
