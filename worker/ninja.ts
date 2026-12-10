@@ -52,7 +52,7 @@ interface IndexLeague {
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { headers: UA, cf: { cacheEverything: true, cacheTtl: 300 } });
-  if (!res.ok) throw new Error(`poe.ninja ${res.status}`);
+  if (!res.ok || !(res.headers.get("Content-Type") ?? "").includes("json")) throw new Error(`poe.ninja ${res.status}`);
   return res.json() as Promise<T>;
 }
 

@@ -76,30 +76,31 @@ async function api(request: Request, url: URL, ctx: ExecutionContext): Promise<R
 
   try {
     if (path === "/api/ninja/leagues") {
-      return cached(request, ctx, LEAGUE_TTL, async () => json(200, await leagues(), LEAGUE_TTL));
+      return await cached(request, ctx, LEAGUE_TTL, async () => json(200, await leagues(), LEAGUE_TTL));
     }
     if (path === "/api/ninja/prices") {
       // Only leagues poe.ninja lists, so a request can't make us fetch anything else.
       const league = url.searchParams.get("league") ?? "";
       const known = await leagues();
       if (![known.current, known.last, known.standard].includes(league)) return json(400, { error: "league" });
-      return cached(request, ctx, PRICE_TTL, async () => json(200, await prices(league), PRICE_TTL));
+      return await cached(request, ctx, PRICE_TTL, async () => json(200, await prices(league), PRICE_TTL));
     }
     if (path === "/api/wiki/search") {
       const q = (url.searchParams.get("q") ?? "").trim();
       if (!q || q.length > 200) return json(400, { error: "query" });
-      return cached(request, ctx, WIKI_TTL, async () => json(200, { results: await search(q) }, WIKI_TTL));
+      return await cached(request, ctx, WIKI_TTL, async () => json(200, { results: await search(q) }, WIKI_TTL));
     }
     if (path === "/api/wiki/page") {
       const title = (url.searchParams.get("title") ?? "").trim();
       if (!title || title.length > 200) return json(400, { error: "title" });
-      return cached(request, ctx, WIKI_TTL, async () => {
+      return await cached(request, ctx, WIKI_TTL, async () => {
         const p = await page(title);
         return p ? json(200, p, WIKI_TTL) : json(404, { error: "no-page" });
       });
     }
-  } catch {
-    return json(502, { error: "upstream" });
+  } catch (e) {
+    // The upstream's status only (e.g. "wiki 403"): nothing about the player.
+    return json(502, { error: "upstream", detail: e instanceof Error ? e.message : "unknown" });
   }
   return json(404, { error: "not-found" });
 }

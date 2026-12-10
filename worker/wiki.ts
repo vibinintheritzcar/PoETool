@@ -25,7 +25,8 @@ const stripHtml = (s: string) => s.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"
 async function api<T>(params: Record<string, string>): Promise<T> {
   const url = `${API}?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`;
   const res = await fetch(url, { headers: UA, cf: { cacheEverything: true, cacheTtl: WIKI_TTL } });
-  if (!res.ok) throw new Error(`wiki ${res.status}`);
+  const type = res.headers.get("Content-Type") ?? "";
+  if (!res.ok || !type.includes("json")) throw new Error(`wiki ${res.status} ${type.split(";")[0]}`);
   return res.json() as Promise<T>;
 }
 
