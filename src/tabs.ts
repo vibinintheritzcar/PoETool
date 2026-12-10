@@ -1,4 +1,4 @@
-// The three parts of Exile Companion. They ship one at a time (docs/decisions.md, D2):
+// The three parts of Exile Companion. They ship one at a time (docs/decisions.md, D2 and D3):
 // a part moves to "live" only once guildmates use the one before it.
 
 export type TabId = "loot" | "build" | "tonight";
@@ -33,7 +33,7 @@ export const TABS: Tab[] = [
       "Tell it where you are, or paste your own PoB code.",
       "It tracks your steps and explains each one.",
     ],
-    status: "next",
+    status: "live",
   },
   {
     id: "tonight",
@@ -44,7 +44,7 @@ export const TABS: Tab[] = [
       "It plans the session from current prices and your character.",
       "Tick things off as you go.",
     ],
-    status: "later",
+    status: "next",
   },
 ];
 
