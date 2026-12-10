@@ -126,9 +126,12 @@ export function readTreeState(storage: Storage | undefined = globalThis.localSto
 
 export function writeTreeState(state: TreeState, storage: Storage | undefined = globalThis.localStorage) {
   try {
-    storage?.setItem(KEY, JSON.stringify(state));
+    if (!storage) return false;
+    storage.setItem(KEY, JSON.stringify(state));
+    return true;
   } catch {
     // Full or private mode: the tree still works for this visit.
+    return false;
   }
 }
 
@@ -251,9 +254,9 @@ export function getTreeState(): TreeState {
   return readTreeState();
 }
 
-export function updateTreeState(change: (s: TreeState) => TreeState): TreeState {
+export function updateTreeState(change: (s: TreeState) => TreeState, requireStorage = false): TreeState {
   const next = change(readTreeState());
-  writeTreeState(next);
+  if (!writeTreeState(next) && requireStorage) throw new Error("Couldn't save the loadouts. Check that this browser allows local storage and has room.");
   window.dispatchEvent(new Event(EVENT));
   return next;
 }

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import type { AscendancyData } from "../src/ascendancies/data.ts";
 import { parseBuild, type Build } from "../src/build/pob.ts";
 import { describeTree } from "../src/tree/describe.ts";
+import { exportLoadouts, importLoadouts } from "../src/tree/backup.ts";
 import {
   allocate,
   allocateIn,
@@ -427,6 +428,42 @@ test("loadouts with the same nodes show differences by weapon set in Compare and
   assert.match(summary, /3 shared/);
   assert.match(summary, /Weapon set I only passive stat differences .*Fire Damage: 0 vs 10/);
   assert.match(summary, /Weapon set II only passive stat differences .*Ignite Magnitude: 0 vs 20/);
+});
+
+// ---- Loadout backups ----
+
+test("loadout backups preserve allocations and add uniquely named copies", () => {
+  const original = addLoadout(readTreeState(memoryStorage()), {
+    name: "Witch plan",
+    className: "Witch",
+    ascendancy: "Infernalist",
+    nodes: [2, 3, 4],
+    ascNodes: [50],
+    sets: { "3": 1 },
+    attrs: { "2": 3 },
+    jewels: { "4": { text: "Jewel data", pob: true } },
+  });
+  const backup = exportLoadouts(original, "test");
+  const imported = importLoadouts(original, backup, data.nodes, "test");
+  assert.equal(imported.skipped, 0);
+  assert.equal(imported.previousPatch, false);
+  assert.equal(imported.state.loadouts.length, 2);
+  const [old, copy] = imported.state.loadouts;
+  assert.notEqual(copy.id, old.id);
+  assert.deepEqual(copy, { ...old, id: copy.id, name: "Witch plan 2", updated: copy.updated });
+});
+
+test("loadout backups report unavailable passives and reject an invalid file", () => {
+  const state = addLoadout(readTreeState(memoryStorage()), { name: "Old tree", nodes: [2, 999], sets: { "999": 1 } });
+  const backup = exportLoadouts(state, "old");
+  const imported = importLoadouts(state, backup, data.nodes, "test");
+  assert.equal(imported.skipped, 1);
+  assert.equal(imported.previousPatch, true);
+  assert.deepEqual(imported.state.loadouts[1].nodes, [2]);
+  assert.equal(imported.state.loadouts[1].sets, undefined);
+  assert.throws(() => importLoadouts(state, "{", data.nodes, "test"), /valid loadout backup/);
+  assert.throws(() => importLoadouts(state, backup.replace('"version": 1', '"version": 99'), data.nodes, "test"), /different version/);
+  assert.equal(state.loadouts.length, 1);
 });
 
 // ---- The real tree ----

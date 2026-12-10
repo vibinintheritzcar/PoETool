@@ -15,6 +15,7 @@ import {
   Search,
   Sigma,
   Trash2,
+  Undo2,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -55,6 +56,7 @@ import {
 import { isJewel, jewelLines, parseJewel } from "../tree/jewels.ts";
 import { parseItemText } from "../items/parse.ts";
 import { loadTreeArt, type TreeArt } from "../tree/art.ts";
+import { exportLoadouts, importLoadouts } from "../tree/backup.ts";
 import { buildName, draftsFromBuild, type LoadoutDraft } from "../tree/import.ts";
 import {
   activeLoadout,
@@ -63,6 +65,7 @@ import {
   compareLoadoutStats,
   deleteLoadout,
   duplicateLoadout,
+  getTreeState,
   patchLoadout,
   renameLoadout,
   selectLoadout,
@@ -120,12 +123,13 @@ function PassiveTooltip({ name, kind, stats, note, base }: { name: string; kind:
 }
 
 /** Paste a PoB code or pobb.in link (or take the Build tab's) and import its trees as loadouts. */
-function ImportBox({ tree, onDone }: { tree: Tree; onDone: (message: string) => void }) {
+function ImportBox({ tree, treeVersion, onDone }: { tree: Tree; treeVersion: string; onDone: (message: string) => void }) {
   const build = useBuildState();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [drafts, setDrafts] = useState<LoadoutDraft[]>();
+  const backupInput = useRef<HTMLInputElement>(null);
 
   async function read(code: string, source?: string, label?: string) {
     setBusy(true);
@@ -149,6 +153,38 @@ function ImportBox({ tree, onDone }: { tree: Tree; onDone: (message: string) => 
     onDone(
       `Imported ${list.length === 1 ? `"${list[0].name}"` : `${list.length} loadouts`}.${dropped ? ` ${dropped} passive${dropped === 1 ? "" : "s"} from another patch skipped.` : ""}`,
     );
+  }
+
+  function downloadBackup() {
+    const state = getTreeState();
+    const blob = new Blob([exportLoadouts(state, treeVersion)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "exile-companion-loadouts.json";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function readBackup(file: File) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      const json = await file.text();
+      let message = "";
+      updateTreeState((state) => {
+        const result = importLoadouts(state, json, tree, treeVersion);
+        message = `Imported ${result.count} loadout${result.count === 1 ? "" : "s"}.`;
+        if (result.previousPatch) message += " This backup is from a different patch.";
+        if (result.skipped) message += ` Skipped ${result.skipped} unavailable passive${result.skipped === 1 ? "" : "s"}.`;
+        return result.state;
+      }, true);
+      onDone(message);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't read the loadout backup.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -183,7 +219,7 @@ function ImportBox({ tree, onDone }: { tree: Tree; onDone: (message: string) => 
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && text.trim()) void read(text);
+                if (e.key === "Enter" && text.trim() && !busy) void read(text);
               }}
               autoFocus
             />
@@ -206,6 +242,25 @@ function ImportBox({ tree, onDone }: { tree: Tree; onDone: (message: string) => 
               )}
             </div>
           )}
+          <div className="tree-chips">
+            <button type="button" className="btn btn-sm" disabled={busy} onClick={() => backupInput.current?.click()}>
+              Import backup
+            </button>
+            <button type="button" className="btn btn-sm" disabled={busy} onClick={downloadBackup}>
+              Export all loadouts
+            </button>
+            <input
+              ref={backupInput}
+              type="file"
+              accept=".json,application/json"
+              hidden
+              onChange={(e) => {
+                const file = e.currentTarget.files?.[0];
+                e.currentTarget.value = "";
+                if (file) void readBackup(file);
+              }}
+            />
+          </div>
         </>
       )}
       {error && (
@@ -498,6 +553,7 @@ export function TreePanel() {
   const [renaming, setRenaming] = useState<string>();
   const [toast, setToast] = useState<string>();
   const [art, setArt] = useState<TreeArt>();
+  const [refundUndo, setRefundUndo] = useState<{ before: Loadout; updated: string }>();
 
   useEffect(() => {
     Promise.all([loadTree(), loadAscendancies()])
@@ -600,6 +656,31 @@ export function TreePanel() {
   const ascUsed = ascTree ? pointsSpent(ascTree, ascAllocated) : 0;
   const save = (change: Partial<Loadout>) => updateTreeState((s) => patchLoadout(s, active.id, change));
   const ascNode = (id: number) => ascTree?.nodes.find((n) => n.id === id);
+  const canUndoRefund = refundUndo?.before.id === active.id && refundUndo.updated === active.updated;
+
+  function saveRefund(change: Partial<Loadout>) {
+    if (!active) return;
+    const updated = save(change).loadouts.find((l) => l.id === active.id)?.updated;
+    if (updated) {
+      setRefundUndo({ before: active, updated });
+      setToast("Passives refunded. You can undo the refund.");
+    }
+  }
+
+  function undoRefund() {
+    if (!refundUndo) return;
+    const { before, updated } = refundUndo;
+    let restored = false;
+    updateTreeState((s) => {
+      const current = activeLoadout(s);
+      if (current?.id !== before.id || current.updated !== updated) return s;
+      const { nodes, ascNodes, sets, attrs, jewels } = before;
+      restored = true;
+      return patchLoadout(s, before.id, { nodes, ascNodes, sets, attrs, jewels });
+    });
+    setRefundUndo(undefined);
+    if (restored) setToast("Refund undone.");
+  }
 
   function act(id: number) {
     if (!graph || !active) return;
@@ -607,8 +688,14 @@ export function TreePanel() {
     if (asc && ascTree) {
       if (asc.kind === "x") return;
       const next = toggleAscendancyNode(ascTree, ascAllocated, id, ASC_POINTS);
-      if (next.size === ascAllocated.size && !ascAllocated.has(id)) setToast(`That needs more than ${ASC_POINTS} ascendancy points.`);
-      save({ ascNodes: [...next].filter((x) => x !== ascStart) });
+      const wasTaken = ascAllocated.has(id);
+      if (next.size === ascAllocated.size) {
+        if (!wasTaken) setToast(`That needs more than ${ASC_POINTS} ascendancy points.`);
+        return;
+      }
+      const change = { ascNodes: [...next].filter((x) => x !== ascStart) };
+      if (wasTaken) saveRefund(change);
+      else save(change);
       return;
     }
     if (!ctx) {
@@ -617,7 +704,7 @@ export function TreePanel() {
     }
     if (allocated.has(id)) {
       const nodes = refund(graph, allocated, ctx, id);
-      save({ nodes: [...nodes], sets: toRecord(new Map([...sets].filter(([k]) => nodes.has(k)))) });
+      saveRefund({ nodes: [...nodes], sets: toRecord(new Map([...sets].filter(([k]) => nodes.has(k)))) });
       return;
     }
     const path = pathTo(graph, allocated, ctx, id);
@@ -787,7 +874,7 @@ export function TreePanel() {
             >
               <Trash2 aria-hidden="true" />
             </button>
-            <button type="button" className="icon-btn" title="Import from Path of Building" aria-label="Import from Path of Building" aria-expanded={importOpen} onClick={() => setImportOpen(!importOpen)}>
+            <button type="button" className="icon-btn" title="Import or export loadouts" aria-label="Import or export loadouts" aria-expanded={importOpen} onClick={() => setImportOpen(!importOpen)}>
               <Download aria-hidden="true" />
             </button>
           </div>
@@ -841,6 +928,7 @@ export function TreePanel() {
         {importOpen && (
           <ImportBox
             tree={raw}
+            treeVersion={graph.version}
             onDone={(m) => {
               setImportOpen(false);
               setToast(m);
@@ -916,11 +1004,16 @@ export function TreePanel() {
               aria-label="Refund everything in this loadout"
               disabled={!active.nodes.length && !active.ascNodes.length}
               onClick={() => {
-                if (window.confirm(`Refund every passive in "${active.name}"?`)) save({ nodes: [], ascNodes: [], sets: undefined, attrs: undefined, jewels: undefined });
+                if (window.confirm(`Refund every passive in "${active.name}"?`)) saveRefund({ nodes: [], ascNodes: [], sets: undefined, attrs: undefined, jewels: undefined });
               }}
             >
               <RotateCcw aria-hidden="true" />
             </button>
+            {canUndoRefund && (
+              <button type="button" className="icon-btn" title="Undo refund" aria-label="Undo refund" onClick={undoRefund}>
+                <Undo2 aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           {hover && shown && tipStyle && (
