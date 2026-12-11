@@ -104,7 +104,7 @@ cd overlay && npm install && npm run dev   # the Windows overlay (needs Rust); s
 - M2 Build: built (D3: started before guild feedback, on the owner's call). Paste a guide's PoB code
   or pobb.in link; the tab picks the stage from the character's level and shows gems still to get,
   the nearest notables/keystones/ascendancy to take, and the guide's gear. Players paste their own
-  PoB to compare automatically, or tick things off. The chat's `guide_step` tool sees all of it.
+  PoB to compare automatically, or tick things off. Builds from an older patch: passives the newer tree removed are named (`missingPassives` in `src/tree/import.ts`, named from the tree the build was made for), in the Tree import message and as a note on the Build tab, which point to the Patch switch. The chat's `guide_step` tool sees all of it.
   Tested with one real pobb.in build (single stage) and a made-up multi-stage guide: try real
   guides with several stages and fix how stages pair up if they read wrong. 
 - M3 Tonight: built (D4, also before guild feedback). The player types how long they have and what

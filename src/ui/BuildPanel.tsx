@@ -10,6 +10,8 @@ import { artUrl, findGem, loadGems, type GemSummary } from "../data/gameData.ts"
 import { HelpTip } from "./HelpTip.tsx";
 import { ItemTooltip } from "./ItemTooltip.tsx";
 import { useConnected } from "./useAi.ts";
+import { formatPatch } from "../ascendancies/data.ts";
+import { listMissing, missingPassives } from "../tree/import.ts";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const RARITY_CLASS: Record<string, string> = { Unique: "unique", Rare: "rare", Magic: "magic" };
@@ -59,6 +61,9 @@ export function BuildPanel() {
   const [guide, setGuide] = useState<Build>();
   const [own, setOwn] = useState<Build>();
   const [tree, setTree] = useState<Tree>();
+  const [treeVersion, setTreeVersion] = useState<string>();
+  // The tree the guide was made for, when it's an older patch the data still carries.
+  const [guideTree, setGuideTree] = useState<{ version: string; nodes: Tree }>();
   const [error, setError] = useState<string>();
   // Guide gear tooltips start open, as the guide shows them; a slot can be folded away.
   const [closedSlots, setClosedSlots] = useState<Set<string>>(() => new Set());
@@ -90,12 +95,23 @@ export function BuildPanel() {
   }, [state.own]);
   useEffect(() => {
     loadTree()
-      .then((t) => setTree(t.nodes))
+      .then((t) => {
+        setTree(t.nodes);
+        setTreeVersion(t.version);
+      })
       .catch(() => {});
   }, []);
+  useEffect(() => {
+    const v = guide?.treeVersion;
+    if (!v || !treeVersion || v === treeVersion) return setGuideTree(undefined);
+    loadTree(v)
+      .then((t) => setGuideTree(t.version === v ? { version: v, nodes: t.nodes } : undefined))
+      .catch(() => setGuideTree(undefined));
+  }, [guide, treeVersion]);
 
   const stageIndex = guide ? Math.min(state.stage ?? stageForLevel(guide, character.level ?? own?.level), guide.stages.length - 1) : 0;
   const stage = guide?.stages[stageIndex];
+  const stageMissing = useMemo(() => (stage && tree ? missingPassives(stage.nodes, tree, guideTree?.nodes) : []), [stage, tree, guideTree]);
   const progress: Progress = useMemo(() => {
     if (own) return progressFromBuild(own);
     const ticks = state.ticks;
@@ -200,6 +216,14 @@ export function BuildPanel() {
                 Change guide
               </button>
             </p>
+            {stageMissing.length > 0 && (
+              <p className="guide-warn" role="note">
+                This guide was made for patch {formatPatch(guide.treeVersion) || "an older patch"}.{" "}
+                {stageMissing.length === 1 ? "One of its passives isn't" : `${stageMissing.length} of its passives aren't`} in the {formatPatch(treeVersion)} tree, so the steps below leave{" "}
+                {stageMissing.length === 1 ? "it" : "them"} out: {listMissing(stageMissing, 6)}. Look for an updated version of the guide, or see it on the{" "}
+                {formatPatch(guide.treeVersion)} tree in the Tree tab (Patch switch).
+              </p>
+            )}
             {character.class && guide.className && character.class.toLowerCase() !== guide.className.toLowerCase() && (
               <p className="guide-warn" role="note">
                 This guide is for a {guide.className}, and your character is a {character.class}. Its passives start from the {guide.className}'s
