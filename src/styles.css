@@ -375,6 +375,18 @@ kbd {
   align-items: start;
 }
 
+/* The Tree tab uses the whole window: no character column, no width cap. */
+.layout-wide {
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 16px 20px;
+}
+
+.layout-wide .tree-stage {
+  height: max(480px, calc(100vh - 230px));
+  max-height: none;
+}
+
 .main {
   min-width: 0;
   display: grid;
@@ -3901,4 +3913,63 @@ a.price-name {
 
 a.price-name:hover {
   color: var(--gold);
+}
+
+/* A gem's tooltip on hover (GemTip). */
+.gem-tip {
+  cursor: help;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 3px;
+}
+
+.gem-tip:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.gem-tip-pop {
+  position: fixed;
+  z-index: 60;
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.6);
+}
+
+.ticked {
+  margin: 8px 12px 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ticked summary {
+  cursor: pointer;
+}
+
+.ticked .list {
+  margin: 8px 0;
+}
+
+@media (max-width: 760px) {
+  .layout-wide .tree-stage {
+    height: min(72vh, 620px);
+  }
+}
+
+.tree-guide-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.tree-guide-note .tree-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }

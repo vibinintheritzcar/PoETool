@@ -11,6 +11,8 @@ export interface BuildState {
   stage?: number;
   /** Gem names and node ids ticked off by hand, for players without their own PoB. */
   ticks: string[];
+  /** For a ticked passive: the ticks that tick added on the way to it, so unticking takes them back. */
+  via?: Record<string, string[]>;
 }
 
 const KEY = "ec.build";
@@ -38,9 +40,31 @@ export function toggleTick(key: string) {
   setBuildState({ ticks: [...ticks] });
 }
 
-/** Ticks several at once (a passive and the small ones on the way to it). */
-export function addTicks(keys: string[]) {
-  setBuildState({ ticks: [...new Set([...getBuildState().ticks, ...keys])] });
+/** Ticks a passive and the points on the way to it; remembers which were new, for unticking. */
+export function tickPassive(id: number, path: number[]) {
+  const s = getBuildState();
+  const had = new Set(s.ticks);
+  const keys = [...new Set([...path, id])].map((n) => `node:${n}`);
+  const added = keys.filter((k) => !had.has(k));
+  setBuildState({ ticks: [...s.ticks, ...added], via: { ...s.via, [`node:${id}`]: added } });
+}
+
+/** Unticks a passive and the points its tick added (not ones another tick still needs). */
+export function untickPassive(id: number) {
+  const s = getBuildState();
+  const key = `node:${id}`;
+  const via = { ...s.via };
+  const added = via[key] ?? [key];
+  delete via[key];
+  const kept = new Set(Object.values(via).flat());
+  const drop = new Set([key, ...added.filter((k) => !kept.has(k))]);
+  setBuildState({ ticks: s.ticks.filter((t) => !drop.has(t)), via });
+}
+
+/** Unticks every passive, keeping gem ticks. */
+export function untickAllPassives() {
+  const s = getBuildState();
+  setBuildState({ ticks: s.ticks.filter((t) => !t.startsWith("node:")), via: undefined });
 }
 
 export function useBuildState(): BuildState {

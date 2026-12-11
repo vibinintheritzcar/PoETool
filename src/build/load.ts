@@ -1,9 +1,12 @@
 // Gets a build from what a player pastes (a PoB code or a pobb.in link), and loads the passive tree.
 import type { Tree } from "./compare.ts";
+import { codeFromMaxroll, maxrollLink } from "./maxroll.ts";
 import { decodePobCode, parseBuild, pobbId, PobError, type Build } from "./pob.ts";
 
 /** A PoB code from a pasted code or pobb.in link (fetched through our Worker: pobb.in allows no browser calls). */
 export async function codeFromPaste(text: string): Promise<{ code: string; source?: string }> {
+  const maxroll = maxrollLink(text);
+  if (maxroll) return codeFromMaxroll(maxroll, { tree: () => loadTree(), gemNames });
   const id = pobbId(text);
   if (!id) return { code: text.trim() };
   const res = await fetch(`/api/pobb/${id}`);
@@ -45,4 +48,17 @@ export async function loadTree(version?: string): Promise<TreeFile> {
   const newest = await fetchTree("tree.json");
   if (!version || version === newest.version || !newest.versions?.includes(version)) return newest;
   return fetchTree(`tree-${version}.json`);
+}
+
+type GemIds = { ids: Record<string, string>; utility?: string[] };
+let gemIdsP: Promise<GemIds> | undefined;
+/** The game's gem ids -> gem names, and which gems are buffs or auras (public/data/gem-ids.json), for maxroll planners. */
+function gemNames(): Promise<GemIds> {
+  gemIdsP ??= fetch("/data/gem-ids.json")
+    .then((r) => (r.ok ? (r.json() as Promise<GemIds>) : Promise.reject(new Error(`gem-ids ${r.status}`))))
+    .catch((e) => {
+      gemIdsP = undefined;
+      throw e;
+    });
+  return gemIdsP;
 }

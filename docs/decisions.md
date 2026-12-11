@@ -149,3 +149,32 @@ The owner asked for new patch data (1.0 and later) to arrive without anyone reme
 `pnpm data`. A scheduled workflow rebuilds everything every Monday and opens a pull request when the
 data really changed; it never pushes to main. The owner still merges, so a broken export can't
 reach players unseen.
+
+## D12. Maxroll guides load from a link (2026-12-11)
+The guild asked for linked guides (mobalytics, maxroll) to load without hunting for a PoB code. The
+owner allowed reading the guide page a player links, and nothing wider.
+
+- **Maxroll works.** Its guide pages embed "planners", and a planner's build is public JSON that
+  maxroll's own pages load (`planners.maxroll.gg/profiles/poe2/<id>`). The Worker fetches only the
+  planner or guide page the player linked, by id or slug, trims it, and caches it for a day
+  (`worker/maxroll.ts`). The app writes it as a PoB code (`src/build/maxroll.ts`), so the Build tab,
+  the Tree import and the chat take maxroll links like pobb.in links.
+- A campaign profile with act steps becomes one stage per act. Its passives come from maxroll's own
+  allocation order, cut where the points run out (level at the next act plus about two quest
+  points an act). Gear isn't imported: maxroll stores items as raw stat ids.
+- **Mobalytics doesn't.** It answers automated requests with a bot check (Cloudflare "Just a
+  moment…"), and we don't get round bot checks. The chat tells players where its PoB button is.
+- **poe.ninja builds aren't used.** The owner allowed them for build recommendations, but poe.ninja
+  serves its builds data from a "protected" API that isn't meant for other sites, so we left it
+  alone.
+
+## D13. The chat finds builds on maxroll (2026-12-11)
+For "find me a starter build", the owner chose maxroll (and mobalytics, which isn't possible: see
+D12) as the source, so the chat loads a real guide instead of naming a build.
+
+- The Worker reads maxroll's list of PoE2 build guides (`/api/maxroll/guides`, cached 6 hours):
+  title, ascendancy, patch, tags such as Leveling or League Starter, and the update date.
+- `find_build` matches the player's words against it, puts current-patch guides first and adds each
+  guide's 1-5 ratings from its planner (complexity, gearing, clearspeed, bossing, defence).
+  `load_guide` makes the one the chat recommends the player's Build-tab guide, with a link to it.
+- The chat recommends one guide. For "simple", that means the lowest complexity.
