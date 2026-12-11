@@ -148,6 +148,7 @@ export function App() {
       <header className="top">
         <div className="top-inner">
           <a className="brand" href="#/loot">
+            <img className="brand-mark" src="/mark-64.png" alt="" width="28" height="28" />
             <span className="brand-name">Exile Companion</span>
             <span className="brand-badge">POE 2</span>
           </a>

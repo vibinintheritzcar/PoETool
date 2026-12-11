@@ -62,10 +62,24 @@ jobs:
           name: overlay-installer
           path: installer
 
+      - name: Write the release notes
+        run: |
+          cat > "$GITHUB_WORKSPACE/notes.md" <<'NOTES'
+          **An optional add-on for [Exile Companion](https://poe2.ritzcar.dev).** The website does everything on its own; this small Windows tray app only saves you the alt-tab.
+
+          Hover an item in Path of Exile 2 and press one hotkey (Ctrl+Shift+D until you change it): a small window opens next to your cursor with the item's price, trade link and the AI's Keep / Sell advice. Esc or clicking back into the game hides it.
+
+          - **Install:** download the `.exe` below and run it. The installer isn't signed, so Windows may say it's from an unknown publisher: choose **More info**, then **Run anyway**.
+          - **Safe for the game:** it only presses Ctrl+C once when you press the hotkey and reads the clipboard. It never reads game memory or files.
+          - **Always up to date:** the window shows the live website, so updates arrive without reinstalling.
+          - **Uninstall** from Windows Settings → Apps like any program.
+          NOTES
+          sed -i 's/^          //' "$GITHUB_WORKSPACE/notes.md"
+
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
           gh release create "$TAG" installer/*.exe --repo "$GITHUB_REPOSITORY" --title "Exile Companion Overlay ${TAG#overlay-v}" \
-            --notes "Windows installer for the overlay. Windows may warn that it's from an unknown publisher (the installer isn't signed): choose More info, then Run anyway."
+            --notes-file "$GITHUB_WORKSPACE/notes.md"

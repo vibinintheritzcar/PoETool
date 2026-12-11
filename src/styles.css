@@ -208,6 +208,13 @@ kbd {
   text-decoration: none;
 }
 
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  margin-right: -2px;
+}
+
 .brand-name {
   font: 600 22px/1 var(--display);
   text-transform: uppercase;

@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/brand/hero.jpg" alt="Exile Companion" width="900" />
+
 # Exile Companion
 
 **A Path of Exile 2 companion built for our guild — price checks, build guides, ascendancy trees with patch diffs, session planning, and an AI chat that knows your character.**
