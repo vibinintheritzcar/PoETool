@@ -245,7 +245,7 @@ export function App() {
       )}
 
       <footer className="foot">
-        Not affiliated with or endorsed by Grinding Gear Games. Prices from poe.ninja; game data from RePoE.
+        Not affiliated with or endorsed by Grinding Gear Games. Prices from poe.ninja; game data from RePoE; passive tree from GGG.
       </footer>
       {!gallery && <ChatDock connected={connected} connectError={connectError} />}
       <Tour open={tourOpen && !gallery} onClose={() => setTourOpen(false)} />
