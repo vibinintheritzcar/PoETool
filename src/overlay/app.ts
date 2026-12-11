@@ -10,6 +10,8 @@ export const OVERLAY_INFO_EVENT = "ec-overlay-info";
 export const OVERLAY_CAPTURE_EVENT = "ec-overlay-capture";
 /** …and a screenshot of the game, from the screenshot hotkey (companion window only). */
 export const OVERLAY_SHOT_EVENT = "ec-overlay-shot";
+/** …and a level-up read from the game's log (companion window only). */
+export const OVERLAY_LEVEL_EVENT = "ec-overlay-level";
 
 /**
  * The item hotkey copies the hovered item; the companion hotkey shows or hides the companion
@@ -25,7 +27,18 @@ export type OverlayInfo = {
   itemError?: string | null;
   companionError?: string | null;
   shotError?: string | null;
+  /** The game log the overlay reads level-ups from; null while not found. Missing before 0.5. */
+  levelLog?: string | null;
 };
+
+export type LevelDetail = { name: string; class: string; level: number; at?: number };
+
+/** A level-up the page should apply: well formed, and not an old one sent again (a reloaded page). */
+export function readLevel(d: LevelDetail | undefined, now = Date.now(), maxAgeMs = 10 * 60_000): LevelDetail | undefined {
+  if (!d || typeof d.name !== "string" || !d.name || typeof d.class !== "string" || !Number.isInteger(d.level) || d.level < 1 || d.level > 100) return undefined;
+  if (d.at !== undefined && now - d.at > maxAgeMs) return undefined;
+  return d;
+}
 
 /** What the screenshot hotkey sent: a JPEG data address, or why there's no picture. `at` is when (ms). */
 export type ShotDetail = { image?: string; error?: string; at?: number };
@@ -132,6 +145,9 @@ export function useOverlayApp() {
     hasCompanion: !!info?.companionHotkey,
     /** …and before 0.4, no screenshot hotkey. */
     hasShot: !!info?.shotHotkey,
+    /** …and before 0.5, no level-ups. */
+    hasLevels: !!info && "levelLog" in info,
+    levelLog: info?.levelLog ?? undefined,
     capture,
     setCapture,
     listen,

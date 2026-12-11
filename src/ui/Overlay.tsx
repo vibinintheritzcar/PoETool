@@ -1,4 +1,5 @@
 import { Bug, PanelsTopLeft, Pencil, X } from "lucide-react";
+import { LevelNudge } from "./LevelNudge.tsx";
 import { useEffect, useState } from "react";
 import { describe, useCharacter } from "../character/store.ts";
 import { invokeOverlay, useOverlayApp } from "../overlay/app.ts";
@@ -94,6 +95,7 @@ export function Overlay({ connectError }: { connectError?: string }) {
                 </button>
               </p>
             )}
+            <LevelNudge />
             <LootPanel compact />
             {!connected && <ConnectCard error={connectError} verdictsOnly />}
             <details className="overlay-char">

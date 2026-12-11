@@ -30,7 +30,8 @@ The owner and Claude went through every open idea, gap and bug on 2026-12-11 and
      climb (Level 1-22, the swap at 22, the campaign after). The Version switch is for real
      alternatives: that guide's two endgame trees (Thrillsteel / Constricting Command), and
      neighbouring profiles such as Witch Hunter / Gemling Legionnaire. See D12.
-5. **Level-up nudge and auto-ask.** When the level changes: "2 new points: take X, Y", in the app and the overlay.
+5. ✅ **Level-up nudge and auto-ask** (overlay 0.5.0, D19; the optional screenshot with the
+   auto-ask isn't built). When the level changes: "2 new points: take X, Y", in the app and the overlay.
    The overlay reads the game's `Client.txt` for level-ups (only the new lines, a few times a
    second at most; nothing leaves the PC). Simple setup: it finds the file in the usual Steam and
    standalone folders and asks only if it can't.

@@ -4272,3 +4272,72 @@ a.price-name:hover {
 .guide-route-done {
   margin: 8px 0 0;
 }
+
+/* ---- Level-up nudge (D19) ---- */
+.level-nudge {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line));
+  border-radius: 6px;
+  background: var(--gold-soft);
+  font-size: 14px;
+}
+
+.level-nudge-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--gold);
+}
+
+.level-nudge-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.level-nudge-body p {
+  margin: 0;
+}
+
+.level-nudge-turn {
+  margin-top: 4px !important;
+  color: var(--gold);
+}
+
+.level-nudge-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.level-nudge-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.find-log {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.find-log summary {
+  cursor: pointer;
+}
+
+.find-log form {
+  display: flex;
+  gap: 6px;
+}
+
+.find-log input {
+  flex: 1;
+  min-width: 0;
+}

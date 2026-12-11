@@ -287,3 +287,22 @@ program holds it, the first free spare) sends a picture of the game to the compa
   Windowed Fullscreen.
 - Not built yet: taking pictures on its own at level-ups or good drops (roadmap item 5 decides
   when, once the overlay reads Client.txt).
+
+## D19. Level-ups from the game's log, and the nudge (2026-12-11)
+Roadmap item 5, on the owner's go-ahead ("start the level-up nudge"; the owner asked earlier that
+it be simple to set up and light on the PC).
+
+- The overlay reads `logs/Client.txt` in the game's folder: only lines added after it starts,
+  once a second, and only the game's "is now level" sentence. It finds the file by itself (saved
+  path, the running game's folder, Steam's library list, the usual folders) and asks the player
+  only when it can't. Nothing leaves the PC.
+- The character card follows the level. A level-up of another character only offers to switch
+  the card.
+- The nudge: the level's new points (one per level; quest points aren't counted, they come from
+  quests) and the guide's next steps due by then, from the passive route (D15a). A turning point
+  is a new guide stage, an ascendancy trial (the route's estimate of 22, 35, 55, 70) or a keystone.
+- Auto-ask is off by default (it spends the player's AI credit). When it's on, only the companion
+  window that read the level-up asks, once per character and level. It never shows a window while
+  the player plays.
+- Not built: a screenshot with the auto-ask, and a nudge without the overlay (the browser alone
+  can't read the log).

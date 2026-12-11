@@ -70,11 +70,13 @@ pub struct Settings {
     pub companion_hotkey: String,
     /// Captures the game's screen and attaches it in the companion chat.
     pub shot_hotkey: String,
+    /// The game's Client.txt, once found (or picked by the player), for level-ups.
+    pub log_path: Option<String>,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { hotkey: DEFAULT_HOTKEY.into(), mod_tiers: true, companion_hotkey: DEFAULT_COMPANION.into(), shot_hotkey: DEFAULT_SHOT.into() }
+        Self { hotkey: DEFAULT_HOTKEY.into(), mod_tiers: true, companion_hotkey: DEFAULT_COMPANION.into(), shot_hotkey: DEFAULT_SHOT.into(), log_path: None }
     }
 }
 

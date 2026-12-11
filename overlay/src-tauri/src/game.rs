@@ -97,6 +97,26 @@ mod win {
         }
     }
 
+    /// The game's program file, while the game is the active window (its folder holds logs\Client.txt).
+    pub fn game_exe() -> Option<std::path::PathBuf> {
+        use windows::Win32::Foundation::CloseHandle;
+        use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+        use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
+        if !game_focused() {
+            return None;
+        }
+        unsafe {
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut pid));
+            let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+            let mut buf = [0u16; 1024];
+            let mut len = buf.len() as u32;
+            let ok = QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
+            let _ = CloseHandle(process);
+            ok.then(|| std::path::PathBuf::from(String::from_utf16_lossy(&buf[..len as usize])))
+        }
+    }
+
     pub fn cursor() -> Option<(i32, i32)> {
         let mut p = POINT::default();
         unsafe { GetCursorPos(&mut p).ok()? };
@@ -191,7 +211,7 @@ mod win {
 }
 
 #[cfg(windows)]
-pub use win::{cursor, game_focused, send_copy};
+pub use win::{cursor, game_exe, game_focused, send_copy};
 
 #[cfg(not(windows))]
 pub fn game_focused() -> bool {
@@ -203,6 +223,10 @@ pub fn cursor() -> Option<(i32, i32)> {
 }
 #[cfg(not(windows))]
 pub fn send_copy(_mod_tiers: bool) {}
+#[cfg(not(windows))]
+pub fn game_exe() -> Option<std::path::PathBuf> {
+    None
+}
 
 #[cfg(test)]
 mod tests {
