@@ -1,4 +1,5 @@
 import { Pencil, Trash2, UserRound } from "lucide-react";
+import { GemTip } from "./GemTip.tsx";
 import { useState } from "react";
 import { CHARACTER_FIELDS, clearCharacter, isEmpty, updateCharacter, useCharacter, type Character } from "../character/store.ts";
 import { HelpTip } from "./HelpTip.tsx";
@@ -16,7 +17,8 @@ export function CharacterCard() {
   const empty = isEmpty(c);
   const title = [c.class, c.ascendancy].filter(Boolean).join(" · ");
   const skills = show(c, "skills");
-  const chips = [c.level ? `Level ${c.level}` : "", skills.split(",")[0]?.trim() ?? "", show(c, "progress")].filter(Boolean);
+  const mainSkill = skills.split(",")[0]?.trim() ?? "";
+  const chips = [c.level ? `Level ${c.level}` : "", mainSkill, show(c, "progress")].filter(Boolean);
 
   function start(key: keyof Character) {
     setEditing(key);
@@ -87,9 +89,15 @@ export function CharacterCard() {
             <p className="char-class">{title || "Class not set"}</p>
             {chips.length > 0 && (
               <div className="char-chips">
-                {chips.map((chip) => (
-                  <span key={chip}>{chip}</span>
-                ))}
+                {chips.map((chip) =>
+                  chip === mainSkill ? (
+                    <GemTip key={chip} name={chip}>
+                      <span>{chip}</span>
+                    </GemTip>
+                  ) : (
+                    <span key={chip}>{chip}</span>
+                  ),
+                )}
               </div>
             )}
           </div>

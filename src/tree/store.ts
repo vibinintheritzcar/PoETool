@@ -9,6 +9,8 @@ export interface Loadout {
   name: string;
   className?: string;
   ascendancy?: string;
+  /** The player chose the class here; otherwise an empty loadout follows the character's class. */
+  pickedClass?: boolean;
   /** Main-tree node ids (the class start isn't stored). */
   nodes: number[];
   /** Ascendancy node ids (the ascendancy's start isn't stored). */
@@ -107,6 +109,7 @@ export function readTreeState(storage: Storage | undefined = globalThis.localSto
       name: text(l.name) ?? "Loadout",
       className: text(l.className),
       ascendancy: text(l.ascendancy),
+      ...(l.pickedClass === true ? { pickedClass: true } : {}),
       nodes,
       ascNodes: ids(l.ascNodes),
       sets: idMap(l.sets, [1, 2] as const, nodes),
@@ -156,6 +159,51 @@ export function activeLoadout(state: TreeState): Loadout | undefined {
 
 export function compareLoadout(state: TreeState): Loadout | undefined {
   return state.compareId && state.compareId !== state.activeId ? state.loadouts.find((l) => l.id === state.compareId) : undefined;
+}
+
+/**
+ * An empty loadout that the player hasn't set a class on follows the character: a new Warrior
+ * starts in the Warrior's corner, not wherever the loadout was made. Loadouts with passives stay.
+ */
+export function followCharacter(state: TreeState, character: { className?: string; ascendancy?: string }): TreeState {
+  const l = activeLoadout(state);
+  if (!l || !character.className || l.pickedClass || l.nodes.length || l.ascNodes.length) return state;
+  if (l.className === character.className && (l.ascendancy ?? undefined) === (character.ascendancy ?? undefined)) return state;
+  if (l.className === character.className && !character.ascendancy) return state;
+  return patchLoadout(state, l.id, { className: character.className, ascendancy: character.ascendancy });
+}
+
+/** The `source` of loadouts the Build tab makes from the guide. */
+export const GUIDE_SOURCE = "Build tab guide";
+
+/**
+ * Shows a guide stage on the tree: the stage becomes (or refreshes) a guide loadout, compared with
+ * the player's own tree, so "only in the guide" is what's left to take. Makes "My tree" from the
+ * character's class when the player has no tree of their own yet.
+ */
+export function showGuideStage(
+  state: TreeState,
+  stage: Omit<Loadout, "id" | "updated">,
+  character: { className?: string; ascendancy?: string },
+): TreeState {
+  const guide = { ...stage, source: GUIDE_SOURCE };
+  let s = state;
+  const existing = s.loadouts.find((l) => l.source === GUIDE_SOURCE && l.name === guide.name);
+  let guideId: string;
+  if (existing) {
+    s = patchLoadout(s, existing.id, guide);
+    guideId = existing.id;
+  } else {
+    s = addLoadout(s, guide);
+    guideId = s.activeId!;
+  }
+  const own = (l: Loadout) => l.source !== GUIDE_SOURCE;
+  let mine = s.loadouts.find((l) => l.id === state.activeId && own(l)) ?? s.loadouts.find(own);
+  if (!mine) {
+    s = addLoadout(s, { name: "My tree", className: character.className ?? guide.className, ascendancy: character.ascendancy ?? guide.ascendancy });
+    mine = activeLoadout(s)!;
+  }
+  return { ...s, activeId: mine.id, compareId: guideId };
 }
 
 /** Adds a loadout and makes it the active one. */
