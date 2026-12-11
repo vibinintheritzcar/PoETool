@@ -329,7 +329,7 @@ export function plannerToXml(
   const asc = ascendancyOf(p.profiles.find((x) => x.ascendancy)?.ascendancy);
   return `<PathOfBuilding2>
 <Build className="${esc(asc.className ?? "")}" ascendClassName="${esc(asc.ascendancy ?? "None")}" level="${level}" mainSocketGroup="${main + 1}"/>
-<Tree activeSpec="1"${defaultVersion ? ` ecVersion="${esc(defaultVersion)}"` : ""}>${stages.map((s) => specXml(s, treeVersion)).join("")}</Tree>
+<Tree activeSpec="1" ordered="true"${defaultVersion ? ` ecVersion="${esc(defaultVersion)}"` : ""}>${stages.map((s) => specXml(s, treeVersion)).join("")}</Tree>
 <Skills activeSkillSet="${lastWithGems + 1}">${stages.map((s, i) => `<SkillSet id="${i + 1}" title="${esc(s.title)}">${groupXml(s.groups)}</SkillSet>`).join("")}</Skills>
 <Items/>
 <Notes>${esc(notes)}</Notes>

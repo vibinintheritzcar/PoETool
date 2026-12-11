@@ -60,6 +60,8 @@ export interface Build {
   activeStage: number;
   /** The version shown until the player picks one (see BuildStage.version). */
   defaultVersion?: string;
+  /** Each stage lists its passives in the order the guide takes them (maxroll planners; PoB doesn't keep an order). */
+  ordered?: boolean;
   /** The skill PoB shows as the build's main skill, if set. */
   mainSkill?: string;
   notes: string;
@@ -228,6 +230,7 @@ export function parseBuild(xml: string): Build {
     stages,
     activeStage: Math.min(Math.max(activeSpec - 1, 0), stages.length - 1),
     defaultVersion: child(root, "Tree")?.attrs.ecVersion || undefined,
+    ...(child(root, "Tree")?.attrs.ordered === "true" ? { ordered: true } : {}),
     mainSkill: mainGroup?.gems.find((g) => !g.support)?.name,
     notes: (child(root, "Notes")?.text ?? "").replace(/\^x[0-9A-Fa-f]{6}|\^\d/g, "").trim(),
   };
@@ -261,6 +264,14 @@ export function stageForLevel(build: Build, level: number | undefined, version?:
     if (s.level !== undefined && s.level <= level && (best < 0 || (build.stages[best].level ?? 0) <= s.level)) best = i;
   }
   return best >= 0 ? best : shown.some((i) => build.stages[i].level !== undefined) ? shown[0] : fallback;
+}
+
+/** The build with only one version's stages (the whole build for a guide without versions), for the Tree tab's route. */
+export function versionView(build: Build, picked?: string): Build {
+  const shown = stagesIn(build, pickVersion(build, picked));
+  if (shown.length === build.stages.length) return build;
+  const active = shown.indexOf(build.activeStage);
+  return { ...build, stages: shown.map((i) => build.stages[i]), activeStage: active >= 0 ? active : 0 };
 }
 
 /** The stage the Build tab shows: the one the player picked (if it's in their version), else the one for their level. */

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { currentStage, decodePobCode, guideVersions, parseBuild, pickVersion, stageForLevel, stagesIn } from "../src/build/pob.ts";
+import { currentStage, decodePobCode, guideVersions, parseBuild, pickVersion, stageForLevel, stagesIn, versionView } from "../src/build/pob.ts";
 import { encodePobCode, plannerToXml, profilesAreAlternatives, rangeEnd, variantsAreAlternatives, type Planner } from "../src/build/maxroll.ts";
 import { draftsFromBuild } from "../src/tree/import.ts";
 import { planner } from "../worker/maxroll.ts";
@@ -74,6 +74,9 @@ test("Shield Wall: the profiles are stages that climb, the two endgame trees are
   assert.equal(currentStage(b, { stage: 4 }, 80), 3, "a stage picked in another version is set aside");
   assert.equal(currentStage(b, { stage: 4, version: "Constricting Command Endgame" }, 10), 4);
   assert.equal(currentStage(b, { version: "Nope" }, 80), 3, "an unknown version falls back to the default");
+
+  // The Tree tab's route reads one version's stages.
+  assert.deepEqual(versionView(b, "Constricting Command Endgame").stages.map((s) => s.title), ["Level 1-22", "Shield Wall Swap", "Shield Wall Campaign", "Constricting Command Endgame"]);
 
   // See it on the tree: each version's stage is its own loadout.
   const names = draftsFromBuild(b, tree.nodes, "Guide").map((d) => d.name);

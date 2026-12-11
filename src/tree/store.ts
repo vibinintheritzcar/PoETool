@@ -188,7 +188,8 @@ export function showGuideStage(
 ): TreeState {
   const guide = { ...stage, source: GUIDE_SOURCE };
   let s = state;
-  const existing = s.loadouts.find((l) => l.source === GUIDE_SOURCE && l.name === guide.name);
+  // One guide loadout: the Tree tab's level slider renames it as it moves.
+  const existing = s.loadouts.find((l) => l.source === GUIDE_SOURCE);
   let guideId: string;
   if (existing) {
     s = patchLoadout(s, existing.id, guide);
