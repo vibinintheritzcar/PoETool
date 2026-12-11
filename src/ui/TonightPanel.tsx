@@ -252,7 +252,8 @@ export function TonightPanel() {
               </button>
             )}
             <span>
-              Made {new Date(saved.made).toLocaleString()} · cost ${saved.cost < 0.001 ? saved.cost.toFixed(5) : saved.cost.toFixed(4)}
+              Made {new Date(saved.made).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} ·{" "}
+              {saved.cost > 0 ? `cost $${saved.cost < 0.001 ? saved.cost.toFixed(5) : saved.cost.toFixed(4)}` : "free"}
             </span>
           </div>
         </div>
