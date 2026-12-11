@@ -338,6 +338,23 @@ export function sumStats(lines: Iterable<string>): Map<string, number[]> {
   return out;
 }
 
+/**
+ * A stat line with its amount scaled ("10% increased Fire Damage", 1.5 -> "15% increased Fire
+ * Damage"), for "increased Effect of … Passive Skills". Undefined for lines `sumStats` keeps
+ * verbatim (no single amount to scale).
+ */
+export function scaleStat(line: string, factor: number): string | undefined {
+  const condition = line.search(STAT_CONDITION);
+  const amount = condition === -1 ? line : line.slice(0, condition);
+  const nums = amount.match(NUM) ?? [];
+  if (STAT_CAP.test(line) || !(nums.length === 1 || (nums.length === 2 && ADDED_DAMAGE_RANGE.test(amount)))) return undefined;
+  const scaled = amount.replace(NUM, (m) => {
+    const v = Math.round(Number(m) * factor * 100) / 100;
+    return m.startsWith("+") && v >= 0 ? `+${v}` : String(v);
+  });
+  return scaled + line.slice(amount.length);
+}
+
 /** A template with its numbers put back: ("+# to Strength", [15]) -> "+15 to Strength". */
 export function formatStat(template: string, nums: number[]): string {
   let i = 0;
