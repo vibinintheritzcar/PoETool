@@ -21,7 +21,11 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const REPO = "grindinggear/poe2-skilltree-export";
 const SOURCE = `https://github.com/${REPO}`;
-const HEADERS = { "User-Agent": "Exile Companion data build (https://poe2.ritzcar.dev)" };
+const HEADERS = {
+  "User-Agent": "Exile Companion data build (https://poe2.ritzcar.dev)",
+  // In CI the workflow's token lifts GitHub's 60-requests-an-hour limit for anonymous calls.
+  ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
+};
 
 async function get(url) {
   const res = await fetch(url, { headers: HEADERS });

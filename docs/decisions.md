@@ -143,3 +143,9 @@ chose GGG's export over waiting for PoB.
 - 1.0 adds Duelist (Master at Arms, Knight) and Shadow (Assassin, Infiltrator) as playable classes.
 - PoB stays the source for PoB codes and pobb.in builds. RePoE (items, gems, uniques) has no 1.0
   export yet, so the game data is still 0.5 until it does.
+
+## D11. Game data updates itself through weekly pull requests (2026-12-10)
+The owner asked for new patch data (1.0 and later) to arrive without anyone remembering to run
+`pnpm data`. A scheduled workflow rebuilds everything every Monday and opens a pull request when the
+data really changed; it never pushes to main. The owner still merges, so a broken export can't
+reach players unseen.

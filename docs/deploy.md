@@ -35,6 +35,17 @@ The token can only open and edit issues in this one repository. To stop reports,
 secret (`wrangler secret delete GITHUB_TOKEN`) or the token. Reports are limited to 3 a minute
 from one address (`ratelimits` in `wrangler.jsonc`).
 
+## Weekly data updates
+`.github/workflows/data.yml` rebuilds the game data, the passive tree (the newest patch GGG has
+tagged) and the wiki snapshot every Monday, and opens a pull request when anything changed. To let
+it open pull requests, once: Settings → Actions → General → Workflow permissions → tick "Allow
+GitHub Actions to create and approve pull requests". On patch day, run it straight away from
+Actions → Data update → Run workflow.
+
+Pull requests opened by the workflow don't start the other workflows (GitHub's rule for its own
+token), so there's no PR preview: the workflow tests and builds the new data itself before opening
+it. Merging deploys as usual.
+
 ## Run locally
 ```
 pnpm worker:dev

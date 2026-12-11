@@ -1,0 +1,97 @@
+name: Data update
+
+# Every Monday (and on demand) rebuilds the game data from its sources: RePoE (items, gems), GGG's
+# passive tree export (the newest tagged patch, so a new patch's tree arrives on its own) and the
+# wiki snapshot. If anything changed beyond the build dates, it tests and builds the app with the
+# new data, then opens a pull request for the owner to merge. Nothing goes live without that merge.
+# One-time setup: Settings → Actions → General → "Allow GitHub Actions to create and approve pull
+# requests" (see docs/deploy.md).
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      wiki:
+        description: "Also rebuild the wiki snapshot (5–8 minutes)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Pillow for the tree art
+        run: python3 -m pip install --user Pillow
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Rebuild the game data and the tree
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm data
+
+      - name: Rebuild the wiki snapshot
+        if: github.event_name == 'schedule' || inputs.wiki
+        run: pnpm wiki
+
+      - name: What changed
+        id: changes
+        run: |
+          node tools/data/changes.mjs > changed.txt
+          echo "count=$(wc -l < changed.txt)" >> "$GITHUB_OUTPUT"
+          cat changed.txt
+
+      - name: Test and build with the new data
+        if: steps.changes.outputs.count != '0'
+        run: |
+          pnpm test
+          pnpm build
+
+      - name: Open the pull request
+        if: steps.changes.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          day=$(date -u +%F)
+          branch="data/update-$day"
+          tree=$(node -e "const t=require('./public/data/tree.json');console.log(t.export+' ('+t.version+')')")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add public/data
+          git commit -q -m "Data update $day"
+          git push -f origin "$branch"
+          {
+            echo "The weekly data rebuild found new game data."
+            echo
+            echo "- Passive tree: GGG export $tree"
+            echo "- Files that changed (build dates ignored):"
+            sed 's/^/  - `/; s/$/`/' changed.txt | head -60
+            echo
+            echo "Tests and the build passed with this data. Merge to put it live."
+            echo
+            echo "If a new patch arrived, check the Tree and Ascendancies tabs on the preview, and update the patch notes in AGENTS.md."
+          } > body.md
+          if gh pr view "$branch" --json state -q .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$branch" --body-file body.md
+          else
+            gh pr create --base main --head "$branch" --title "Data update $day" --body-file body.md
+          fi

@@ -20,6 +20,7 @@ Art (c) Grinding Gear Games, used as fan content (see docs/NOTICE.md).
 
 import io
 import json
+import os
 import sys
 import urllib.request
 from pathlib import Path
@@ -39,7 +40,11 @@ START_SIZE = 263
 
 
 def get(url: str) -> bytes:
-    req = urllib.request.Request(url, headers=HEADERS)
+    headers = dict(HEADERS)
+    # In CI the workflow's token lifts GitHub's limit for anonymous API calls.
+    if os.environ.get("GITHUB_TOKEN") and url.startswith("https://api.github.com/"):
+        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=120) as res:
         return res.read()
 
