@@ -2,8 +2,7 @@
 // they follow and current poe.ninja prices. The AI answers in JSON; we show it as a checklist.
 import { describe, getCharacter } from "../character/store.ts";
 import { formatPrice, marketList, type PriceList } from "../data/prices.ts";
-import { complete } from "../ai/openrouter.ts";
-import { systemPrompt } from "../ai/agent.ts";
+import { askJson } from "../ai/agent.ts";
 import { getBuildState } from "../build/store.ts";
 import { buildFromCode } from "../build/load.ts";
 import { mainSkill, stageForLevel } from "../build/pob.ts";
@@ -131,14 +130,6 @@ export async function makePlan(request: string, signal?: AbortSignal): Promise<{
   ]
     .filter((l) => l !== "")
     .join("\n");
-  const { message, cost } = await complete(
-    [
-      { role: "system", content: await systemPrompt() },
-      { role: "user", content: prompt },
-    ],
-    { json: true, signal },
-  );
-  const plan = parsePlan(message.content ?? "");
-  if (!plan) throw new Error("The model's answer wasn't a plan. Try again, or pick another model in the chat settings.");
-  return { plan, cost: cost ?? 0, league: market?.list.league, lastLeague: market?.lastLeague ?? false };
+  const { value: plan, cost } = await askJson(prompt, parsePlan, "The model's answer wasn't a plan. Try again, or pick another model in the chat settings.", signal);
+  return { plan, cost, league: market?.list.league, lastLeague: market?.lastLeague ?? false };
 }

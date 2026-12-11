@@ -302,8 +302,11 @@ export async function complete(messages: Message[], opts: { tools?: ToolSpec[]; 
       messages,
       tools: opts.tools?.length ? opts.tools : undefined,
       response_format: opts.json ? { type: "json_object" } : undefined,
+      // Reasoning models spend part of max_tokens thinking: at 1500 a free model could think the whole
+      // allowance away and answer nothing (finish_reason "length"). JSON answers need little thought.
+      reasoning: opts.json ? { effort: "low" } : undefined,
       usage: { include: true },
-      max_tokens: 1500,
+      max_tokens: 4000,
     }),
   });
   if (!res.ok) {

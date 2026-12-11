@@ -1,8 +1,7 @@
 // Loot verdict: keep, sell, salvage or equip, for this character, with a short reason.
 import { describe, getCharacter } from "../character/store.ts";
 import { formatPrice, type PriceAnswer } from "../data/prices.ts";
-import { complete } from "./openrouter.ts";
-import { systemPrompt } from "./agent.ts";
+import { askJson } from "./agent.ts";
 
 export type VerdictKind = "equip" | "keep" | "sell" | "salvage" | "vendor";
 
@@ -47,14 +46,6 @@ export async function judgeItem(itemText: string, price: PriceAnswer | undefined
     "The item, as copied from the game:",
     itemText.slice(0, 4000),
   ].join("\n");
-  const { message, cost } = await complete(
-    [
-      { role: "system", content: await systemPrompt() },
-      { role: "user", content: prompt },
-    ],
-    { json: true, signal },
-  );
-  const parsed = parseVerdict(message.content ?? "");
-  if (!parsed) throw new Error("The model's answer wasn't a verdict. Try again, or pick another model.");
-  return { ...parsed, cost: cost ?? 0 };
+  const { value, cost } = await askJson(prompt, parseVerdict, "The model's answer wasn't a verdict. Try again, or pick another model.", signal);
+  return { ...value, cost };
 }
