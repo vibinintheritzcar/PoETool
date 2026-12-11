@@ -2,7 +2,7 @@ import { BookOpen, Check, ChevronDown, Gem, Network, ScrollText, Shield } from "
 import { useEffect, useMemo, useState } from "react";
 import { diffStage, gemKey, progressFromBuild, type Progress, type Tree } from "../build/compare.ts";
 import { buildFromCode, codeFromPaste, loadTree } from "../build/load.ts";
-import { mainSkill, PobError, stageForLevel, type Build } from "../build/pob.ts";
+import { currentStage, guideVersions, mainSkill, pickVersion, PobError, stagesIn, type Build } from "../build/pob.ts";
 import { setBuildState, tickPassive, toggleTick, untickAllPassives, untickPassive, useBuildState } from "../build/store.ts";
 import { updateCharacter, useCharacter } from "../character/store.ts";
 import { sendToChat } from "./Chat.tsx";
@@ -114,7 +114,12 @@ export function BuildPanel() {
       .catch(() => setGuideTree(undefined));
   }, [guide, treeVersion]);
 
-  const stageIndex = guide ? Math.min(state.stage ?? stageForLevel(guide, character.level ?? own?.level), guide.stages.length - 1) : 0;
+  const stageIndex = guide ? currentStage(guide, state, character.level ?? own?.level) : 0;
+  // Guides that offer alternatives (maxroll planners with two endgame trees, say) show one version's stages.
+  const versions = guide ? guideVersions(guide) : [];
+  const version = guide ? pickVersion(guide, state.version) : undefined;
+  const shown = guide ? stagesIn(guide, version) : [];
+  const shownAt = shown.indexOf(stageIndex);
   const stage = guide?.stages[stageIndex];
   const stageMissing = useMemo(() => (stage && tree ? missingPassives(stage.nodes, tree, guideTree?.nodes) : []), [stage, tree, guideTree]);
   const progress: Progress = useMemo(() => {
@@ -129,7 +134,7 @@ export function BuildPanel() {
 
   async function useGuide(code: string, source?: string) {
     const b = await buildFromCode(code);
-    setBuildState({ guide: { code, source, added: today() }, stage: undefined, ticks: [], via: undefined });
+    setBuildState({ guide: { code, source, added: today() }, stage: undefined, version: undefined, ticks: [], via: undefined });
     setChanging(false);
     // Fill in the character's class from the guide if they haven't said.
     if (!character.class && b.className) updateCharacter({ class: b.className, ascendancy: character.ascendancy ?? b.ascendancy });
@@ -254,41 +259,72 @@ export function BuildPanel() {
               </p>
             )}
           </div>
-          <div className="stepper">
-            {guide.stages.length > 1 && (
-              <div className="steps" role="group" aria-label="Guide stages">
-                {guide.stages.map((s, i) => (
-                  <button
-                    key={i}
-                    className={`step${i < stageIndex ? " step-past" : i === stageIndex ? " step-now" : ""}`}
-                    aria-pressed={i === stageIndex}
-                    title={`${s.title}${s.level ? ` (level ${s.level}+)` : ""}`}
-                    onClick={() => setBuildState({ stage: i })}
-                  >
-                    {i + 1}
-                  </button>
-                ))}
+          <div className="stepper-col">
+            {versions.length > 1 && (
+              <div className="guide-versions" role="group" aria-labelledby="guide-versions-label">
+                <span className="guide-versions-label" id="guide-versions-label">
+                  Version
+                </span>
+                <span className="guide-versions-list">
+                  {versions.map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      className={`guide-version${v === version ? " is-on" : ""}`}
+                      aria-pressed={v === version}
+                      title={`The guide's "${v}" version`}
+                      onClick={() => setBuildState({ version: v, stage: undefined })}
+                    >
+                      {v}
+                    </button>
+                  ))}
+                </span>
+                <HelpTip
+                  label="About versions"
+                  align="right"
+                  text={`This guide offers ${versions.length} alternative builds side by side. Pick the one you follow; the stage still follows your level within it.`}
+                />
               </div>
             )}
-            <div className="stepper-text">
-              <strong>
-                Stage {stageIndex + 1} of {guide.stages.length}
-              </strong>
-              <span>
-                {stage.title}
-                {state.stage !== undefined && guide.stages.length > 1 ? (
-                  <>
-                    {" · "}
-                    <button className="link" onClick={() => setBuildState({ stage: undefined })}>
-                      Follow my level
-                    </button>
-                  </>
-                ) : character.level || own?.level ? (
-                  ` · for your level ${character.level ?? own?.level}`
-                ) : (
-                  ""
-                )}
-              </span>
+            <div className="stepper">
+              {shown.length > 1 && (
+                <div className="steps" role="group" aria-label="Guide stages">
+                  {shown.map((i, n) => {
+                    const s = guide.stages[i];
+                    return (
+                      <button
+                        key={i}
+                        className={`step${n < shownAt ? " step-past" : n === shownAt ? " step-now" : ""}`}
+                        aria-pressed={i === stageIndex}
+                        title={`${s.title}${s.level ? ` (level ${s.level}+)` : ""}`}
+                        onClick={() => setBuildState({ stage: i })}
+                      >
+                        {n + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <div className="stepper-text">
+                <strong>
+                  Stage {shownAt + 1} of {shown.length}
+                </strong>
+                <span>
+                  {stage.title}
+                  {state.stage !== undefined && state.stage === stageIndex && shown.length > 1 ? (
+                    <>
+                      {" · "}
+                      <button className="link" onClick={() => setBuildState({ stage: undefined })}>
+                        Follow my level
+                      </button>
+                    </>
+                  ) : character.level || own?.level ? (
+                    ` · for your level ${character.level ?? own?.level}`
+                  ) : (
+                    ""
+                  )}
+                </span>
+              </div>
             </div>
           </div>
           <div className="guide-tools">

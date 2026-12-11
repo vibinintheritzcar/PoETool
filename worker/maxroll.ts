@@ -50,6 +50,13 @@ export interface Planner {
     passives: PassiveOp[];
     /** Attribute nodes' picks: node id -> 0 Strength, 1 Dexterity, 2 Intelligence. */
     attributes?: Record<string, number>;
+    /**
+     * When the profile has more than one passive tree ("Thrillsteel Endgame" | "Constricting Command
+     * Endgame"): each, in maxroll's order. `passives` and `attributes` above are the active one's.
+     */
+    variants?: { name: string; passives: PassiveOp[]; attributes: Record<string, number> }[];
+    /** Index into variants of the tree the planner opens on. */
+    active?: number;
     steps: { name: string; groups: { id: string; level: number; quality: number }[][] }[];
   }[];
 }
@@ -71,18 +78,24 @@ export async function planner(id: string): Promise<Planner | undefined> {
     name: String(raw.name ?? "Maxroll build").slice(0, 120),
     ...(Object.keys(rating).length ? { rating } : {}),
     profiles: (data.profiles ?? []).slice(0, 12).map((p) => {
-      const variants = p.passives?.variants ?? [];
-      const variant = variants[num(p.passives?.active) ?? 0] ?? variants[0];
-      return {
-        name: String(p.name ?? "Build").slice(0, 60),
-        ascendancy: typeof p.ascendancy === "string" ? p.ascendancy.slice(0, 40) : undefined,
-        level: num(p.level),
-        passives: (variant?.history ?? []).slice(0, 600).map(passiveOp).filter((o): o is PassiveOp => o !== undefined),
+      const variants = (p.passives?.variants ?? []).slice(0, 8).map((v, i) => ({
+        name: String(v?.name ?? `Tree ${i + 1}`).replace(/\s+/g, " ").trim().slice(0, 60) || `Tree ${i + 1}`,
+        passives: (v?.history ?? []).slice(0, 600).map(passiveOp).filter((o): o is PassiveOp => o !== undefined),
         attributes: Object.fromEntries(
-          Object.entries(variant?.attributes ?? {})
-            .filter(([k, v]) => /^\d+$/.test(k) && (v === 0 || v === 1 || v === 2))
+          Object.entries(v?.attributes ?? {})
+            .filter(([k, a]) => /^\d+$/.test(k) && (a === 0 || a === 1 || a === 2))
             .slice(0, 100),
         ) as Record<string, number>,
+      }));
+      const active = Math.min(Math.max(Math.trunc(num(p.passives?.active) ?? 0), 0), Math.max(variants.length - 1, 0));
+      const variant = variants[active];
+      return {
+        name: String(p.name ?? "Build").replace(/\s+/g, " ").trim().slice(0, 60),
+        ascendancy: typeof p.ascendancy === "string" ? p.ascendancy.slice(0, 40) : undefined,
+        level: num(p.level),
+        passives: variant?.passives ?? [],
+        attributes: variant?.attributes ?? {},
+        ...(variants.length > 1 ? { variants, active } : {}),
         steps: (p.skills?.steps ?? []).slice(0, 12).map((s) => ({
           name: String(s.name ?? "").slice(0, 60),
           groups: (s.skills ?? []).slice(0, 20).map((g) =>

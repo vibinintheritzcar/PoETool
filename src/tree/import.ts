@@ -30,7 +30,8 @@ export function draftsFromBuild(build: Build, tree: Tree, baseName: string, sour
     };
     const jewels = pick(stage.jewels, (id) => kept.has(id));
     return {
-      name: (many ? `${baseName} · ${stage.title}` : baseName).slice(0, 60),
+      // A guide version's stage carries the version's name too ("Thrillsteel Endgame", or "Damage First · Act 1").
+      name: (many ? `${baseName} · ${stage.version && stage.version !== stage.title ? `${stage.version} · ` : ""}${stage.title}` : baseName).slice(0, 60),
       className: build.className,
       ascendancy: build.ascendancy,
       nodes,

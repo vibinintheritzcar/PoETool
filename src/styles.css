@@ -1062,6 +1062,72 @@ select {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 25%, transparent);
 }
 
+/* A guide with alternative builds: the Version switch sits above the stage buttons. */
+.stepper-col {
+  margin-left: auto;
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+}
+
+.stepper-col .stepper {
+  margin-left: 0;
+}
+
+.guide-versions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.guide-versions-label {
+  font: 500 12px/1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* The 1px gap over a line-coloured ground draws the dividers, also between wrapped rows. */
+.guide-versions-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  background: var(--line-strong);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.guide-version {
+  flex: 1 1 auto;
+  min-height: 32px;
+  padding: 0 12px;
+  background: var(--sunk);
+  color: var(--muted);
+  border: 0;
+  font: 500 13px/1 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.guide-version:hover {
+  color: var(--text);
+}
+
+.guide-version:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.guide-version.is-on {
+  background: var(--raise);
+  color: var(--gold);
+  box-shadow: inset 0 -2px 0 var(--gold);
+}
+
 .stepper-text {
   display: grid;
   gap: 2px;
@@ -3651,8 +3717,15 @@ button.row-head {
   .tree-cmp-notables {
     grid-template-columns: 1fr;
   }
-  .stepper {
+  .stepper,
+  .stepper-col {
     margin-left: 0;
+  }
+  .stepper-col {
+    justify-items: start;
+  }
+  .guide-versions {
+    justify-content: flex-start;
   }
   .v-actions {
     grid-template-columns: 1fr;

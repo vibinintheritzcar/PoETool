@@ -7,8 +7,10 @@ export interface BuildState {
   guide?: { code: string; source?: string; added: string };
   /** The player's own PoB code, to compare against. */
   own?: { code: string; added: string };
-  /** Stage the player picked by hand; otherwise it follows their level. */
+  /** Stage the player picked by hand (an index into all the guide's stages); otherwise it follows their level. */
   stage?: number;
+  /** The guide version the player picked, for guides that offer alternatives; otherwise the guide's default. */
+  version?: string;
   /** Gem names and node ids ticked off by hand, for players without their own PoB. */
   ticks: string[];
   /** For a ticked passive: the ticks that tick added on the way to it, so unticking takes them back. */

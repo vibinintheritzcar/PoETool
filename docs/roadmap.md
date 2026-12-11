@@ -21,9 +21,15 @@ The owner and Claude went through every open idea, gap and bug on 2026-12-11 and
    2026-12-18, then daily. The wiki snapshot daily. A run that finds an open data PR updates it
    rather than opening another. The owner turns on "Allow GitHub Actions to create and approve pull
    requests" (docs/deploy.md); data PRs still need the owner's merge.
-4. **Maxroll variants.** Planners that keep alternative builds side by side ("Shield Wall Swap",
-   "Shield Wall Campaign") show a Version switch above the stages, not extra stages. The level picks
-   the stage within the chosen version. Default: the version the guide's title matches, else the first.
+4. ~~**Maxroll variants.**~~ **Done (2026-12-11).** Planners that keep alternative builds side by
+   side show a Version switch above the stages, not extra stages. The level picks the stage within
+   the chosen version. Default: the version the guide's title matches, else the first.
+   - Built differently from the first description: "Shield Wall Swap" and "Shield Wall Campaign" turned out
+     to be steps, not alternatives. The guide says to swap to Shield Wall at level 22, and maxroll's
+     page calls every profile a "build variant". They stay stages, with levels fixed so they
+     climb (Level 1-22, the swap at 22, the campaign after). The Version switch is for real
+     alternatives: that guide's two endgame trees (Thrillsteel / Constricting Command), and
+     neighbouring profiles such as Witch Hunter / Gemling Legionnaire. See D12.
 5. **Level-up nudge and auto-ask.** When the level changes: "2 new points: take X, Y", in the app and the overlay.
    The overlay reads the game's `Client.txt` for level-ups (only the new lines, a few times a
    second at most; nothing leaves the PC). Simple setup: it finds the file in the usual Steam and

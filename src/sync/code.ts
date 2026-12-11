@@ -100,7 +100,7 @@ export async function applySyncPayload(payload: SyncPayload): Promise<boolean> {
   if (typeof payload.g === "string" && /pobb\.in\//i.test(payload.g)) {
     try {
       const { code, source } = await codeFromPaste(payload.g);
-      setBuildState({ guide: { code, source, added: new Date().toISOString().slice(0, 10) }, stage: undefined, ticks: [] });
+      setBuildState({ guide: { code, source, added: new Date().toISOString().slice(0, 10) }, stage: undefined, version: undefined, ticks: [] });
       changed = true;
     } catch {
       // Guide fetch is best-effort; don't block the rest of the sync.
