@@ -4,9 +4,9 @@ import { findAscendancy, formatPatch, loadAscendancies } from "../ascendancies/d
 import { describe, getCharacter, updateCharacter, type Character } from "../character/store.ts";
 import { findGem, loadAugments, loadGem, loadGems, loadItems } from "../data/gameData.ts";
 import { diffStage, progressFromBuild } from "../build/compare.ts";
-import { buildFromCode, loadTree } from "../build/load.ts";
+import { buildFromCode, codeFromPaste, loadTree } from "../build/load.ts";
 import { mainSkill, stageForLevel } from "../build/pob.ts";
-import { getBuildState } from "../build/store.ts";
+import { getBuildState, setBuildState } from "../build/store.ts";
 import { buildGraph, type TreeData } from "../tree/graph.ts";
 import { describeTree } from "../tree/describe.ts";
 import { getTreeState } from "../tree/store.ts";
@@ -27,6 +27,29 @@ export type Card =
 export interface ToolResult {
   text: string;
   cards?: Card[];
+}
+
+// The player's latest message, so follow_guide can read a PoB code or link from it: models can't
+// copy a PoB code (thousands of characters) into a tool call reliably.
+let lastUserText = "";
+export function setLastUserText(text: string) {
+  lastUserText = text;
+}
+
+/** Where a guide site keeps its Path of Building export, for players who link the page. */
+const GUIDE_SITES: [RegExp, string][] = [
+  [/mobalytics\.gg/i, "On the Mobalytics guide page, open the build's variant (Leveling, Endgame…), then use the \"PoB\" or \"Path of Building\" button near the top and copy the code."],
+  [/maxroll\.gg/i, "On the Maxroll guide, open the build planner (\"Planner\" or \"Open in planner\"), then use \"Export\" → \"Path of Building\" and copy the code."],
+  [/poe\.ninja/i, "On the poe.ninja character page, use \"Path of Building\" (the PoB export button) and copy the code."],
+  [/youtube\.com|youtu\.be/i, "Video guides usually put a pobb.in link or a PoB code in the description: copy that."],
+];
+
+/** A pobb.in link or a PoB code in some text. */
+function findGuideCode(text: string): string | undefined {
+  const pobb = /https?:\/\/pobb\.in\/[\w-]+/i.exec(text)?.[0];
+  if (pobb) return pobb;
+  // PoB codes are long URL-safe base64.
+  return /[A-Za-z0-9_-]{200,}={0,2}/.exec(text)?.[0];
 }
 
 const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: "object", properties, required });
@@ -107,6 +130,15 @@ export const TOOL_SPECS: ToolSpec[] = [
       name: "guide_step",
       description:
         "The build guide the player follows (pasted on the Build tab): the current stage's gems, the passives to take next and the gear, checked against what the player has. Use it for 'what next' questions about their build.",
+      parameters: obj({}, []),
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "follow_guide",
+      description:
+        "Makes the build in the player's latest message their guide on the Build tab, when that message has a pobb.in link or a Path of Building code. Call it when they share a build to follow, including a link to a guide site (mobalytics, maxroll, poe.ninja): it says how to get that site's PoB code if the message has none.",
       parameters: obj({}, []),
     },
   },
@@ -266,6 +298,32 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
       guide.notes ? `Guide notes (start): ${guide.notes.slice(0, 1500)}` : "",
     ];
     return { text: lines.filter(Boolean).join("\n") };
+  },
+
+  async follow_guide() {
+    const found = findGuideCode(lastUserText);
+    if (!found) {
+      const site = GUIDE_SITES.find(([re]) => re.test(lastUserText));
+      return {
+        text: `The message has no PoB code or pobb.in link, so nothing was saved. You can't open web pages. ${
+          site ? site[1] : "Guide pages usually have a \"Path of Building\" or pobb.in button: copy that."
+        } Then they can paste it here in the chat or on the Build tab.`,
+      };
+    }
+    try {
+      const { code, source } = await codeFromPaste(found);
+      const build = await buildFromCode(code);
+      setBuildState({ guide: { code, source, added: new Date().toISOString().slice(0, 10) }, stage: undefined, ticks: [], via: undefined });
+      const c = getCharacter();
+      if (!c.class && build.className) updateCharacter({ class: build.className, ascendancy: c.ascendancy ?? build.ascendancy });
+      return {
+        text: `Saved as the player's guide on the Build tab: ${[build.ascendancy, build.className].filter(Boolean).join(" ")}${
+          build.mainSkill ? `, main skill ${build.mainSkill}` : ""
+        }, ${build.stages.length} stage${build.stages.length === 1 ? "" : "s"} (${build.stages.map((s) => s.title).join(", ")}). Tell them the Build tab now shows their next gems, passives and gear, and "See it on the tree" shows the passives on the Tree tab. Call guide_step if they want to know what to do next.`,
+      };
+    } catch (e) {
+      return { text: `Couldn't read that build (${e instanceof Error ? e.message : "unknown error"}). Nothing was saved. Ask them to copy the code again.` };
+    }
   },
 
   async trade_link(args) {
