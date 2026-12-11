@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { CreditError, pickFreeModel } from "../ai/openrouter.ts";
 import { BRIDGE_LINK_EVENT, isBridgeLinked, setBridgeLinked } from "../sync/bridge.ts";
 import { judgeItem, type Verdict } from "../ai/verdict.ts";
+import { priceText, stackSize, worthText } from "../items/worth.ts";
 import { findBase, loadItems } from "../data/gameData.ts";
-import { formatPrice, onLeagueChange, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
+import { onLeagueChange, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
 import { ItemParseError, parseItemText, type ParsedItem } from "../items/parse.ts";
 import { CURRENCY, UNIQUE_BOOTS } from "../items/samples.ts";
 import { tradeQueryFor, tradeUrl } from "../items/trade.ts";
@@ -13,6 +14,7 @@ import { noteLastItem } from "../report/send.ts";
 import { HelpTip } from "./HelpTip.tsx";
 import { ItemTooltip } from "./ItemTooltip.tsx";
 import { useConnected } from "./useAi.ts";
+import { openChat } from "./ChatDock.tsx";
 
 /** The overlay app (overlay/) sends copied items to its page with this event. */
 export const OVERLAY_ITEM_EVENT = "ec-overlay-item";
@@ -26,6 +28,15 @@ const VERDICT_WORD: Record<Verdict["verdict"], string> = {
   vendor: "Vendor",
 };
 
+/** What each verdict means, in plain words, under the big word. */
+const VERDICT_MEANING: Record<Verdict["verdict"], string> = {
+  equip: "Wear it: it's an upgrade for your character now.",
+  keep: "Hold on to it: useful later, for crafting, or for another build.",
+  sell: "Trade it to another player: it's worth listing.",
+  salvage: "Not worth selling: break it down at a salvage bench for its parts.",
+  vendor: "Not worth trading: sell it to a vendor for gold.",
+};
+
 interface Result {
   text: string;
   item: ParsedItem;
@@ -33,7 +44,6 @@ interface Result {
   trade?: string;
 }
 
-const priceText = (p: PriceAnswer) => (p.name === "Divine Orb" ? `${Math.round(p.exalted)} ex` : formatPrice(p));
 
 function PasteBox({ id, rows, label, onText }: { id: string; rows: number; label: string; onText: (text: string, file?: File) => void }) {
   return (
@@ -229,7 +239,10 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
   }
 
   const kind = verdict?.verdict;
-  const stamp = verdict ? `${VERDICT_WORD[verdict.verdict]}${result.price ? ` · ${priceText(result.price)}` : ""}` : undefined;
+  // The stamp is the verdict alone: "Keep · 1 ex" read as "keep 1 exalted".
+  const stamp = verdict ? VERDICT_WORD[verdict.verdict] : undefined;
+  const stack = stackSize(result.text);
+  const worth = result.price ? worthText(result.price, stack) : undefined;
   const priced = ["Unique", "Currency", "Gem"].includes(result.item.rarity);
 
   // Compact Tooltip-First layout for the Windows overlay (#/overlay, docs/design/overlay.jpg).
@@ -260,8 +273,9 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
                   {judging ? "Judging…" : connected ? (verdictError ? "No verdict" : "Checking…") : "Price only"}
                 </p>
               )}
-              {result.price && <span className="v-price overlay-v-price">{priceText(result.price)}</span>}
             </div>
+            {verdict && <p className="v-meaning">{VERDICT_MEANING[verdict.verdict]}</p>}
+            {worth && <p className="v-worth">{worth}</p>}
             {verdict && <p className="v-headline">{verdict.headline}</p>}
             {verdictError && (
               <p className="paste-error" role="alert">
@@ -350,7 +364,7 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
             <HelpTip
               align="right"
               label="About verdicts and prices"
-              text="Prices come from poe.ninja for the selected league (some unique categories empty out between leagues). Connect AI in the chat (bottom-right button) for a keep, sell, or equip verdict tailored to your character."
+              text="The big word is what to do with the item: Equip (wear it now), Keep (hold for later or crafting), Sell (trade to a player), Salvage (break it down) or Vendor (sell to an NPC). The price under it is what one sells for on poe.ninja, in exalted (ex) or divine (div) orbs, for the selected league. Connect AI in the chat (bottom-right button) to get the verdict for your character."
             />
           </div>
         </div>
@@ -361,8 +375,17 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
             ) : (
               <p className="v-word v-word-wait">{judging ? "Judging…" : connected ? (verdictError ? "No verdict" : "Checking price…") : "Price only"}</p>
             )}
-            {result.price && <span className="v-price">{priceText(result.price)}</span>}
           </div>
+          {verdict && <p className="v-meaning">{VERDICT_MEANING[verdict.verdict]}</p>}
+          {worth && <p className="v-worth">{worth}</p>}
+          {!connected && (
+            <p className="v-connect">
+              Want Equip, Keep, Sell or Salvage advice for your character?{" "}
+              <button type="button" className="link" onClick={openChat}>
+                Turn on the free AI helper
+              </button>
+            </p>
+          )}
 
           {verdict && (
             <>
