@@ -41,7 +41,7 @@ owner's say-so.
 | `src/data/gameData.ts` | Loads `public/data/` on demand; `artUrl()` for pictures |
 | `src/ui/` | `ItemTooltip`, `SkillTooltip`, `Markup` (glossary on hover), `PasteItem`, `Gallery` (`#/gallery`, every tooltip kind on one page) |
 | `public/data/` | Game data built from RePoE (committed): items, gems (one file each), augments, keywords |
-| `tools/data/build-data.mjs` | Rebuilds `public/data/`. Run `pnpm data` on patch day and commit |
+| `tools/data/build-data.mjs` | Rebuilds `public/data/`. The `data.yml` workflow runs it every Monday and opens a PR when the data changed; run it by hand (Actions → Data update → Run) on patch day |
 | `src/ai/` | `openrouter.ts` (connect with PKCE, key storage, models, chat calls), `tools.ts` (what the AI can look up; each tool can return a card), `agent.ts` (system prompt and tool loop; `askJson` for one-shot JSON answers (Loot verdict, Plan) with no tools, low reasoning and one retry; the chat answers as "Exile Companion Helper" and is told the patch and data dates, baked in by `vite.config.ts`, and to use tools rather than its memory for PoE2 facts), `verdict.ts` (Loot keep/sell/equip) |
 | `src/character/store.ts` | The player's character in localStorage, with a React hook |
 | `src/data/prices.ts` | poe.ninja prices via the Worker; current league, else last league (labelled) |
@@ -68,7 +68,7 @@ owner's say-so.
 | `wrangler.jsonc` | Cloudflare config: Worker `poetool`, domain poe2.ritzcar.dev |
 | `public/_headers` | Security headers for the app's files: a Content-Security-Policy that lets the page talk only to itself, OpenRouter and the overlay bridge. Add any new outside host the browser must reach here, or it will be blocked |
 | `tools/deploy/` | Pinned wrangler for CI. PR previews use the base branch's copy |
-| `.github/workflows/` | `ci.yml` (tests, build, PR preview), `deploy.yml` (main → live), `overlay.yml` (overlay installer; tag `overlay-v*` → GitHub release) |
+| `.github/workflows/` | `ci.yml` (tests, build, PR preview), `deploy.yml` (main → live), `overlay.yml` (overlay installer; tag `overlay-v*` → GitHub release), `data.yml` (every Monday: `pnpm data` + `pnpm wiki`, and a pull request if anything changed beyond build dates; `tools/data/changes.mjs` decides) |
 
 ## Commands
 ```
