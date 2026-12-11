@@ -13,6 +13,9 @@ import { ReportBug } from "./ui/ReportBug.tsx";
 import { Gallery } from "./ui/Gallery.tsx";
 import { LootPanel, OVERLAY_ITEM_EVENT } from "./ui/LootPanel.tsx";
 import { Overlay } from "./ui/Overlay.tsx";
+import { Companion } from "./ui/Companion.tsx";
+import { companionHashFor, isCompanionHash } from "./ui/companionRoute.ts";
+import { invokeOverlay, overlayWindow } from "./overlay/app.ts";
 import { SyncConfirm, SyncModal } from "./ui/SyncModal.tsx";
 import { TonightPanel } from "./ui/TonightPanel.tsx";
 import { TreePanel } from "./ui/TreePanel.tsx";
@@ -21,6 +24,26 @@ import { useConnected } from "./ui/useAi.ts";
 
 const isGallery = () => window.location.hash === "#/gallery";
 const isOverlay = () => window.location.hash === "#/overlay" || window.location.hash.startsWith("#/overlay?");
+/** The overlay app's companion window, or #/companion opened in a browser (for development). */
+const isCompanion = () => isCompanionHash(window.location.hash) || overlayWindow() === "companion";
+/** Either window of the overlay app: they always sync with the bridge. */
+const inOverlayApp = () => isOverlay() || isCompanion() || !!overlayWindow();
+
+/**
+ * In the companion window, a link to one of the full app's tabs (from a panel, or OpenRouter's
+ * return) stays in the companion when it has that part, and opens in the browser otherwise.
+ * Returns true if it moved the page.
+ */
+function keepInCompanion(): boolean {
+  if (overlayWindow() !== "companion" || isCompanionHash(window.location.hash)) return false;
+  const hash = window.location.hash;
+  const next = companionHashFor(hash) ?? "#/companion";
+  if (!companionHashFor(hash) && /^#\/[a-z]/.test(hash)) {
+    void invokeOverlay("open_external", { url: `${window.location.origin}/${hash}` }).catch(() => {});
+  }
+  history.replaceState(null, "", `${window.location.pathname}${window.location.search}${next}`);
+  return true;
+}
 
 /** Which league prices come from: defaults to the running league (or last league), with a selector to switch. */
 function LeagueStatus() {
@@ -76,8 +99,12 @@ export function App() {
   const [active, setActive] = useState<TabId>(() => tabFromHash(window.location.hash));
   const [gallery, setGallery] = useState(isGallery);
   const [overlay, setOverlay] = useState(isOverlay);
+  const [companion, setCompanion] = useState(() => {
+    keepInCompanion();
+    return isCompanion();
+  });
   const [connectError, setConnectError] = useState<string>();
-  const [tourOpen, setTourOpen] = useState(() => !isGallery() && !isOverlay() && tabFromHash(window.location.hash) === "loot" && !isTourDone());
+  const [tourOpen, setTourOpen] = useState(() => !isGallery() && !inOverlayApp() && tabFromHash(window.location.hash) === "loot" && !isTourDone());
   const [bridgeOnline, setBridgeOnline] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -93,12 +120,19 @@ export function App() {
 
   useEffect(() => {
     const onHash = () => {
+      keepInCompanion();
+      setCompanion(isCompanion());
       setActive(tabFromHash(window.location.hash));
       setGallery(isGallery());
       setOverlay(isOverlay());
     };
     window.addEventListener("hashchange", onHash);
-    finishConnectIfReturning().catch((e: Error) => setConnectError(e.message));
+    finishConnectIfReturning()
+      .catch((e: Error) => setConnectError(e.message))
+      .finally(() => {
+        // OpenRouter sends the player back to the site's root; the companion window stays the companion.
+        if (keepInCompanion()) window.dispatchEvent(new HashChangeEvent("hashchange"));
+      });
     // A sync link that would overwrite anything here asks first; one that only fills in a fresh
     // device applies at once.
     const synced = readSyncFromHash();
@@ -111,10 +145,10 @@ export function App() {
     linkFromHash();
     let stopBridge: (() => void) | undefined;
     const syncBridge = () => {
-      const want = isOverlay() || isBridgeLinked();
+      const want = inOverlayApp() || isBridgeLinked();
       if (want && !stopBridge) {
         stopBridge = startBridgeSync({
-          isOverlayWindow: isOverlay(),
+          isOverlayWindow: inOverlayApp(),
           onStatus: setBridgeOnline,
           onItem: (text) => {
             if (tabFromHash(window.location.hash) !== "loot") {
@@ -142,6 +176,7 @@ export function App() {
 
   const tab = TABS.find((t) => t.id === active)!;
   if (overlay) return <Overlay connectError={connectError} />;
+  if (companion) return <Companion connectError={connectError} />;
 
   return (
     <div className="shell">

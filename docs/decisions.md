@@ -149,3 +149,21 @@ The owner asked for new patch data (1.0 and later) to arrive without anyone reme
 `pnpm data`. A scheduled workflow rebuilds everything every Monday and opens a pull request when the
 data really changed; it never pushes to main. The owner still merges, so a broken export can't
 reach players unseen.
+
+## D12. The overlay becomes a compact "full app in a window" (2026-12-11)
+Guildmates who tried overlay 0.2 said a loot-only overlay "feels like a waste". The owner chose on
+2026-12-11 to make the tray app a second home for the whole app, not only the item check.
+
+- **Two hotkeys.** The item hotkey stays exactly as it was (Ctrl+C or Ctrl+Alt+C in game, then the
+  Loot answer at the cursor). A second one (Ctrl+Shift+E by default, or the first free spare if
+  another program holds it) shows and hides the **companion**: `#/companion`, a narrow always-on-top
+  window with Ask anything, the Build guide, the passive tree and Loot. Both hotkeys are set by
+  pressing them, in either window or from the tray. The companion hotkey sends nothing to the game.
+- **Synced, not shared on a server.** The loopback bridge now carries the Build tab, tree loadouts
+  and chat (text, no screenshots) besides the character, league and ascendancy plans, so the
+  companion and a linked browser tab show the same thing. Each part carries when it last changed
+  and the newer one wins; a window joining for the first time keeps its own loadouts too. Browser
+  tabs still only reach 127.0.0.1 after the player links them.
+- **The key stays put.** The OpenRouter key never goes through the bridge. The overlay's windows
+  have their own storage, so players connect once in the companion (OpenRouter's sign-in runs inside
+  the window and comes back to it; pasting a key works too).

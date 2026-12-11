@@ -1,7 +1,9 @@
 // Localhost-only sync bridge (127.0.0.1:41937) between the desktop overlay and an open
 // poe2.ritzcar.dev browser tab on the same PC.
 //
-// - Syncs non-secret game state (character, league, pobb.in guide, ascendancy plans) 2-way.
+// - Syncs non-secret game state 2-way: character, league, build guide, passive tree loadouts,
+//   ascendancy plans and the chat (text only), so the companion window and a linked browser tab
+//   show the same thing.
 // - Beams hotkeyed items from Path of Exile 2 straight to an open second-monitor browser tab.
 // - Never stores or transmits OpenRouter API keys.
 // - Strict Origin allowlist + Chrome Private Network Access preflight support.
@@ -15,7 +17,15 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 pub const PORT: u16 = 41937;
-const MAX_BODY: usize = 65_536;
+
+/// The bridge's port: 41937, or EC_BRIDGE_PORT for a development build that runs beside an
+/// installed overlay (the pages are told it, see lib.rs).
+pub fn port() -> u16 {
+    std::env::var("EC_BRIDGE_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(PORT)
+}
+/// A guide's PoB code, a few tree loadouts and the chat fit well inside this.
+const MAX_BODY: usize = 4 * 1024 * 1024;
+const MAX_HEAD: usize = 16 * 1024;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -91,7 +101,7 @@ impl Bridge {
     pub fn start(&self) {
         let bridge = self.clone();
         std::thread::spawn(move || {
-            let Ok(listener) = TcpListener::bind(("127.0.0.1", PORT)) else {
+            let Ok(listener) = TcpListener::bind(("127.0.0.1", port())) else {
                 return;
             };
             for stream in listener.incoming().flatten() {
@@ -127,17 +137,24 @@ fn respond(stream: &mut TcpStream, status: &str, origin: Option<&str>, body: &st
 fn handle(mut stream: TcpStream, bridge: &Bridge) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
-    let mut buf = vec![0u8; MAX_BODY + 4096];
-    let mut total = 0usize;
+    let mut buf: Vec<u8> = Vec::with_capacity(64 * 1024);
+    let mut chunk = [0u8; 64 * 1024];
     let mut header_end = None;
     let mut content_len = 0usize;
 
-    while total < buf.len() {
-        let n = match stream.read(&mut buf[total..]) {
+    loop {
+        let n = match stream.read(&mut chunk) {
             Ok(0) | Err(_) => break,
             Ok(n) => n,
         };
-        total += n;
+        buf.extend_from_slice(&chunk[..n]);
+        let total = buf.len();
+        if header_end.is_none() && total > MAX_HEAD && !buf[..MAX_HEAD].windows(4).any(|w| w == b"\r\n\r\n") {
+            return;
+        }
+        if total > MAX_HEAD + MAX_BODY {
+            break;
+        }
         if header_end.is_none() {
             if let Some(pos) = buf[..total].windows(4).position(|w| w == b"\r\n\r\n") {
                 header_end = Some(pos + 4);
@@ -158,6 +175,7 @@ fn handle(mut stream: TcpStream, bridge: &Bridge) {
         }
     }
 
+    let total = buf.len();
     let Some(end) = header_end else { return };
     let head = String::from_utf8_lossy(&buf[..end - 4]);
     let mut lines = head.lines();
@@ -221,6 +239,34 @@ mod tests {
         assert!(origin_allowed("http://127.0.0.1:8787"));
         assert!(!origin_allowed("https://evil.example"));
         assert!(!origin_allowed("https://poe2.ritzcar.dev.evil.com"));
+    }
+
+    #[test]
+    fn a_big_state_goes_through() {
+        let dir = std::env::temp_dir().join(format!("ec-bridge-big-{}", std::process::id()));
+        let b = Bridge::new(dir.join("sync.json"));
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = b.clone();
+        let t = std::thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            handle(stream, &server);
+        });
+        // A guide's PoB code and a long chat: about a megabyte.
+        let body = serde_json::json!({ "updatedAt": 7, "state": { "b": { "guide": { "code": "x".repeat(1_000_000) } } } }).to_string();
+        let mut client = TcpStream::connect(addr).unwrap();
+        let req = format!(
+            "POST /state HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: https://poe2.ritzcar.dev\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        );
+        client.write_all(req.as_bytes()).unwrap();
+        let mut reply = String::new();
+        client.read_to_string(&mut reply).unwrap();
+        t.join().unwrap();
+        assert!(reply.starts_with("HTTP/1.1 200"), "{}", &reply[..reply.len().min(80)]);
+        assert_eq!(b.get_state().updated_at, 7);
+        assert_eq!(b.get_state().state["b"]["guide"]["code"].as_str().map(str::len), Some(1_000_000));
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

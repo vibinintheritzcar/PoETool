@@ -1,5 +1,6 @@
 import { ExternalLink, History, Image, MessageCircleQuestion, ScanSearch, Search, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { overlayWindow } from "../overlay/app.ts";
 import { CreditError, pickFreeModel } from "../ai/openrouter.ts";
 import { BRIDGE_LINK_EVENT, isBridgeLinked, setBridgeLinked } from "../sync/bridge.ts";
 import { judgeItem, type Verdict } from "../ai/verdict.ts";
@@ -528,6 +529,8 @@ function OverlayLink() {
     window.addEventListener(BRIDGE_LINK_EVENT, on);
     return () => window.removeEventListener(BRIDGE_LINK_EVENT, on);
   }, []);
+  // Already inside the desktop companion's window.
+  if (overlayWindow()) return null;
   return (
     <p className="overlay-link">
       {linked ? (

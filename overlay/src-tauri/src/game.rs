@@ -3,7 +3,7 @@
 //
 // Copying and a mouse-button hotkey only act while Path of Exile 2 is the active window.
 
-use crate::settings::Mods;
+use crate::settings::{Mods, Which};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::OnceLock;
@@ -39,23 +39,31 @@ pub fn copy_item(mod_tiers: bool) -> Option<String> {
     found
 }
 
-static MOUSE_BUTTON: AtomicU8 = AtomicU8::new(0);
-static MOUSE_MODS: AtomicU8 = AtomicU8::new(0);
-static MOUSE_TX: OnceLock<Sender<()>> = OnceLock::new();
+// One slot per hotkey: 0 the item copy, 1 the companion window.
+static MOUSE_BUTTON: [AtomicU8; 2] = [AtomicU8::new(0), AtomicU8::new(0)];
+static MOUSE_MODS: [AtomicU8; 2] = [AtomicU8::new(0), AtomicU8::new(0)];
+static MOUSE_TX: OnceLock<Sender<Which>> = OnceLock::new();
+
+const fn slot(which: Which) -> usize {
+    match which {
+        Which::Item => 0,
+        Which::Companion => 1,
+    }
+}
 
 fn mods_bits(m: Mods) -> u8 {
     m.ctrl as u8 | (m.alt as u8) << 1 | (m.shift as u8) << 2
 }
 
-/// Makes a mouse button (3 middle, 4 back, 5 forward) with these modifiers the hotkey in game,
+/// Makes a mouse button (3 middle, 4 back, 5 forward) with these modifiers that hotkey in game,
 /// or none with button 0 (when the hotkey is a key combination, or while a new one is chosen).
-pub fn set_mouse_hotkey(button: u8, mods: Mods) {
-    MOUSE_MODS.store(mods_bits(mods), Ordering::SeqCst);
-    MOUSE_BUTTON.store(button, Ordering::SeqCst);
+pub fn set_mouse_hotkey(which: Which, button: u8, mods: Mods) {
+    MOUSE_MODS[slot(which)].store(mods_bits(mods), Ordering::SeqCst);
+    MOUSE_BUTTON[slot(which)].store(button, Ordering::SeqCst);
 }
 
-/// Starts watching the mouse; each press of the mouse hotkey in game is sent to `tx`.
-pub fn watch_mouse(tx: Sender<()>) {
+/// Starts watching the mouse; each press of a mouse hotkey in game is sent to `tx`.
+pub fn watch_mouse(tx: Sender<Which>) {
     if MOUSE_TX.set(tx).is_ok() {
         #[cfg(windows)]
         win::start_mouse_hook();
@@ -64,7 +72,7 @@ pub fn watch_mouse(tx: Sender<()>) {
 
 #[cfg(windows)]
 mod win {
-    use super::{mods_bits, Mods, Ordering, MOUSE_BUTTON, MOUSE_MODS, MOUSE_TX};
+    use super::{mods_bits, Mods, Ordering, Which, MOUSE_BUTTON, MOUSE_MODS, MOUSE_TX};
     use windows::Win32::Foundation::{HINSTANCE, LPARAM, LRESULT, POINT, WPARAM};
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -137,8 +145,8 @@ mod win {
     }
 
     unsafe extern "system" fn mouse_hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-        let want = MOUSE_BUTTON.load(Ordering::SeqCst);
-        if code >= 0 && want != 0 {
+        let any = MOUSE_BUTTON.iter().any(|b| b.load(Ordering::SeqCst) != 0);
+        if code >= 0 && any {
             let msg = wparam.0 as u32;
             let info = &*(lparam.0 as *const MSLLHOOKSTRUCT);
             let button = match msg {
@@ -151,10 +159,14 @@ mod win {
                 _ => 0,
             };
             let mods = Mods { ctrl: down(VK_CONTROL), alt: down(VK_MENU), shift: down(VK_SHIFT) };
-            if button == want && MOUSE_MODS.load(Ordering::SeqCst) == mods_bits(mods) && game_focused() {
+            let hit = [Which::Item, Which::Companion].into_iter().find(|&w| {
+                let i = super::slot(w);
+                button != 0 && MOUSE_BUTTON[i].load(Ordering::SeqCst) == button && MOUSE_MODS[i].load(Ordering::SeqCst) == mods_bits(mods)
+            });
+            if let Some(which) = hit.filter(|_| game_focused()) {
                 if msg == WM_MBUTTONDOWN || msg == WM_XBUTTONDOWN {
                     if let Some(tx) = MOUSE_TX.get() {
-                        let _ = tx.send(());
+                        let _ = tx.send(which);
                     }
                 }
                 // The game doesn't also get the click: the button belongs to the overlay.

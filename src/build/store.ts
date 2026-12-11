@@ -31,6 +31,12 @@ export function setBuildState(change: Partial<BuildState>) {
   window.dispatchEvent(new Event(EVENT));
 }
 
+/** Replaces the whole build state (the overlay bridge, taking another window's build). */
+export function replaceBuildState(state: BuildState) {
+  localStorage.setItem(KEY, JSON.stringify({ ...state, ticks: Array.isArray(state.ticks) ? state.ticks : [] }));
+  window.dispatchEvent(new Event(EVENT));
+}
+
 export function toggleTick(key: string) {
   const ticks = new Set(getBuildState().ticks);
   if (ticks.has(key)) ticks.delete(key);

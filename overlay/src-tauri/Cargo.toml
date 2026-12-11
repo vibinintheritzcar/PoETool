@@ -1,7 +1,7 @@
 [package]
 name = "exile-companion-overlay"
-version = "0.2.0"
-description = "Exile Companion overlay: the Loot answer for the item under your cursor"
+version = "0.3.0"
+description = "Exile Companion overlay: the Loot answer for the item under your cursor, and the app in a window beside the game"
 edition = "2021"
 publish = false
 
