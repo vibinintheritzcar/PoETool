@@ -1,6 +1,9 @@
 // Loot verdict: keep, sell, salvage or equip, for this character, with a short reason.
 import { describe, getCharacter } from "../character/store.ts";
+import { loadModTiers } from "../data/gameData.ts";
 import { formatPrice, type PriceAnswer } from "../data/prices.ts";
+import { describeTiers, modTiers, type ModTierData } from "../items/modTiers.ts";
+import { parseItemText } from "../items/parse.ts";
 import { askJson } from "./agent.ts";
 
 export type VerdictKind = "equip" | "keep" | "sell" | "salvage" | "vendor";
@@ -30,8 +33,20 @@ export function parseVerdict(reply: string): Omit<Verdict, "cost"> | undefined {
   }
 }
 
+/** The worked-out tier of each mod, for an item copied with plain Ctrl+C (Ctrl+Alt+C copies carry their own). */
+export function tierNotes(itemText: string, data: ModTierData): string[] {
+  try {
+    const item = parseItemText(itemText);
+    const lines = describeTiers(item, modTiers(data, item));
+    return lines.length ? ["Mod tiers worked out from the game data (T1 is the best this base can roll; lines not listed are unknown):", ...lines.map((l) => `- ${l}`)] : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function judgeItem(itemText: string, price: PriceAnswer | undefined, signal?: AbortSignal): Promise<Verdict> {
   const character = getCharacter();
+  const tiers = await loadModTiers().then((data) => tierNotes(itemText, data)).catch(() => []);
   const prompt = [
     "Judge this item for my character. Reply with only a JSON object:",
     '{"verdict": "equip" | "keep" | "sell" | "salvage" | "vendor", "headline": "one short sentence", "reasons": ["2-3 short reasons"]}',
@@ -45,6 +60,7 @@ export async function judgeItem(itemText: string, price: PriceAnswer | undefined
     "",
     "The item, as copied from the game:",
     itemText.slice(0, 4000),
+    ...(tiers.length ? ["", ...tiers] : []),
   ].join("\n");
   const { value, cost } = await askJson(prompt, parseVerdict, "The model's answer wasn't a verdict. Try again, or pick another model.", signal);
   return { ...value, cost };

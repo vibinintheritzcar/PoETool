@@ -168,6 +168,13 @@
   border-radius: 4px;
   padding: 1px 4px;
   vertical-align: 1px;
+  white-space: nowrap;
+}
+
+/* Roll range after a worked-out tier (plain Ctrl+C pastes): "T2 · 40–49". */
+.tt-roll {
+  font-variant-numeric: tabular-nums;
+  color: #6f685c;
 }
 
 .tt-range { color: #8a8274; }

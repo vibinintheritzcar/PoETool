@@ -43,7 +43,6 @@ import {
   refund,
   refundSet,
   searchNodes,
-  statLines,
   sumStats,
   totalPoints,
   type AllocMode,
@@ -53,7 +52,7 @@ import {
   type TreeGraph,
   type WalkContext,
 } from "../tree/graph.ts";
-import { isJewel, jewelLines, parseJewel } from "../tree/jewels.ts";
+import { isJewel, jewelLines, jewelRadii, parseJewel, treeStatLines } from "../tree/jewels.ts";
 import { parseItemText } from "../items/parse.ts";
 import { loadTreeArt, type TreeArt } from "../tree/art.ts";
 import { exportLoadouts, importLoadouts } from "../tree/backup.ts";
@@ -416,17 +415,18 @@ function ComparePane({ graph, a, b, loadouts }: { graph: TreeGraph; a: Loadout; 
 /** Everything the active loadout gives, added up. */
 function TotalsPane({ graph, loadout, ascNodes }: { graph: TreeGraph; loadout: Loadout; ascNodes: AscendancyNode[] }) {
   const keystones = loadout.nodes.map((id) => graph.nodes.get(id)).filter((n): n is PassiveNode => n?.kind === "k");
-  const { totals, setTotals } = useMemo(() => {
+  const { totals, setTotals, jewelNotes } = useMemo(() => {
     const sets = setsOf(loadout);
     const attrs = attrsOf(loadout);
-    const jewels = Object.entries(loadout.jewels ?? {})
-      .filter(([id]) => loadout.nodes.includes(Number(id)))
-      .flatMap(([, j]) => jewelLines(parseJewel(j)));
     const add = (lines: string[]) => [...sumStats(lines)].map(([t, v]) => formatStat(t, v)).sort((x, y) => x.localeCompare(y));
     const main = loadout.nodes.filter((id) => !sets.has(id) && graph.nodes.get(id)?.kind !== "k");
+    // Jewels add their own mods once, and change the passives in their radius wherever those are.
+    const opts = { attrs, jewels: loadout.jewels, allocated: loadout.nodes };
+    const tree = treeStatLines(graph, main, { ...opts, own: true });
     return {
-      totals: add([...statLines(graph, main, attrs), ...ascNodes.flatMap((n) => n.stats), ...jewels]),
-      setTotals: ([1, 2] as const).map((set) => add(statLines(graph, loadout.nodes.filter((id) => sets.get(id) === set), attrs))),
+      totals: add([...tree.lines, ...ascNodes.flatMap((n) => n.stats)]),
+      setTotals: ([1, 2] as const).map((set) => add(treeStatLines(graph, loadout.nodes.filter((id) => sets.get(id) === set), opts).lines)),
+      jewelNotes: tree.notes,
     };
   }, [graph, loadout, ascNodes]);
   const statCount = totals.length + setTotals[0].length + setTotals[1].length;
@@ -472,6 +472,11 @@ function TotalsPane({ graph, loadout, ascNodes }: { graph: TreeGraph; loadout: L
             ))}
           </ul>
         )}
+        {jewelNotes.map((n) => (
+          <p key={n} className="muted tree-note">
+            {n}
+          </p>
+        ))}
         {!statCount && !keystones.length && <p className="muted tree-empty">Take some passives and their stats add up here.</p>}
         {setTotals.map(
           (list, i) =>
@@ -639,6 +644,7 @@ export function TreePanel() {
     for (const [id, item] of jewelItems) if (item) m.set(id, RARITY_COLOR[item.rarity.toLowerCase()] ?? RARITY_COLOR.normal);
     return m;
   }, [jewelItems]);
+  const jewelRings = useMemo(() => (graph ? jewelRadii(graph, active?.jewels, active?.nodes ?? []) : undefined), [graph, active]);
   const ctx: WalkContext | undefined = start !== undefined ? { start, ascendancy: ascTree?.name, sets, mode } : undefined;
 
   const allocated = useMemo(() => new Set(active?.nodes ?? []), [active]);
@@ -1067,6 +1073,7 @@ export function TreePanel() {
             sets={sets}
             attrs={attrs}
             jewels={jewelColors}
+            jewelRadii={jewelRings}
             ascendancyLocked={(id) => {
               const n = graph.nodes.get(id);
               return !!n?.lock && n.lock !== ascTree?.name;

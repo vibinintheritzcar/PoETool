@@ -1,5 +1,6 @@
 // Game data from public/data/ (built by tools/data/build-data.mjs from RePoE). Each file is
 // fetched once, on first use, and kept in memory.
+import type { ModTierData } from "../items/modTiers.ts";
 
 export interface BaseItem {
   c: string;
@@ -95,6 +96,8 @@ export const loadItems = () => load<ItemData>("items.json");
 export const loadGems = () => load<{ built: string; gems: Record<string, GemSummary> }>("gems.json").then((d) => d.gems);
 export const loadGem = (id: string) => load<GemDetail>(`gems/${encodeURIComponent(id)}.json`);
 export const loadAugments = () => load<{ augments: Record<string, Augment> }>("augments.json").then((d) => d.augments);
+/** Prefixes and suffixes with their ranges (mod-tiers.json, about 30 KB gzipped): only fetched for a pasted magic or rare item. */
+export const loadModTiers = () => load<ModTierData>("mod-tiers.json");
 export const loadKeywords = () => load<{ keywords: Record<string, Keyword> }>("keywords.json").then((d) => d.keywords);
 
 /** A picture from the game files, fetched and cached by the Worker (worker/index.ts). */

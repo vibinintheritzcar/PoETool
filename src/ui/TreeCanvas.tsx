@@ -69,6 +69,8 @@ export interface TreeCanvasProps {
   attrs?: ReadonlyMap<number, Attribute>;
   /** Sockets with a jewel in them: socket id -> the jewel's colour. */
   jewels?: ReadonlyMap<number, string>;
+  /** Sockets whose jewel works in a radius: socket id -> radius in tree units (a ring on hover or select). */
+  jewelRadii?: ReadonlyMap<number, number>;
   /** The game's icons and frames; plain shapes until they load (and when zoomed far out). */
   art?: TreeArt;
   onHover: (id: number | undefined, at?: { x: number; y: number }) => void;
@@ -357,6 +359,21 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
         ctx.stroke();
       }
     }
+    // A radius jewel's reach, lightly, while its socket is hovered or selected.
+    for (const id of new Set([p.hovered, p.selected])) {
+      const reach = id !== undefined ? p.jewelRadii?.get(id) : undefined;
+      const n = reach && on(id!) ? graph.nodes.get(id!) : undefined;
+      if (!n || !reach) continue;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, reach, 0, Math.PI * 2);
+      ctx.globalAlpha = 0.06;
+      ctx.fillStyle = C.gold;
+      ctx.fill();
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = C.gold;
+      ctx.lineWidth = Math.max(6, 1.2 * px);
+      ctx.stroke();
+    }
     ctx.globalAlpha = 1;
     for (const ring of rings) {
       ctx.beginPath();
@@ -610,7 +627,7 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
   );
 
   // Redraw whenever what's shown changes.
-  useEffect(request, [request, props.art, props.allocated, props.ascAllocated, props.previewAdd, props.previewRemove, props.matches, props.compare, props.hovered, props.selected, props.ascendancy, props.start, props.sets, props.attrs, props.jewels]);
+  useEffect(request, [request, props.art, props.allocated, props.ascAllocated, props.previewAdd, props.previewRemove, props.matches, props.compare, props.hovered, props.selected, props.ascendancy, props.start, props.sets, props.attrs, props.jewels, props.jewelRadii]);
 
   // Size the canvas to its box, at the screen's pixel density.
   useEffect(() => {
