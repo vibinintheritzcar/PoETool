@@ -25,7 +25,7 @@ import {
   totalPoints,
   type TreeData,
 } from "../src/tree/graph.ts";
-import { draftsFromBuild } from "../src/tree/import.ts";
+import { draftsFromBuild, listMissing, missingPassives } from "../src/tree/import.ts";
 import { isJewel, jewelLines, parseJewel } from "../src/tree/jewels.ts";
 import {
   activeLoadout,
@@ -392,6 +392,25 @@ test("a PoB build imports as one loadout per stage, ascendancy split off", () =>
   assert.deepEqual(drafts[0].ascNodes, [50], "ascendancy start dropped");
   assert.equal(drafts[0].dropped, 1, "an id from another patch is counted");
   assert.equal(drafts[1].source, "https://pobb.in/abc");
+  assert.deepEqual(drafts[0].droppedIds, [12345]);
+});
+
+test("passives a newer tree removed are named from the tree the build was made for", () => {
+  const old = {
+    ...data.nodes,
+    12345: ["Iron Reflexes", "k", "", [], []],
+    777: ["Quick Feet", "n", "", [], []],
+    888: ["Start", "c", "", [], []],
+  } as typeof data.nodes;
+  const missing = missingPassives([2, 777, 888, 12345, 999], data.nodes, old);
+  assert.deepEqual(
+    missing.map((m) => m.name),
+    ["Iron Reflexes", "Quick Feet", "Passive 999"],
+    "keystones first, class starts left out, unknown ids still counted",
+  );
+  assert.equal(listMissing(missing), "Iron Reflexes, Quick Feet and Passive 999");
+  assert.equal(listMissing(missing, 1), "Iron Reflexes and 2 more");
+  assert.deepEqual(missingPassives([2, 3], data.nodes), []);
 });
 
 test("the chat's tree description names what's taken and the comparison", () => {

@@ -57,7 +57,7 @@ import { isJewel, jewelLines, parseJewel } from "../tree/jewels.ts";
 import { parseItemText } from "../items/parse.ts";
 import { loadTreeArt, type TreeArt } from "../tree/art.ts";
 import { exportLoadouts, importLoadouts } from "../tree/backup.ts";
-import { buildName, draftsFromBuild, type LoadoutDraft } from "../tree/import.ts";
+import { buildName, draftsFromBuild, listMissing, missingPassives, type LoadoutDraft } from "../tree/import.ts";
 import {
   activeLoadout,
   addLoadout,
@@ -130,6 +130,7 @@ function ImportBox({ tree, treeVersion, onDone }: { tree: Tree; treeVersion: str
   const [error, setError] = useState<string>();
   const [drafts, setDrafts] = useState<LoadoutDraft[]>();
   const backupInput = useRef<HTMLInputElement>(null);
+  const madeFor = useRef<{ version: string; nodes: Tree }>(undefined);
 
   async function read(code: string, source?: string, label?: string) {
     setBusy(true);
@@ -138,6 +139,11 @@ function ImportBox({ tree, treeVersion, onDone }: { tree: Tree; treeVersion: str
       const got = source ? { code, source } : await codeFromPaste(code);
       const b = await buildFromCode(got.code);
       const list = draftsFromBuild(b, tree, label ? `${label} (${buildName(b)})`.slice(0, 60) : buildName(b), got.source ?? source);
+      // A build from another patch: name what this tree lost, from the tree it was made for.
+      if (list.some((d) => d.dropped) && b.treeVersion && b.treeVersion !== treeVersion) {
+        const old = await loadTree(b.treeVersion).catch(() => undefined);
+        madeFor.current = old && old.version === b.treeVersion ? { version: old.version, nodes: old.nodes } : undefined;
+      } else madeFor.current = undefined;
       if (list.length === 1) finish(list);
       else setDrafts(list);
     } catch (e) {
@@ -148,10 +154,15 @@ function ImportBox({ tree, treeVersion, onDone }: { tree: Tree; treeVersion: str
   }
 
   function finish(list: LoadoutDraft[]) {
-    updateTreeState((s) => list.reduce((acc, { dropped: _dropped, ...d }) => addLoadout(acc, d), s));
-    const dropped = list.reduce((n, d) => n + d.dropped, 0);
+    updateTreeState((s) => list.reduce((acc, { dropped: _dropped, droppedIds: _ids, ...d }) => addLoadout(acc, d), s));
+    const missing = missingPassives([...new Set(list.flatMap((d) => d.droppedIds))], tree, madeFor.current?.nodes);
+    const from = madeFor.current ? `this ${formatPatch(madeFor.current.version)} build` : "this build";
     onDone(
-      `Imported ${list.length === 1 ? `"${list[0].name}"` : `${list.length} loadouts`}.${dropped ? ` ${dropped} passive${dropped === 1 ? "" : "s"} from another patch skipped.` : ""}`,
+      `Imported ${list.length === 1 ? `"${list[0].name}"` : `${list.length} loadouts`}.${
+        missing.length
+          ? ` ${missing.length} passive${missing.length === 1 ? "" : "s"} from ${from} ${missing.length === 1 ? "isn't" : "aren't"} in the ${formatPatch(treeVersion)} tree and ${missing.length === 1 ? "was" : "were"} left out: ${listMissing(missing)}.${madeFor.current ? ` Switch Patch to ${formatPatch(madeFor.current.version)} to see it as made.` : ""}`
+          : ""
+      }`,
     );
   }
 
@@ -593,7 +604,7 @@ export function TreePanel() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(undefined), 4000);
+    const t = window.setTimeout(() => setToast(undefined), Math.max(4000, toast.length * 70));
     return () => window.clearTimeout(t);
   }, [toast]);
 
