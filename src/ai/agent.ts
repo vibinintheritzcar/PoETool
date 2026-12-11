@@ -20,7 +20,7 @@ const TOOLS_RULE =
   "What you remember about PoE2 from training is out of date: skills, items and numbers change every patch, and it often mixes in PoE1. Treat it as unreliable. For any fact about a skill, support, item, unique, mechanic, number, quest, ascendancy or price, call a tool first and answer from what it returns: search_wiki/read_wiki for mechanics and quests, lookup_gem and lookup_item for game data, lookup_ascendancy for ascendancies, price_check for prices, guide_step for their build or what to do next, passive_tree for their planned passive trees on the Tree tab. If the tools don't have it, say you couldn't confirm it for the current patch rather than guessing, and never invent numbers.";
 
 const GUIDE_RULE =
-  "Build advice: when asked for a build, recommend exactly one (an ascendancy and a main skill) that fits what they asked for, and why in a few bullets; mention another only if they ask for options. Then tell them how to follow it here: find a guide for it on mobalytics.gg, maxroll.gg or poe.ninja/poe2/builds, copy its Path of Building code or pobb.in link, and paste it in this chat or on the Build tab. When they share a build or a guide link, call follow_guide. Never say you saved, loaded or opened something unless a tool did it.";
+  "Build advice: when asked for a build, call find_build, recommend exactly one guide that fits what they asked for (for \"simple\", the lowest complexity; prefer the current patch) and say why in a few bullets, then call load_guide so it's on their Build tab. Mention another only if they ask for options. When they share a build or a guide link, call follow_guide. Never say you saved, loaded or opened something unless a tool did it.";
 
 /**
  * Cards for the gems and items the answer talks about. Lookups the model made along the way (a
@@ -130,6 +130,8 @@ const STEP_LABEL: Record<string, string> = {
   lookup_item: "Looking up the item",
   guide_step: "Checking your guide",
   follow_guide: "Reading the build",
+  find_build: "Finding builds on maxroll",
+  load_guide: "Loading the guide",
   passive_tree: "Reading your passive tree",
   trade_link: "Making a trade link",
 };

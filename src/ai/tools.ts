@@ -21,6 +21,7 @@ export type Card =
   | { kind: "base"; name: string }
   | { kind: "prices"; prices: PriceAnswer[] }
   | { kind: "trade"; url: string; label: string }
+  | { kind: "link"; url: string; label: string }
   | { kind: "wiki"; title: string; url: string }
   | { kind: "unique"; name: string };
 
@@ -52,6 +53,25 @@ function findGuideCode(text: string): string | undefined {
   if (pobb) return pobb;
   // PoB codes are long URL-safe base64.
   return /[A-Za-z0-9_-]{200,}={0,2}/.exec(text)?.[0];
+}
+
+/** Reads a build (maxroll or pobb.in link, or PoB code) and makes it the player's Build-tab guide. */
+async function saveGuide(found: string): Promise<{ ok: boolean; text: string }> {
+  try {
+    const { code, source } = await codeFromPaste(found);
+    const build = await buildFromCode(code);
+    setBuildState({ guide: { code, source, added: new Date().toISOString().slice(0, 10) }, stage: undefined, ticks: [], via: undefined });
+    const c = getCharacter();
+    if (!c.class && build.className) updateCharacter({ class: build.className, ascendancy: c.ascendancy ?? build.ascendancy });
+    return {
+      ok: true,
+      text: `Saved as the player's guide on the Build tab: ${[build.ascendancy, build.className].filter(Boolean).join(" ")}${
+        build.mainSkill ? `, main skill ${build.mainSkill}` : ""
+      }, ${build.stages.length} stage${build.stages.length === 1 ? "" : "s"} (${build.stages.map((s) => s.title).join(", ")}). Tell them the Build tab now shows their next gems, passives and gear, and "See it on the tree" shows the passives on the Tree tab. Call guide_step if they want to know what to do next.`,
+    };
+  } catch (e) {
+    return { ok: false, text: `Couldn't read that build (${e instanceof Error ? e.message : "unknown error"}). Nothing was saved.` };
+  }
 }
 
 const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: "object", properties, required });
@@ -142,6 +162,25 @@ export const TOOL_SPECS: ToolSpec[] = [
       description:
         "Makes the build in the player's latest message their guide on the Build tab, when that message has a maxroll guide or planner link, a pobb.in link or a Path of Building code. Call it when they share a build to follow, including a link to another guide site (mobalytics, poe.ninja): it says how to get that site's PoB code.",
       parameters: obj({}, []),
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "find_build",
+      description:
+        "Maxroll's PoE2 build guides that match what the player wants, with maxroll's 1-5 ratings (complexity: lower is simpler to play; also gearing, clearspeed, bossing, defence) and the patch each guide is for. Call it when they ask for a build to play. Then pick one and call load_guide.",
+      parameters: obj({
+        query: str("Class, ascendancy, skill or style words to match, e.g. 'warrior', 'minion', 'bow'. Empty for all guides"),
+      }),
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "load_guide",
+      description: "Makes a maxroll build guide (a slug from find_build) the player's guide on the Build tab, and gives them a link to it.",
+      parameters: obj({ slug: str("The guide's slug from find_build") }, ["slug"]),
     },
   },
   {
@@ -302,6 +341,58 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
     return { text: lines.filter(Boolean).join("\n") };
   },
 
+  async find_build(args) {
+    const res = await fetch("/api/maxroll/guides").catch(() => undefined);
+    if (!res?.ok) return { text: "Couldn't reach maxroll's guide list right now. Recommend a build by name and tell them to find its guide on maxroll.gg." };
+    const list = (await res.json()) as { slug: string; title: string; ascendancy?: string; patch?: string; tags: string[]; updated?: string }[];
+    const patch = (await loadTree().catch(() => undefined))?.version.replace("_", ".");
+    const current = (g: (typeof list)[number]) => !!patch && !!g.patch && new RegExp(`\\b${patch.replace(".", "\\.")}\\b`).test(g.patch);
+    const words = s(args.query).toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+    const asc = await loadAscendancies().catch(() => undefined);
+    const classOf = (name?: string) => asc?.ascendancies.find((a) => a.name === name)?.className ?? name;
+    const score = (g: (typeof list)[number]) => {
+      const hay = `${g.title} ${g.ascendancy ?? ""} ${classOf(g.ascendancy) ?? ""} ${g.tags.join(" ")}`.toLowerCase();
+      return words.filter((w) => hay.includes(w)).length;
+    };
+    const ranked = list
+      .map((g) => ({ g, hit: score(g) }))
+      .filter((x) => !words.length || x.hit > 0)
+      .sort((a, b) => b.hit - a.hit || Number(current(b.g)) - Number(current(a.g)));
+    if (!ranked.length) return { text: `No maxroll guide matches "${s(args.query)}". Try fewer words, or a class name.` };
+    // Ratings live in each guide's planner: fetch them for the best few (our Worker caches both).
+    const top = ranked.slice(0, 8);
+    const ratings = await Promise.all(
+      top.map(async ({ g }) => {
+        try {
+          const page = (await (await fetch(`/api/maxroll/guide/${g.slug}`)).json()) as { planners?: string[] };
+          if (!page.planners?.length) return undefined;
+          // "?r=1": a cache key of its own, so planners cached before ratings were kept don't hide them.
+          const p = (await (await fetch(`/api/maxroll/planner/${page.planners[0]}?r=1`)).json()) as { rating?: Record<string, number> };
+          return p.rating;
+        } catch {
+          return undefined;
+        }
+      }),
+    );
+    const lines = top.map(({ g }, i) => {
+      const r = ratings[i];
+      return `- ${g.title} | ${[g.ascendancy, classOf(g.ascendancy) !== g.ascendancy ? classOf(g.ascendancy) : ""].filter(Boolean).join(", ")} | ${
+        current(g) ? `current patch (${g.patch})` : `OLDER PATCH: ${g.patch ?? "unknown"}`
+      } | ${g.tags.join(", ") || "no tags"}${r ? ` | ratings: ${Object.entries(r).map(([k, v]) => `${k} ${v}/5`).join(", ")}` : ""} | slug: ${g.slug}`;
+    });
+    return {
+      text: `Maxroll build guides${words.length ? ` matching "${s(args.query)}"` : ""} (${ranked.length} found, best ${top.length} shown):\n${lines.join("\n")}\nPrefer current-patch guides. For "simple" or "don't want to think", pick the lowest complexity. Recommend ONE and call load_guide with its slug.`,
+    };
+  },
+
+  async load_guide(args) {
+    const slug = s(args.slug).toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-]{2,100}$/.test(slug)) return { text: "That isn't a guide slug from find_build." };
+    const url = `https://maxroll.gg/poe2/build-guides/${slug}`;
+    const r = await saveGuide(url);
+    return r.ok ? { ...r, cards: [{ kind: "link", url, label: "Open the guide on maxroll" }] } : r;
+  },
+
   async follow_guide() {
     const found = findGuideCode(lastUserText);
     if (!found) {
@@ -312,20 +403,8 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
         } Then they can paste it here in the chat or on the Build tab.`,
       };
     }
-    try {
-      const { code, source } = await codeFromPaste(found);
-      const build = await buildFromCode(code);
-      setBuildState({ guide: { code, source, added: new Date().toISOString().slice(0, 10) }, stage: undefined, ticks: [], via: undefined });
-      const c = getCharacter();
-      if (!c.class && build.className) updateCharacter({ class: build.className, ascendancy: c.ascendancy ?? build.ascendancy });
-      return {
-        text: `Saved as the player's guide on the Build tab: ${[build.ascendancy, build.className].filter(Boolean).join(" ")}${
-          build.mainSkill ? `, main skill ${build.mainSkill}` : ""
-        }, ${build.stages.length} stage${build.stages.length === 1 ? "" : "s"} (${build.stages.map((s) => s.title).join(", ")}). Tell them the Build tab now shows their next gems, passives and gear, and "See it on the tree" shows the passives on the Tree tab. Call guide_step if they want to know what to do next.`,
-      };
-    } catch (e) {
-      return { text: `Couldn't read that build (${e instanceof Error ? e.message : "unknown error"}). Nothing was saved. Ask them to copy the code again.` };
-    }
+    const { ok: _ok, ...r } = await saveGuide(found);
+    return r;
   },
 
   async trade_link(args) {
