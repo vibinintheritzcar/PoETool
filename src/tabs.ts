@@ -53,7 +53,7 @@ export const TABS: Tab[] = [
     label: "Ascendancies",
     question: "Which ascendancies were added or reworked, and what does each tree do?",
     how: [
-      "Browse all 22 ascendancy trees from the current patch.",
+      "Browse every ascendancy tree in the current patch.",
       "Filter to new and reworked ascendancies with before/after stat diffs.",
       "Click nodes to test an 8-point path.",
     ],

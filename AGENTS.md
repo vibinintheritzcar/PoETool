@@ -65,6 +65,7 @@ owner's say-so.
 | `overlay/` | M4 Windows overlay (Tauri 2 tray app, Rust): hotkey (keys or a mouse button) → Ctrl+C in game → shows `#/overlay`. See `overlay/README.md` |
 | `tests/` | `node --test` unit tests, written in TypeScript |
 | `wrangler.jsonc` | Cloudflare config: Worker `poetool`, domain poe2.ritzcar.dev |
+| `public/_headers` | Security headers for the app's files: a Content-Security-Policy that lets the page talk only to itself, OpenRouter and the overlay bridge. Add any new outside host the browser must reach here, or it will be blocked |
 | `tools/deploy/` | Pinned wrangler for CI. PR previews use the base branch's copy |
 | `.github/workflows/` | `ci.yml` (tests, build, PR preview), `deploy.yml` (main → live), `overlay.yml` (overlay installer; tag `overlay-v*` → GitHub release) |
 
