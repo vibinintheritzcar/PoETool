@@ -50,11 +50,14 @@ owner's say-so.
 | `src/build/` | Build tab logic: `pob.ts` decodes PoB codes and reads stages (trees, skill sets, item sets paired by title), `pobItem.ts` PoB item text, `compare.ts` what's left (gems, nearest passives), `store.ts` guide/own build/ticks in localStorage, `load.ts` pobb.in and the tree |
 | `src/ui/BuildPanel.tsx` | The Build tab |
 | `src/ascendancies/data.ts` | Ascendancy tree loader, class grouping and 8-point path planner |
+| `src/tree/` | Tree tab logic: `graph.ts` (the main tree as a graph: shortest-path allocate, refund without orphans, points, search, stat totals and compare), `store.ts` (loadouts in localStorage `ec.tree`, pure functions plus a hook), `import.ts` (PoB build → one loadout per stage, with its weapon sets, attribute picks and socketed jewels), `describe.ts` (the chat's `passive_tree` text), `art.ts` (loads the icon and frame atlases), `jewels.ts` (reads a socketed jewel, pasted or from PoB) |
+| `src/ui/TreePanel.tsx`, `src/ui/TreeCanvas.tsx` | The Tree tab (`#/tree`): toolbar, loadouts, import, compare and totals panes; the canvas renderer (batched paths, game art when zoomed in, pan/zoom/pinch, keyboard). `data-draw-ms` on the canvas is the last frame's draw time |
+| `public/data/tree-art/` | The game's passive icons and frames as WebP atlases plus `art.json`, from PoB's texture sheets by `tools/data/build-tree-art.py` (Python 3.14+ and Pillow; `pnpm data` runs it) |
 | `src/ui/AscendanciesPanel.tsx` | The Ascendancies tab: all current-patch trees, automatic patch-over-patch reworked/new diffs, 8-point planner |
 | `src/report/send.ts`, `src/ui/ReportBug.tsx` | "Report a bug" (top bar and overlay footer): the form, and what the app attaches (tab, browser, recent errors; character and last item only if ticked) |
 | `src/tonight/plan.ts` | Tonight: the market summary for the AI, the plan request (JSON) and its parser |
 | `src/ui/TonightPanel.tsx` | The Tonight tab: one sentence in, a checklist with prices out |
-| `public/data/tree.json`, `public/data/ascendancies.json` | Passive tree and ascendancy trees + patch diff from Path of Building (`tools/data/build-tree.mjs`, run by `pnpm data`) |
+| `public/data/tree.json`, `public/data/ascendancies.json` | Passive tree (names, stats, links, positions, line arcs, class starts) and ascendancy trees + patch diff from Path of Building (`tools/data/build-tree.mjs`, run by `pnpm data`) |
 | `src/data/wikiSnapshot.ts` | Search and read the wiki snapshot in the browser; unique item stats |
 | `public/data/wiki/` | The wiki snapshot (committed): `index.json` for search, `pages/<n>.json` text shards, `uniques.json` |
 | `tools/data/build-wiki.mjs` | Rebuilds the wiki snapshot (`pnpm wiki`), weekly and on patch day. `wikitext.mjs` turns wikitext into plain text |
@@ -72,12 +75,13 @@ pnpm dev          # app at http://localhost:5173
 pnpm test
 pnpm build        # typecheck + build into dist/
 pnpm worker:dev   # build, then run the Worker and app together with wrangler (needed for pictures)
-pnpm data         # rebuild public/data/ from RePoE, and the passive tree from Path of Building
+pnpm data         # rebuild public/data/ from RePoE, and the passive tree and its art from Path of Building (art needs Python 3.14+ with Pillow)
 pnpm wiki         # rebuild the wiki snapshot (5–8 minutes, polite)
 cd overlay && npm install && npm run dev   # the Windows overlay (needs Rust); see overlay/README.md
 ```
 
 ## Status
+- Tree tab (D9, 2026-12-10, the owner's call): the whole passive tree on a canvas with the game's icons and frames, search, click-to-allocate along the shortest path, refunds that never orphan nodes, points from level + quests, the class's ascendancy in the middle, named loadouts (`ec.tree`) with PoB/pobb.in/Build-tab import, and a compare view (only in A / only in B / both, stat differences). The chat reads it with `passive_tree`. Draws in under 5 ms a frame at every zoom (measured in Chrome, 1715×920 canvas). Weapon set passives (a `Main / Set I / Set II` switch; each set gets as many points as the quest points, the bigger one counts against the level's points as PoB counts it; keystones and sockets stay on the main tree), a Strength/Dexterity/Intelligence pick per Attribute node, and jewels pasted into taken sockets (their mods count in the totals; radius effects aren't worked out). All three come in from PoB imports too. Undo restores the last refund during the Tree visit. The import/export control can back up all loadouts as a local JSON file and import them as copies. Touch tested only by emulation, not on a real phone.
 - Loot tooltips link to the pasted item's base type on PoE2DB when the base can be identified.
 - Redesign ("Tooltip First", 2026-12-10): the game's item tooltip is the centrepiece and the verdict is stamped on it. Near-black panes, condensed caps, one gold accent. Built from three owner-approved mockups; see `docs/DESIGN.md`.
 - Ascendancies tab (D7, 2026-12-10): interactive browser for all current-patch ascendancy trees with automatic patch-over-patch new/reworked/removed diffs (auto-updates from `0.5` to `1.0` via `pnpm data` once PoB publishes `1_0`), 8-point path planning, and the chat's `lookup_ascendancy` tool.

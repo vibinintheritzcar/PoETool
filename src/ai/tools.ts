@@ -7,8 +7,11 @@ import { diffStage, progressFromBuild } from "../build/compare.ts";
 import { buildFromCode, loadTree } from "../build/load.ts";
 import { mainSkill, stageForLevel } from "../build/pob.ts";
 import { getBuildState } from "../build/store.ts";
+import { buildGraph, type TreeData } from "../tree/graph.ts";
+import { describeTree } from "../tree/describe.ts";
+import { getTreeState } from "../tree/store.ts";
 import { formatPrice, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
-import { loadWikiUniques, readWiki, searchWiki, type WikiUnique } from "../data/wikiSnapshot.ts";
+import { loadWikiUniques, readWiki, searchWiki, wikiSnapshotDate, type WikiUnique } from "../data/wikiSnapshot.ts";
 import { plainText } from "../items/markup.ts";
 import { tradeUrl } from "../items/trade.ts";
 import type { ToolSpec } from "./openrouter.ts";
@@ -116,6 +119,15 @@ export const TOOL_SPECS: ToolSpec[] = [
       parameters: obj({ name: str("Ascendancy or base class name, e.g. 'Blood Mage' or 'Martial Artist' (optional)") }),
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "passive_tree",
+      description:
+        "The player's active passive tree loadout from the Tree tab: class, ascendancy, points spent, keystones, notables and stat totals, plus how it differs from another saved loadout (the one they picked to compare, or compare_with).",
+      parameters: obj({ compare_with: str("Name of another saved loadout to compare against (optional)") }),
+    },
+  },
 ];
 
 type Args = Record<string, unknown>;
@@ -145,12 +157,12 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
 
   async search_wiki(args) {
     const results = await searchWiki(s(args.query).slice(0, 200));
-    return { text: results.length ? results.map((r) => `${r.title}: ${r.summary}`).join("\n") : "No wiki pages found. Try other words, or answer from what you know and say you couldn't check." };
+    return { text: results.length ? results.map((r) => `${r.title}: ${r.summary}`).join("\n") : `No matching pages in the PoE2 wiki snapshot dated ${await wikiSnapshotDate()}. Try another search or a relevant game data tool. If you still cannot verify the fact, say what you could not verify and give the snapshot date.` };
   },
 
   async read_wiki(args) {
     const p = await readWiki(s(args.title).slice(0, 200));
-    if (!p) return { text: "No wiki page with that title. Use search_wiki for the exact title." };
+    if (!p) return { text: `That page is missing from the PoE2 wiki snapshot dated ${await wikiSnapshotDate()}. Try search_wiki for the exact title. If you still cannot verify the fact, say what you could not verify and give the snapshot date.` };
     return {
       text: `${p.title} (${p.url}, copy from ${p.built})\n${p.text}${p.truncated ? "\n[page shortened]" : ""}`,
       cards: [{ kind: "wiki", title: p.title, url: p.url }],
@@ -261,6 +273,12 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
     const q = { name: s(args.name) || undefined, type: s(args.type) || undefined };
     const label = q.name ? `${q.name} on trade` : `${q.type} on trade`;
     return { text: `Gave the player a trade search button (${league}).`, cards: [{ kind: "trade", url: tradeUrl(league, q), label }] };
+  },
+
+  async passive_tree(args) {
+    const [tree, asc] = await Promise.all([loadTree(), loadAscendancies()]);
+    const text = describeTree(buildGraph(tree as unknown as TreeData), asc.ascendancies, getTreeState(), getCharacter().level, s(args.compare_with) || undefined);
+    return { text };
   },
 
   async lookup_ascendancy(args) {

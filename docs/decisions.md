@@ -100,3 +100,29 @@ and chose GitHub issues (over a Discord channel) as where reports land.
   honeypot field, and 3 reports a minute per address.
 - **Reports are public** (the repo is), so the form says so, and player text is put in code blocks
   so it can't mention people or embed links and images.
+
+## D9. A full passive tree with saved loadouts (2026-12-10)
+The owner asked for a full interactive passive tree on 2026-12-10, because players couldn't explore
+the tree or keep different loadouts to compare. This was the owner's call, ahead of guild feedback
+like D3 to D5, and it overrides "one part at a time" and "don't bring back old parts" for this
+feature. The v0 archive's tree was looked at for ideas only; no PoB engine came back.
+
+- **A Tree tab (`#/tree`)** drawn on one canvas from `public/data/tree.json`, which now carries
+  node positions, the lines between them (arcs included) and the class starts. The chosen
+  ascendancy sits in the empty middle, as in game, from `ascendancies.json`.
+- **The game's own art.** The owner asked for the nodes to look as they do in game, so
+  `tools/data/build-tree-art.py` reads Path of Building's texture sheets once and commits two WebP
+  atlases (icons, frames). A new data source, recorded in `docs/data-sources.md`. Far out, nodes
+  are plain dots; the art appears as you zoom in.
+- **Allocating works like PoB:** a click takes the shortest path from what you have; a click on a
+  taken passive refunds it and anything that only hung on it, so nothing is left cut off. Points
+  are level − 1 plus up to 24 quest points.
+- **Loadouts stay in the browser** (`ec.tree`): create, rename, duplicate, delete, import from a PoB
+  code, a pobb.in link or the Build tab's guide and own build (one loadout per stage), and compare
+  two (only in A, only in B, both, and the stats that differ).
+- **Weapon set passives, Attribute picks and jewels** (asked for the same day, after the first
+  version): points can go to weapon set I or II as in game (each set has as many points as the
+  quests gave; keystones and jewel sockets stay on the main tree), each Attribute node gives the
+  attribute picked, and a jewel can be pasted into a taken socket. PoB imports bring all three.
+  A jewel's radius effects on nearby passives aren't worked out.
+- **The chat sees it** through a `passive_tree` tool.

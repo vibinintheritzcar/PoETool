@@ -5,8 +5,12 @@
 //   node tools/data/build-tree.mjs        (pnpm data runs it after build-data.mjs)
 //
 // Output: public/data/tree.json
-//   { version, nodes: { "<id>": [name, kind, ascendancy, stats, links] } }
-//   kind: k keystone · n notable · s small · a attribute · j jewel socket · c class start · x ascendancy start
+//   { version, nodes: { "<id>": [name, kind, ascendancy, stats, links, x, y, extra?] }, edges, classes }
+//   kind: k keystone · n notable · s small · a attribute · j jewel socket · c class start ·
+//         x ascendancy start · m mastery picture (not a passive: no links)
+//   x, y: position on the tree (PoB units, the centre is 0,0). extra: { lock } for nodes only one
+//   ascendancy can take (Oracle). edges: the main tree's lines, [a, b] straight or [a, b, cx, cy]
+//   an arc (the short way round) about that centre. classes: class name -> start node id.
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,7 +39,17 @@ const prevTree = prevVersion
   : undefined;
 
 const kindOf = (n) =>
-  n.isKeystone ? "k" : n.isNotable ? "n" : n.isJewelSocket ? "j" : n.classStartIndex !== undefined ? "c" : n.isAscendancyStart ? "x" : n.isAttribute ? "a" : "s";
+  n.isKeystone ? "k" : n.isNotable ? "n" : n.isJewelSocket ? "j" : n.classesStart || n.classStartIndex !== undefined ? "c" : n.isAscendancyStart ? "x" : n.isOnlyImage ? "m" : n.isAttribute ? "a" : "s";
+
+// Where a node sits. PoB's group numbers count from 1 into the groups array.
+const groupOf = (n) => (Array.isArray(tree.groups) ? tree.groups[n.group - 1] : tree.groups?.[n.group]);
+function treePos(n) {
+  const g = groupOf(n);
+  if (!g) return { x: 0, y: 0 };
+  const r = tree.constants.orbitRadii[n.orbit] ?? 0;
+  const angle = tree.constants.orbitAnglesByOrbit?.[n.orbit]?.[n.orbitIndex] ?? (2 * Math.PI * n.orbitIndex) / (tree.constants.skillsPerOrbit[n.orbit] || 1);
+  return { x: g.x + r * Math.sin(angle), y: g.y - r * Math.cos(angle) };
+}
 
 const nodes = {};
 const links = new Map();
@@ -43,22 +57,71 @@ const link = (a, b) => {
   if (!links.has(a)) links.set(a, new Set());
   links.get(a).add(b);
 };
+const isPicture = (n) => !!n?.isOnlyImage;
 for (const [id, n] of Object.entries(tree.nodes)) {
   if (!n.name && n.classStartIndex === undefined) continue;
   for (const c of n.connections ?? []) {
+    // Mastery pictures sit in a group's middle; nothing paths through them.
+    if (isPicture(n) || isPicture(tree.nodes[c.id])) continue;
     link(Number(id), c.id);
     link(c.id, Number(id));
   }
 }
+const pos = new Map();
+const classes = {};
 for (const [id, n] of Object.entries(tree.nodes)) {
   if (!n.name && n.classStartIndex === undefined) continue;
-  nodes[id] = [n.name ?? "Start", kindOf(n), n.ascendancyName ?? "", n.stats ?? [], [...(links.get(Number(id)) ?? [])].filter((x) => tree.nodes[x])];
+  const p = treePos(n);
+  pos.set(Number(id), p);
+  const lock = n.unlockConstraint?.ascendancy;
+  nodes[id] = [
+    n.name ?? "Start",
+    kindOf(n),
+    n.ascendancyName ?? "",
+    n.stats ?? [],
+    [...(links.get(Number(id)) ?? [])].filter((x) => tree.nodes[x]),
+    Math.round(p.x),
+    Math.round(p.y),
+    ...(lock ? [{ lock }] : []),
+  ];
+  for (const c of n.classesStart ?? []) classes[c] = Number(id);
+}
+
+// The main tree's lines. A connection with an orbit is an arc of that orbit's radius (its sign
+// picks the side); two nodes on the same ring of one group follow the ring.
+const edges = [];
+const seenEdge = new Set();
+const r1 = (v) => Math.round(v);
+for (const [id, n] of Object.entries(tree.nodes)) {
+  if (!nodes[id] || n.ascendancyName || isPicture(n)) continue;
+  for (const c of n.connections ?? []) {
+    const m = tree.nodes[c.id];
+    if (!m || !nodes[c.id] || m.ascendancyName || isPicture(m)) continue;
+    const key = Math.min(Number(id), c.id) + "-" + Math.max(Number(id), c.id);
+    if (seenEdge.has(key)) continue;
+    seenEdge.add(key);
+    const a = pos.get(Number(id));
+    const b = pos.get(c.id);
+    const r = tree.constants.orbitRadii[Math.abs(c.orbit ?? 0)];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dist = Math.hypot(dx, dy);
+    if (c.orbit && r && dist > 0 && dist < 2 * r) {
+      const h = Math.sqrt(r * r - (dist * dist) / 4) * Math.sign(c.orbit);
+      edges.push([Number(id), c.id, r1(a.x + dx / 2 + (h * dy) / dist), r1(a.y + dy / 2 - (h * dx) / dist)]);
+    } else if (!c.orbit && n.group === m.group && n.orbit === m.orbit && n.orbit > 0) {
+      const g = groupOf(n);
+      edges.push([Number(id), c.id, r1(g.x), r1(g.y)]);
+    } else {
+      edges.push([Number(id), c.id]);
+    }
+  }
 }
 
 const built = new Date().toISOString().slice(0, 10);
 writeFileSync(
   join(ROOT, "public", "data", "tree.json"),
-  JSON.stringify({ source: `https://github.com/${REPO}`, licence: "MIT", version, built, nodes }),
+  JSON.stringify({ source: `https://github.com/${REPO}`, licence: "MIT", version, built, nodes, edges, classes }),
 );
 const count = (k) => Object.values(nodes).filter((n) => n[1] === k).length;
 console.log(`tree ${version}: ${Object.keys(nodes).length} nodes (${count("k")} keystones, ${count("n")} notables)`);

@@ -34,6 +34,12 @@ export interface BuildStage {
   /** The character level this stage is for, when the title says (Level 30, Act 3, Endgame…). */
   level?: number;
   nodes: number[];
+  /** Passives taken for one weapon set only: node id -> 1 or 2. */
+  weaponSets?: Record<number, 1 | 2>;
+  /** What Attribute nodes give: node id -> 1 Strength, 2 Dexterity, 3 Intelligence. */
+  attributes?: Record<number, 1 | 2 | 3>;
+  /** Jewels in sockets: socket node id -> PoB's item text. */
+  jewels?: Record<number, string>;
   skills: SkillGroup[];
   gear: GearSlot[];
 }
@@ -128,14 +134,35 @@ export function parseBuild(xml: string): Build {
   if (!root) throw new PobError("That isn't a Path of Building build.");
   const b = child(root, "Build");
 
-  const specs = childrenOf(child(root, "Tree"), "Spec").map((s, i) => ({
-    title: s.attrs.title || (i === 0 ? "Default" : `Tree ${i + 1}`),
-    version: s.attrs.treeVersion,
-    nodes: (s.attrs.nodes ?? "")
+  const idList = (v: string | undefined) =>
+    (v ?? "")
       .split(",")
       .map(Number)
-      .filter((n) => Number.isFinite(n) && n > 0),
-  }));
+      .filter((n) => Number.isFinite(n) && n > 0);
+  const itemText = new Map(childrenOf(child(root, "Items"), "Item").map((it) => [it.attrs.id, it.text]));
+  const specs = childrenOf(child(root, "Tree"), "Spec").map((s, i) => {
+    const weaponSets: Record<number, 1 | 2> = {};
+    for (const set of [1, 2] as const) for (const id of idList(child(s, `WeaponSet${set}`)?.attrs.nodes)) weaponSets[id] = set;
+    const attributes: Record<number, 1 | 2 | 3> = {};
+    const over = child(child(s, "Overrides"), "AttributeOverride");
+    (["strNodes", "dexNodes", "intNodes"] as const).forEach((k, a) => {
+      for (const id of idList(over?.attrs[k])) attributes[id] = (a + 1) as 1 | 2 | 3;
+    });
+    const jewels: Record<number, string> = {};
+    for (const sock of childrenOf(child(s, "Sockets"), "Socket")) {
+      const text = itemText.get(sock.attrs.itemId);
+      if (Number(sock.attrs.nodeId) > 0 && text) jewels[Number(sock.attrs.nodeId)] = text;
+    }
+    const some = <T extends object>(o: T) => (Object.keys(o).length ? o : undefined);
+    return {
+      title: s.attrs.title || (i === 0 ? "Default" : `Tree ${i + 1}`),
+      version: s.attrs.treeVersion,
+      nodes: idList(s.attrs.nodes),
+      weaponSets: some(weaponSets),
+      attributes: some(attributes),
+      jewels: some(jewels),
+    };
+  });
   const skillSetsXml = childrenOf(child(root, "Skills"), "SkillSet");
   // Old exports put <Skill> straight under <Skills>.
   const skillSets = (skillSetsXml.length ? skillSetsXml : [child(root, "Skills")].filter((n): n is XmlNode => !!n)).map((set, i) => ({
@@ -158,7 +185,7 @@ export function parseBuild(xml: string): Build {
     // Empty groups stay, so mainSocketGroup still points at the right one.
   }));
   const itemsXml = child(root, "Items");
-  const items = new Map(childrenOf(itemsXml, "Item").map((it) => [it.attrs.id, it.text]));
+  const items = itemText;
   const itemSets = childrenOf(itemsXml, "ItemSet").map((set, i) => ({
     title: set.attrs.title || (i === 0 ? "Default" : `Gear ${i + 1}`),
     gear: childrenOf(set, "Slot")
@@ -174,6 +201,7 @@ export function parseBuild(xml: string): Build {
       title,
       level: levelFromTitle(title),
       nodes: spec.nodes,
+      ...("weaponSets" in spec ? { weaponSets: spec.weaponSets, attributes: spec.attributes, jewels: spec.jewels } : {}),
       skills: pair(skillSets, spec.title, i)?.groups ?? [],
       gear: pair(itemSets, spec.title, i)?.gear ?? [],
     };
