@@ -25,10 +25,14 @@ export interface Price {
   d?: number;
   cat: string;
   base?: string;
+  /** poe.ninja's id for the item's page ("exalted-orb"). */
+  id?: string;
 }
 
 export interface PriceList {
   league: string;
+  /** The league's name in poe.ninja's addresses ("runesofaldur"). */
+  slug?: string;
   updated: string;
   /** Exalted Orbs per Divine Orb. */
   exalted: number;
@@ -53,6 +57,7 @@ export interface Leagues {
 
 interface IndexLeague {
   name: string;
+  url?: string;
   hardcore: boolean;
   indexed: boolean;
   isPrivate: boolean;
@@ -92,14 +97,18 @@ export async function prices(league: string): Promise<PriceList> {
     getJson<{
       core: { rates: { exalted?: number } };
       lines: { id: string; primaryValue: number; volumePrimaryValue?: number; sparkline?: { totalChange?: number } }[];
-      items: { id: string; name: string; category: string }[];
+      items: { id: string; name: string; category: string; detailsId?: string }[];
     }>(`${BASE}/economy/exchange/current/overview?${q(type)}`).catch(() => undefined),
   );
   const stash = STASH.map((type) =>
     getJson<{
-      lines: { name: string; baseType?: string; primaryValue: number; listingCount?: number; corrupted?: boolean; sparkLine?: { totalChange?: number }; category?: string }[];
+      lines: { name: string; baseType?: string; primaryValue: number; listingCount?: number; corrupted?: boolean; sparkLine?: { totalChange?: number }; category?: string; detailsId?: string }[];
     }>(`${BASE}/economy/stash/current/item/overview?${q(type)}`).catch(() => undefined),
   );
+  // The league's name in poe.ninja's page addresses, for links to an item's page.
+  const slug = getJson<{ economyLeagues: IndexLeague[]; oldEconomyLeagues: IndexLeague[] }>(`${BASE}/data/index-state`)
+    .then((s) => [...s.economyLeagues, ...s.oldEconomyLeagues].find((l) => l.name === league)?.url)
+    .catch(() => undefined);
   const [ex, st] = await Promise.all([Promise.all(exchange), Promise.all(stash)]);
 
   const out: Record<string, Price> = {};
@@ -108,11 +117,18 @@ export async function prices(league: string): Promise<PriceList> {
   ex.forEach((data, i) => {
     if (!data) return;
     exalted ||= data.core?.rates?.exalted ?? 0;
-    const names = new Map(data.items.map((it) => [it.id, it.name]));
+    const items = new Map(data.items.map((it) => [it.id, it]));
     for (const line of data.lines) {
-      const name = names.get(line.id);
+      const item = items.get(line.id);
+      const name = item?.name;
       if (!name || out[name]) continue;
-      out[name] = { v: round(line.primaryValue), n: line.volumePrimaryValue ? Math.round(line.volumePrimaryValue) : undefined, d: line.sparkline?.totalChange, cat: EXCHANGE[i] };
+      out[name] = {
+        v: round(line.primaryValue),
+        n: line.volumePrimaryValue ? Math.round(line.volumePrimaryValue) : undefined,
+        d: line.sparkline?.totalChange,
+        cat: EXCHANGE[i],
+        ...(item.detailsId ? { id: item.detailsId } : {}),
+      };
     }
   });
   st.forEach((data, i) => {
@@ -120,8 +136,16 @@ export async function prices(league: string): Promise<PriceList> {
     for (const line of data.lines) {
       // Keep the uncorrupted price when both are listed.
       if (out[line.name] && line.corrupted) continue;
-      out[line.name] = { v: round(line.primaryValue), n: line.listingCount, d: line.sparkLine?.totalChange, cat: STASH[i], base: line.baseType };
+      out[line.name] = {
+        v: round(line.primaryValue),
+        n: line.listingCount,
+        d: line.sparkLine?.totalChange,
+        cat: STASH[i],
+        base: line.baseType,
+        ...(line.detailsId ? { id: line.detailsId } : {}),
+      };
     }
   });
-  return { league, updated: new Date().toISOString(), exalted, prices: out };
+  const url = await slug;
+  return { league, ...(url ? { slug: url } : {}), updated: new Date().toISOString(), exalted, prices: out };
 }

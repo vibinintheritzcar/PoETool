@@ -3879,6 +3879,42 @@ button.row-head {
   color: var(--gold);
 }
 
+/* "Prices from poe.ninja" opens the item's page there. */
+.credit-link,
+.v-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.credit-link:hover,
+.v-source:hover {
+  color: var(--gold);
+}
+
+.v-source {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.v-source svg {
+  width: 13px;
+  height: 13px;
+}
+
+a.price-name {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+a.price-name:hover {
+  color: var(--gold);
+}
+
 /* A gem's tooltip on hover (GemTip). */
 .gem-tip {
   cursor: help;

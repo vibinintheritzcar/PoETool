@@ -12,7 +12,13 @@ export function PriceTag({ price }: { price: PriceAnswer }) {
   const title = `${price.divine} divine · ${price.exalted} exalted · ${price.league}${price.listings ? ` · ${price.listings} listed` : ""}`;
   return (
     <span className={`price${price.thin ? " price-thin" : ""}`} title={title}>
-      <span className="price-name">{price.name}</span>
+      {price.url ? (
+        <a className="price-name" href={price.url} target="_blank" rel="noreferrer" title={`${price.name} on poe.ninja`}>
+          {price.name}
+        </a>
+      ) : (
+        <span className="price-name">{price.name}</span>
+      )}
       <span className="price-value">{price.name === "Divine Orb" ? `${Math.round(price.exalted)} ex` : formatPrice(price)}</span>
       {price.change !== undefined && Math.abs(price.change) >= 1 && (
         <span className={price.change > 0 ? "price-up" : "price-down"}>
@@ -64,7 +70,14 @@ export function CardView({ card }: { card: Card }) {
           {card.prices.map((p) => (
             <PriceTag key={p.name} price={p} />
           ))}
-          <span className="credit">Prices from poe.ninja</span>
+          {card.prices.length === 1 && card.prices[0].url ? (
+            <a className="credit credit-link" href={card.prices[0].url} target="_blank" rel="noreferrer">
+              Prices from poe.ninja
+              <ExternalLink size={12} aria-hidden="true" />
+            </a>
+          ) : (
+            <span className="credit">Prices from poe.ninja{card.prices.some((p) => p.url) ? ": click a name to open it there" : ""}</span>
+          )}
         </div>
       );
     case "trade":

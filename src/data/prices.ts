@@ -7,10 +7,14 @@ export interface Price {
   d?: number;
   cat: string;
   base?: string;
+  /** poe.ninja's id for the item's page. */
+  id?: string;
 }
 
 export interface PriceList {
   league: string;
+  /** The league's name in poe.ninja's addresses. */
+  slug?: string;
   updated: string;
   exalted: number;
   prices: Record<string, Price>;
@@ -40,6 +44,57 @@ export interface PriceAnswer {
   change?: number;
   /** Few listings: treat with care. */
   thin: boolean;
+  /** The item's page on poe.ninja. */
+  url?: string;
+}
+
+// poe.ninja's API categories -> the category in its page addresses (they differ for some).
+const CATEGORY_PAGE: Record<string, string> = {
+  Currency: "currency",
+  Fragments: "fragments",
+  Runes: "runes",
+  SoulCores: "soul-cores",
+  Essences: "essences",
+  Expedition: "expedition",
+  Ritual: "omens",
+  Delirium: "liquid-emotions",
+  Breach: "breach-catalyst",
+  Abyss: "abyssal-bones",
+  UncutGems: "uncut-gems",
+  LineageSupportGems: "lineage-support-gems",
+  Idols: "idols",
+  Verisium: "verisium",
+  UniqueWeapons: "unique-weapons",
+  UniqueArmours: "unique-armours",
+  UniqueAccessories: "unique-accessories",
+  UniqueFlasks: "unique-flasks",
+  UniqueJewels: "unique-jewels",
+  UniqueCharms: "unique-charms",
+  UniqueTablets: "unique-tablets",
+  UniqueSanctumRelics: "unique-relics",
+  PrecursorTablets: "precursor-tablets",
+};
+
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/** poe.ninja's address name for a league: given by the Worker, else worked out ("HC Runes of Aldur" -> "runesofaldurhc"). */
+export function leagueSlug(list: Pick<PriceList, "league" | "slug">): string {
+  if (list.slug) return list.slug;
+  const name = list.league.toLowerCase();
+  const hc = /^(hc|hardcore)\s+/.test(name) && name !== "hardcore";
+  return name.replace(/^(hc|hardcore)\s+/, "").replace(/[^a-z0-9]/g, "") + (hc ? "hc" : "");
+}
+
+/** The item's page on poe.ninja (uniques go by name and base, "redbeak-shortsword"), e.g. https://poe.ninja/poe2/economy/runesofaldur/currency/exalted-orb. */
+export function ninjaUrl(name: string, price: Pick<Price, "cat" | "id" | "base">, list: Pick<PriceList, "league" | "slug">): string | undefined {
+  const category = CATEGORY_PAGE[price.cat];
+  if (!category) return undefined;
+  return `https://poe.ninja/poe2/economy/${leagueSlug(list)}/${category}/${price.id ?? slugify(price.base ? `${name} ${price.base}` : name)}`;
 }
 
 let leaguesP: Promise<Leagues> | undefined;
@@ -133,6 +188,7 @@ export function toAnswer(name: string, price: Price, list: PriceList, lastLeague
     listings: price.n,
     change: price.d,
     thin: price.n !== undefined && price.n < 5,
+    url: ninjaUrl(name, price, list),
   };
 }
 
