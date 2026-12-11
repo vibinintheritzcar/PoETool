@@ -12,7 +12,7 @@ The owner and Claude went through every open idea, gap and bug on 2026-12-11 and
      the AI, with the player's key, only decides which notable or keystone to head for first,
      looking at the build's skill and at how maxroll guides for the same ascendancy order their
      points. Cached per guide. With no key: nearest first, labelled as a suggestion.
-2. **Screenshot hotkey (overlay).** A hotkey captures the screen the game is on (Windows Graphics
+2. ✅ **Screenshot hotkey (overlay)** (overlay 0.4.0, D18). A hotkey captures the screen the game is on (Windows Graphics
    Capture, so exclusive fullscreen isn't black), shrinks it, and opens the companion chat with the
    picture attached. It goes straight to OpenRouter with the player's key, never our server. Needs a
    model that reads pictures; say so when the chosen one can't. Reading the screen is passive; the

@@ -11,29 +11,51 @@ pub const DEFAULT_COMPANION: &str = "Ctrl+Shift+E";
 const SPARE_COMPANION: &str = "Ctrl+Shift+F";
 /// Tried in turn when the default companion hotkey is held by another program on this PC.
 pub const COMPANION_SPARES: [&str; 5] = [SPARE_COMPANION, "Ctrl+Shift+Q", "Ctrl+Shift+Backquote", "Alt+Backquote", "Ctrl+Alt+E"];
+/// Sends a screenshot of the game to the companion chat. Spares as for the companion.
+pub const DEFAULT_SHOT: &str = "Ctrl+Shift+S";
+const SPARE_SHOT: &str = "Ctrl+Alt+S";
+pub const SHOT_SPARES: [&str; 4] = [SPARE_SHOT, "Ctrl+Shift+P", "Ctrl+Shift+F12", "Alt+F12"];
 
-/// Which of the two hotkeys: the item copy, or the companion window.
+/// Which hotkey: the item copy, the companion window, or the screenshot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Which {
     Item,
     Companion,
+    Shot,
 }
 
 impl Which {
-    /// The page names them "item" and "companion"; anything else (an older page) means the item.
+    pub const ALL: [Which; 3] = [Which::Item, Which::Companion, Which::Shot];
+
+    /// The page names them "item", "companion" and "shot"; anything else (an older page) means the item.
     pub fn from_page(name: Option<&str>) -> Self {
-        if name == Some("companion") {
-            Which::Companion
-        } else {
-            Which::Item
+        match name {
+            Some("companion") => Which::Companion,
+            Some("shot") => Which::Shot,
+            _ => Which::Item,
         }
     }
 
-    pub fn other(self) -> Self {
+    pub fn page_name(self) -> &'static str {
         match self {
-            Which::Item => Which::Companion,
-            Which::Companion => Which::Item,
+            Which::Item => "item",
+            Which::Companion => "companion",
+            Which::Shot => "shot",
         }
+    }
+
+    /// What the hotkey does, for "Ctrl+Shift+E already …".
+    pub fn job(self) -> &'static str {
+        match self {
+            Which::Item => "shows the item window",
+            Which::Companion => "opens the companion window",
+            Which::Shot => "sends a screenshot to the chat",
+        }
+    }
+
+    /// The other hotkeys.
+    pub fn others(self) -> impl Iterator<Item = Which> {
+        Which::ALL.into_iter().filter(move |w| *w != self)
     }
 }
 
@@ -44,13 +66,15 @@ pub struct Settings {
     pub hotkey: String,
     /// Copy with Ctrl+Alt+C, which adds mod tiers and affix names.
     pub mod_tiers: bool,
-    /// Shows or hides the companion window. Never the same as `hotkey`.
+    /// Shows or hides the companion window. Never the same as another hotkey.
     pub companion_hotkey: String,
+    /// Captures the game's screen and attaches it in the companion chat.
+    pub shot_hotkey: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { hotkey: DEFAULT_HOTKEY.into(), mod_tiers: true, companion_hotkey: DEFAULT_COMPANION.into() }
+        Self { hotkey: DEFAULT_HOTKEY.into(), mod_tiers: true, companion_hotkey: DEFAULT_COMPANION.into(), shot_hotkey: DEFAULT_SHOT.into() }
     }
 }
 
@@ -160,12 +184,17 @@ impl Settings {
         s
     }
 
-    /// Puts hotkeys that can't be used back to their defaults, and keeps the two apart.
+    /// Puts hotkeys that can't be used back to their defaults, and keeps the three apart.
     fn tidy(&mut self) {
         self.hotkey = check_hotkey(&self.hotkey).unwrap_or_else(|_| DEFAULT_HOTKEY.into());
         self.companion_hotkey = check_hotkey(&self.companion_hotkey).unwrap_or_else(|_| DEFAULT_COMPANION.into());
+        self.shot_hotkey = check_hotkey(&self.shot_hotkey).unwrap_or_else(|_| DEFAULT_SHOT.into());
         if self.companion_hotkey == self.hotkey {
             self.companion_hotkey = if self.hotkey == DEFAULT_COMPANION { SPARE_COMPANION } else { DEFAULT_COMPANION }.into();
+        }
+        if self.shot_hotkey == self.hotkey || self.shot_hotkey == self.companion_hotkey {
+            let taken = [self.hotkey.clone(), self.companion_hotkey.clone()];
+            self.shot_hotkey = [DEFAULT_SHOT].into_iter().chain(SHOT_SPARES).find(|s| !taken.iter().any(|t| t == s)).unwrap_or(SPARE_SHOT).into();
         }
     }
 
@@ -173,6 +202,7 @@ impl Settings {
         match which {
             Which::Item => &self.hotkey,
             Which::Companion => &self.companion_hotkey,
+            Which::Shot => &self.shot_hotkey,
         }
     }
 
@@ -180,7 +210,13 @@ impl Settings {
         match which {
             Which::Item => self.hotkey = hotkey,
             Which::Companion => self.companion_hotkey = hotkey,
+            Which::Shot => self.shot_hotkey = hotkey,
         }
+    }
+
+    /// Another hotkey that already uses this combination, if any.
+    pub fn clash(&self, which: Which, hotkey: &str) -> Option<Which> {
+        which.others().find(|w| self.get(*w) == hotkey)
     }
 
     pub fn save(&self, path: &PathBuf) {
@@ -212,6 +248,20 @@ mod tests {
         assert_eq!(s.companion_hotkey, DEFAULT_COMPANION);
         assert_eq!(Which::from_page(Some("companion")), Which::Companion);
         assert_eq!(Which::from_page(None), Which::Item);
+    }
+
+    #[test]
+    fn the_screenshot_hotkey_keeps_apart_too() {
+        let mut s: Settings = serde_json::from_str(r#"{"hotkey": "Ctrl+Shift+S"}"#).unwrap();
+        s.tidy();
+        assert_eq!(s.shot_hotkey, "Ctrl+Alt+S");
+        assert_eq!(s.clash(Which::Shot, "Ctrl+Shift+S"), Some(Which::Item));
+        assert_eq!(s.clash(Which::Shot, "Ctrl+Shift+E"), Some(Which::Companion));
+        assert_eq!(Which::from_page(Some("shot")), Which::Shot);
+        for spare in SHOT_SPARES.iter().chain([DEFAULT_SHOT].iter()) {
+            assert_eq!(check_hotkey(spare).as_deref(), Ok(*spare));
+            assert!(spare.parse::<tauri_plugin_global_shortcut::Shortcut>().is_ok(), "{spare}");
+        }
     }
 
     #[test]

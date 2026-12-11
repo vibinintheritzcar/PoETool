@@ -273,3 +273,17 @@ and roll ranges without pressing Ctrl+Alt+C.
 - A line no mod explains, or that more than one mod could explain (a prefix and a suffix with the
   same text, a line that also belongs to a two-line mod, overlapping ranges), shows nothing. Items
   copied with Ctrl+Alt+C keep the game's tiers. The Loot verdict is told the tiers it found.
+
+## D18. The overlay's screenshot hotkey (2026-12-11)
+Roadmap item 2, on the owner's go-ahead. A third hotkey (Ctrl+Shift+S until changed; if another
+program holds it, the first free spare) sends a picture of the game to the companion's chat.
+
+- Captured with Windows Graphics Capture (`xcap` with `wgc`), the monitor under the cursor, with
+  the overlay's own windows hidden for it. Shrunk to 1600 px on its long side as a JPEG.
+- The picture is put in the chat's box, not sent: the player says what they want to know. The
+  chat warns when the chosen model can't read pictures.
+- It goes from the page to OpenRouter with the player's key. Never to our server, never saved.
+- Passive: nothing is sent to the game. An all-black capture isn't sent; the page explains
+  Windowed Fullscreen.
+- Not built yet: taking pictures on its own at level-ups or good drops (roadmap item 5 decides
+  when, once the overlay reads Client.txt).

@@ -2200,6 +2200,12 @@ button.row-head {
   border: 1px solid var(--line);
 }
 
+.chat-attached-warn {
+  margin: 0;
+  font-size: 13px;
+  color: var(--red);
+}
+
 /* ---- Gallery (#/gallery) ---- */
 .gallery {
   padding: 24px 28px;

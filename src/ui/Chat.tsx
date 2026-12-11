@@ -1,7 +1,7 @@
 import { ImagePlus, MessagesSquare, SendHorizontal, Settings2, SquarePen, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ask, HELPER_NAME, relevantCards } from "../ai/agent.ts";
-import { CreditError, forgetKey, FREE_ALLOWANCE, getModel, groupModels, isFreeOnly, loadModels, pickFreeModel, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
+import { CreditError, forgetKey, FREE_ALLOWANCE, getModel, groupModels, isFreeOnly, loadModels, pickFreeModel, readsImages, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
 import type { Card } from "../ai/tools.ts";
 import { CardList } from "./Cards.tsx";
 import { CHAT_SAVED_EVENT, CHAT_STORE, CHAT_SYNC_EVENT } from "../ai/chatStore.ts";
@@ -43,6 +43,30 @@ export function Greeting() {
 /** Other parts of the app (the Loot tab) can hand the chat a message or screenshot. */
 export function sendToChat(text: string, image?: string) {
   window.dispatchEvent(new CustomEvent("ec-chat-send", { detail: { text, image } }));
+}
+
+let attachedFromOutside: string | undefined;
+
+/**
+ * Puts a picture in the chat's box without sending it, so the player can say what they want to
+ * know (the overlay's screenshot hotkey). A chat that isn't drawn yet picks it up when it is.
+ */
+export function attachToChat(image: string) {
+  attachedFromOutside = image;
+  window.dispatchEvent(new CustomEvent("ec-chat-attach", { detail: { image } }));
+}
+
+/** False when the chosen model is known not to read pictures. */
+function useReadsImages(): boolean {
+  const [models, setModels] = useState<ModelInfo[]>();
+  const [model, setModelId] = useState(getModel);
+  useEffect(() => {
+    loadModels().then(setModels, () => {});
+    const on = () => setModelId(getModel());
+    window.addEventListener("ec-ai-model", on);
+    return () => window.removeEventListener("ec-ai-model", on);
+  }, []);
+  return readsImages(models, model);
 }
 
 function loadEntries(): Entry[] {
@@ -153,7 +177,12 @@ function ModelPicker() {
 export function Chat({ onClose }: { onClose?: () => void } = {}) {
   const [entries, setEntries] = useState<Entry[]>(loadEntries);
   const [input, setInput] = useState("");
-  const [image, setImage] = useState<string>();
+  const [image, setImage] = useState<string | undefined>(() => {
+    const img = attachedFromOutside;
+    attachedFromOutside = undefined;
+    return img;
+  });
+  const readsImagesNow = useReadsImages();
   const [busy, setBusy] = useState<string>();
   const [settings, setSettings] = useState(false);
   const abort = useRef<AbortController>(undefined);
@@ -231,6 +260,20 @@ export function Chat({ onClose }: { onClose?: () => void } = {}) {
     window.addEventListener("ec-chat-send", on);
     return () => window.removeEventListener("ec-chat-send", on);
   });
+
+  useEffect(() => {
+    const on = (e: Event) => {
+      const img = (e as CustomEvent<{ image: string }>).detail?.image;
+      if (img) {
+        attachedFromOutside = undefined;
+        setImage(img);
+        // Ready for the player to say what they want to know about it.
+        requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>(".chat-input textarea")?.focus());
+      }
+    };
+    window.addEventListener("ec-chat-attach", on);
+    return () => window.removeEventListener("ec-chat-attach", on);
+  }, []);
 
   async function attach(file: File | undefined | null) {
     if (file && file.type.startsWith("image/")) setImage(await imageToDataUrl(file));
@@ -343,6 +386,11 @@ export function Chat({ onClose }: { onClose?: () => void } = {}) {
               Remove
             </button>
           </div>
+        )}
+        {image && !readsImagesNow && (
+          <p className="chat-attached-warn" role="alert">
+            The chosen model can't read pictures. Pick one marked "images" in chat settings (the gear), or it will only see your words.
+          </p>
         )}
         <div className="composer">
         <button type="button" className="icon-btn" onClick={() => fileInput.current?.click()} aria-label="Attach a screenshot" title="Attach a screenshot">
