@@ -11,7 +11,7 @@
 
 <br />
 
-<img src="docs/screenshots/loot.png" alt="Exile Companion — Loot checker with game-accurate Exalted Orb tooltip, live poe.ninja price, character card, and AI chat" width="900" />
+<img src="docs/screenshots/loot.png" alt="Exile Companion — Loot tab: an Exalted Orb tooltip stamped Keep, what Keep means, its price, the AI's reasons, the 7-day trend and a trade search button" width="900" />
 
 </div>
 
@@ -25,7 +25,8 @@ Exile Companion brings the tabs players usually juggle between maps into one qui
 |---|---|
 | **Loot** | Paste any item (`Ctrl+C` → `Ctrl+V`, or `Ctrl+Alt+C` for mod tiers), drop a stash screenshot, or press your overlay hotkey in game. Shows the game-accurate tooltip + 2D art, live [poe.ninja](https://poe.ninja/poe2) price & 7-day trend, official trade search link, recent item history, and an AI keep/sell/equip verdict tailored to your character. |
 | **Build** | Paste any Path of Building code or `pobb.in` link. Tracks your current stage's missing gems, nearest passive notables & keystones, and guide gear against your character (or your own PoB export). |
-| **Ascendancies** | Interactive browser for every **PoE2 ascendancy tree** with automatic patch-over-patch **New / Reworked / Removed** diffs (currently comparing `0.4 → 0.5`, automatically updates to `0.5 → 1.0` when `pnpm data` runs on 1.0), a persisted 8-point shortest-path planner, and shareable `#/ascendancies/<slug>` links. |
+| **Tree** | The whole passive tree with the game's art: search, click to allocate along the shortest path, refunds that never orphan nodes, weapon set points, named loadouts imported from PoB, and a compare view. Switch between the 1.0 and 0.5 trees. |
+| **Ascendancies** | Interactive browser for every **PoE2 ascendancy tree** with automatic patch-over-patch **New / Reworked / Removed** diffs (comparing `0.5 → 1.0`), a persisted 8-point shortest-path planner, and shareable `#/ascendancies/<slug>` links. |
 | **Plan** | Type how long you have and what you want (*"An hour, I want currency"*). Generates a timed session checklist with priced sell/buy targets from current league prices. |
 | **Ask anything** | Always-on chat panel that looks up live poe.ninja prices, the PoE2 wiki snapshot, gems, base/unique items, ascendancy reworks, and your active build guide. |
 
@@ -33,11 +34,48 @@ Exile Companion brings the tabs players usually juggle between maps into one qui
 
 ## Feature Showcase
 
+The screenshots use one example character, a level 34 Deadeye. The AI answers in them are real answers from a free OpenRouter model.
+
+### Ask anything
+A chat on every tab. It looks up prices, the wiki, gems and items, and shows them as cards. It also knows your character and your build guide.
+
+<p align="center">
+  <img src="docs/screenshots/chat.png" alt="Exile Companion — Ask anything chat answering where to get Spirit and what a Divine Orb is worth, with a price card and wiki link, over the Build tab" width="900" />
+</p>
+
+### Build guide tracker
+Paste a guide's PoB code or a pobb.in link. The tab shows the next passives to take, the gems you still need and the guide's gear, for the stage that fits your level.
+
+<p align="center">
+  <img src="docs/screenshots/build.png" alt="Exile Companion — Build tab following a Deadeye Ice Shot guide: next notables, gems still to get, and the guide's bow" width="900" />
+</p>
+
+### Passive tree
+The 1.0 tree with the game's own icons. Plan loadouts, give points to each weapon set, and compare two loadouts.
+
+<p align="center">
+  <img src="docs/screenshots/tree.png" alt="Exile Companion — Tree tab showing a Deadeye loadout on the 1.0 passive tree with weapon set paths and a 1.0 / 0.5 patch switch" width="900" />
+</p>
+
 ### Ascendancies & Automatic Patch Rework Diffs
 Filter to newly added or reworked ascendancies, inspect exact before/after stat changes on reworked notables, plan an 8-point path on the radial tree (saved automatically in your browser), and share any tree directly to Discord with the **Link** button.
 
 <p align="center">
-  <img src="docs/screenshots/ascendancies.png" alt="Exile Companion — Ascendancies browser showing Martial Artist radial tree and notable inspector" width="900" />
+  <img src="docs/screenshots/ascendancies.png" alt="Exile Companion — Ascendancies tab: every 1.0 ascendancy, new ones marked, and Deadeye's reworked Gathering Winds with its 0.5 text struck out" width="900" />
+</p>
+
+### Session plan
+Say how long you'll play and what you want. You get a timed checklist, with things to sell priced from poe.ninja.
+
+<p align="center">
+  <img src="docs/screenshots/plan.png" alt="Exile Companion — Plan tab: a two-hour Act 3 checklist with minutes per step, priced sell targets and a tip" width="900" />
+</p>
+
+### First-run tour
+New players get a short tour that walks through checking an item, filling in a character, the free AI helper and the other tabs.
+
+<p align="center">
+  <img src="docs/screenshots/tour.png" alt="Exile Companion — the first-run tour's step 1, Check any item, pointing at the paste box" width="900" />
 </p>
 
 ### Windows Desktop Overlay
