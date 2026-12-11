@@ -72,8 +72,8 @@ A tray app with two windows and three hotkeys:
   openrouter.ai loads there, and it returns to `poe2.ritzcar.dev/?code=…`, which goes back to the
   companion. Not yet tried end to end in 0.3 (signing in needs the owner); if a sign-in provider
   refuses the embedded window, a pasted key works ("I have an OpenRouter key to paste").
-- The pages may call exactly six commands, `hide_overlay`, `open_external`, `listen_for_hotkey`,
-  `set_hotkey`, `show_companion` and `set_log_path` (`src-tauri/capabilities/overlay.json`), and only from
+- The pages may call exactly seven commands, `hide_overlay`, `open_external`, `listen_for_hotkey`,
+  `set_hotkey`, `show_companion`, `set_log_path` and `install_update` (`src-tauri/capabilities/overlay.json`), and only from
   poe2.ritzcar.dev or localhost.
 - Settings (the three hotkeys, mod tiers, where the game's log is) are saved to
   `%APPDATA%\dev.ritzcar.poe2.overlay\settings.json`. The companion window is built the first time
@@ -115,8 +115,23 @@ set EC_SHOT_OUT=%TEMP%\ec-shot.jpg
 cargo test --manifest-path src-tauri/Cargo.toml real_capture -- --ignored --nocapture
 ```
 
+## Updates (since 0.6.0, D21)
+The overlay checks `https://github.com/vibinintheritzcar/PoETool/releases/latest/download/latest.json`
+when it starts and every 6 hours (release builds only). When there's a newer version, the companion
+and item windows show "Update to …" and the tray menu shows the same item (otherwise "Check for
+updates"). One click downloads the installer, checks its signature against the public key in
+`tauri.conf.json` (`plugins.updater.pubkey`), installs it without questions (`installMode: passive`)
+and starts the new version. Settings stay. Pages call it with `install_update`.
+
+**The signing key** is separate from Windows code signing. The private key and its password are the
+repo secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; the owner's copy
+is in `%USERPROFILE%\.tauri\exile-companion-updater.key` (and `.password`). Keep a backup: without
+the key, installed overlays won't take updates any more, and players must reinstall by hand. A new
+key also needs a manual reinstall (the public key is built into each installed overlay).
+
 ## Release
-`npm run build` makes `src-tauri/target/release/bundle/nsis/*.exe`. CI (`.github/workflows/overlay.yml`)
+`npm run build` makes `src-tauri/target/release/bundle/nsis/*.exe` (and, with the signing key in
+the environment, `*.exe.sig`). CI (`.github/workflows/overlay.yml`)
 builds it on every change; push a tag `overlay-v<version>` (bump `version` in
-`src-tauri/tauri.conf.json` and `Cargo.toml` first) to publish it as a GitHub release. The
+`src-tauri/tauri.conf.json` and `Cargo.toml` first) to publish it as a GitHub release, with `latest.json` for the updater. The
 installer isn't signed, so SmartScreen warns once ("More info", then "Run anyway").

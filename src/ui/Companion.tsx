@@ -5,6 +5,7 @@ import { invokeOverlay, lastShot, OVERLAY_LEVEL_EVENT, OVERLAY_SHOT_EVENT, readL
 import { getCharacter, updateCharacter } from "../character/store.ts";
 import { cardChange } from "../tree/levelNudge.ts";
 import { LevelNudge, noteLogLevel } from "./LevelNudge.tsx";
+import { OverlayUpdate } from "./OverlayUpdate.tsx";
 import { BuildPanel } from "./BuildPanel.tsx";
 import { CharacterCard } from "./CharacterCard.tsx";
 import { attachToChat, Chat } from "./Chat.tsx";
@@ -233,6 +234,7 @@ export function Companion({ connectError }: { connectError?: string }) {
             </button>
           </>
         )}
+        <OverlayUpdate update={app.update} />
         <button type="button" className="overlay-change overlay-report" onClick={() => setReportOpen(true)} aria-label="Report a bug" title="Report a bug">
           <Bug size={13} aria-hidden="true" />
         </button>

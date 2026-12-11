@@ -1,5 +1,6 @@
 import { Bug, PanelsTopLeft, Pencil, X } from "lucide-react";
 import { LevelNudge } from "./LevelNudge.tsx";
+import { OverlayUpdate } from "./OverlayUpdate.tsx";
 import { useEffect, useState } from "react";
 import { describe, useCharacter } from "../character/store.ts";
 import { invokeOverlay, useOverlayApp } from "../overlay/app.ts";
@@ -125,6 +126,7 @@ export function Overlay({ connectError }: { connectError?: string }) {
             Companion
           </button>
         )}
+        <OverlayUpdate update={app.update} />
         <button type="button" className="overlay-change overlay-report" onClick={() => setReportOpen(true)}>
           <Bug size={13} aria-hidden="true" />
           Report a bug

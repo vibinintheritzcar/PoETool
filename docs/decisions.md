@@ -325,3 +325,15 @@ for the game's build planner (new in 1.0; `Documents\My Games\Path of Exile 2\Bu
   file.
 - Checked with a real 6-stage mobalytics guide (Mercenary Tactician, levels 5 to 52): every
   passive found, gems and gear in each stage. Not yet: the chat taking the files.
+
+## D21. The overlay updates itself (2026-12-11)
+The owner asked for an update button instead of downloading a new installer each time.
+
+- Tauri's updater plugin. The overlay reads `latest.json` from the newest GitHub release at start
+  and every 6 hours, and offers "Update to …" in its windows and tray menu. One click installs it
+  and restarts the overlay.
+- Updates are signed with a key of our own (minisign, free; not Windows code signing, which we
+  still leave out). The overlay refuses an update without that signature. The private key and its
+  password are repo secrets; the owner keeps the only readable copy (`%USERPROFILE%\.tauri`).
+- The release workflow signs the installer and publishes `latest.json` with it.
+- 0.6.0 is the first version with the updater, so players on 0.5 or older install it by hand once.

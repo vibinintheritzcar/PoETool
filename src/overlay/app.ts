@@ -29,6 +29,9 @@ export type OverlayInfo = {
   shotError?: string | null;
   /** The game log the overlay reads level-ups from; null while not found. Missing before 0.5. */
   levelLog?: string | null;
+  /** The overlay's own version (0.6 on), and a newer one it found on GitHub, if any (D21). */
+  version?: string;
+  update?: string | null;
 };
 
 export type LevelDetail = { name: string; class: string; level: number; at?: number };
@@ -148,6 +151,8 @@ export function useOverlayApp() {
     /** …and before 0.5, no level-ups. */
     hasLevels: !!info && "levelLog" in info,
     levelLog: info?.levelLog ?? undefined,
+    version: info?.version,
+    update: info?.update ?? undefined,
     capture,
     setCapture,
     listen,

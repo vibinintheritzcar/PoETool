@@ -3,6 +3,10 @@ name: Overlay
 # The Windows overlay (overlay/): Rust tests and an installer on every change to it. A tag
 # `overlay-v*` (e.g. overlay-v0.1.0) also publishes the installer as a GitHub release, which is
 # the download link for guildmates. The installer is unsigned: Windows SmartScreen warns once.
+# Since 0.6 (D21) the installer is also signed with the updater key (repo secret
+# TAURI_SIGNING_PRIVATE_KEY, separate from Windows code signing), and the release carries a
+# latest.json that installed overlays read to offer "Update to …". On pull requests (no secrets for
+# forks) the installer is built without that signature.
 on:
   pull_request:
     paths: ["overlay/**", ".github/workflows/overlay.yml"]
@@ -39,14 +43,25 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml --locked
 
       - name: Build the installer
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        shell: bash
         run: |
           npm ci
-          npx tauri build
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            npx tauri build
+          else
+            # No signing key here (a pull request from a fork): build without the updater files.
+            npx tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          fi
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: overlay-installer
-          path: overlay/src-tauri/target/release/bundle/nsis/*.exe
+          path: |
+            overlay/src-tauri/target/release/bundle/nsis/*.exe
+            overlay/src-tauri/target/release/bundle/nsis/*.exe.sig
           if-no-files-found: error
 
   release:
@@ -62,6 +77,23 @@ jobs:
           name: overlay-installer
           path: installer
 
+      - name: Write latest.json for the overlay's updater
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          exe=$(ls installer/*.exe | head -1)
+          sig="$exe.sig"
+          test -f "$sig" || { echo "The installer has no updater signature: is the TAURI_SIGNING_PRIVATE_KEY secret set?"; exit 1; }
+          version="${TAG#overlay-v}"
+          name=$(basename "$exe")
+          # GitHub turns spaces in asset names into dots.
+          asset="${name// /.}"
+          jq -n --arg v "$version" --arg sig "$(cat "$sig")" --arg url "https://github.com/$REPO/releases/download/$TAG/$asset" \
+            --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{version: $v, notes: "See the release on GitHub.", pub_date: $date, platforms: {"windows-x86_64": {signature: $sig, url: $url}}}' > latest.json
+          cat latest.json
+
       - name: Write the release notes
         run: |
           cat > "$GITHUB_WORKSPACE/notes.md" <<'NOTES'
@@ -71,7 +103,7 @@ jobs:
 
           - **Install:** download the `.exe` below and run it. The installer isn't signed, so Windows may say it's from an unknown publisher: choose **More info**, then **Run anyway**.
           - **Safe for the game:** it only presses Ctrl+C once when you press the hotkey and reads the clipboard. It never reads game memory or files.
-          - **Always up to date:** the window shows the live website, so updates arrive without reinstalling.
+          - **Always up to date:** the windows show the live website, so the app's own updates arrive without reinstalling. From 0.6 on, the overlay also offers its own updates: "Update to …" in the companion or the tray menu installs the next version in one click.
           - **Uninstall** from Windows Settings → Apps like any program.
           NOTES
           sed -i 's/^          //' "$GITHUB_WORKSPACE/notes.md"
@@ -81,5 +113,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" installer/*.exe --repo "$GITHUB_REPOSITORY" --title "Exile Companion Overlay ${TAG#overlay-v}" \
+          gh release create "$TAG" installer/*.exe latest.json --repo "$GITHUB_REPOSITORY" --title "Exile Companion Overlay ${TAG#overlay-v}" \
             --notes-file "$GITHUB_WORKSPACE/notes.md"

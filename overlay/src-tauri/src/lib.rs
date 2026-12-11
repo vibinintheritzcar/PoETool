@@ -25,6 +25,7 @@ use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_updater::UpdaterExt;
 
 const SITE: &str = "https://poe2.ritzcar.dev/";
 // Opening the full app from the tray links that browser tab to the overlay (see src/sync/bridge.ts).
@@ -74,6 +75,8 @@ struct State {
     log: Mutex<Option<PathBuf>>,
     /// The latest level-up, sent again to a companion page that loads after it (`at` says when).
     last_level: Mutex<Option<serde_json::Value>>,
+    /// A newer version on GitHub, once a check found one (D21).
+    update: Mutex<Option<String>>,
 }
 
 #[tauri::command]
@@ -127,6 +130,8 @@ fn send_info(window: &WebviewWindow, settings: &Settings) {
             "companionError": why(Which::Companion),
             "shotError": why(Which::Shot),
             "levelLog": window.app_handle().state::<State>().log.lock().ok().and_then(|l| l.as_ref().map(|p| p.display().to_string())),
+            "version": window.app_handle().package_info().version.to_string(),
+            "update": window.app_handle().state::<State>().update.lock().ok().and_then(|u| u.clone()),
         }),
     );
 }
@@ -414,6 +419,51 @@ fn watch_levels(app: AppHandle) {
     });
 }
 
+/// How often the overlay looks for a newer version on GitHub.
+const UPDATE_EVERY: std::time::Duration = std::time::Duration::from_secs(6 * 3600);
+
+/// Looks for a newer version now and every few hours (release builds only: a development build
+/// mustn't install the release over itself). A found one shows in the tray menu and on the pages.
+fn watch_updates(app: AppHandle) {
+    if cfg!(debug_assertions) {
+        return;
+    }
+    std::thread::spawn(move || loop {
+        let found = tauri::async_runtime::block_on(async {
+            let updater = app.updater().ok()?;
+            updater.check().await.ok().flatten().map(|u| u.version)
+        });
+        if let Some(version) = found {
+            log(&format!("update available: {version}"));
+            let changed = app.state::<State>().update.lock().map(|mut u| u.replace(version.clone()) != Some(version)).unwrap_or(false);
+            if changed {
+                change(&app, |_| {});
+            }
+        }
+        std::thread::sleep(UPDATE_EVERY);
+    });
+}
+
+/// Downloads the update, checks its signature (the updater refuses one not signed with our key),
+/// and runs its installer, which closes the overlay and starts the new version.
+async fn run_update(app: &AppHandle) -> Result<(), String> {
+    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| format!("Couldn't reach GitHub ({e})."))?;
+    let Some(update) = update else { return Err("You already have the newest version.".into()) };
+    for label in [WINDOW, COMPANION] {
+        if let Some(window) = app.get_webview_window(label) {
+            page_event(&window, "ec-overlay-updating", serde_json::json!({ "version": update.version }));
+        }
+    }
+    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| format!("The update didn't install ({e})."))?;
+    app.restart();
+}
+
+/// The page's "Update to …" button.
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<(), String> {
+    run_update(&app).await
+}
+
 /// The page's "Use this file" for the game's log, when it couldn't be found on its own.
 #[tauri::command]
 fn set_log_path(app: AppHandle, path: String) -> Result<String, String> {
@@ -520,10 +570,22 @@ fn on_hotkey(app: &AppHandle, which: Which) {
 }
 
 fn build_menu(app: &AppHandle, s: &Settings) -> tauri::Result<Menu<Wry>> {
+    let update = app.state::<State>().update.lock().ok().and_then(|u| u.clone());
+    let version = app.package_info().version.to_string();
     Menu::with_items(
         app,
         &[
-            &MenuItem::with_id(app, "title", "Exile Companion Overlay", false, None::<&str>)?,
+            &MenuItem::with_id(app, "title", format!("Exile Companion Overlay {version}"), false, None::<&str>)?,
+            &MenuItem::with_id(
+                app,
+                "update",
+                match &update {
+                    Some(v) => format!("Update to {v}"),
+                    None => "Check for updates".to_string(),
+                },
+                true,
+                None::<&str>,
+            )?,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, "companion", format!("Open the companion ({})", s.companion_hotkey), true, None::<&str>)?,
             &MenuItem::with_id(app, "show", "Show the item window", true, None::<&str>)?,
@@ -663,6 +725,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_companion_window(app)))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
@@ -673,7 +736,7 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![hide_overlay, open_external, listen_for_hotkey, set_hotkey, show_companion, set_log_path])
+        .invoke_handler(tauri::generate_handler![hide_overlay, open_external, listen_for_hotkey, set_hotkey, show_companion, set_log_path, install_update])
         .setup(|app| {
             let handle = app.handle().clone();
             let config_dir = app.path().app_config_dir()?;
@@ -691,6 +754,7 @@ pub fn run() {
                 failed: Mutex::new(Vec::new()),
                 log: Mutex::new(None),
                 last_level: Mutex::new(None),
+                update: Mutex::new(None),
             });
 
             let window = build_window(&handle, WINDOW, "#/overlay", WIDTH, HEIGHT)?;
@@ -729,6 +793,20 @@ pub fn run() {
                         "full" => {
                             let _ = app.opener().open_url(FULL_APP, None::<&str>);
                         }
+                        "update" => {
+                            let app = app.clone();
+                            tauri::async_runtime::spawn(async move {
+                                match run_update(&app).await {
+                                    Ok(()) => {}
+                                    Err(why) => {
+                                        log(&why);
+                                        if let Some(tray) = app.tray_by_id(TRAY) {
+                                            let _ = tray.set_tooltip(Some(why));
+                                        }
+                                    }
+                                }
+                            });
+                        }
                         "quit" => app.exit(0),
                         _ => {}
                     }
@@ -743,6 +821,7 @@ pub fn run() {
             apply_saved_hotkeys(&handle);
             settle_defaults(&handle);
             watch_levels(handle.clone());
+            watch_updates(handle.clone());
             let (tx, rx) = std::sync::mpsc::channel();
             game::watch_mouse(tx);
             let mouse_app = handle.clone();

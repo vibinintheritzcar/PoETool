@@ -4357,3 +4357,13 @@ a.price-name:hover {
   border-color: var(--gold);
   background: var(--gold-soft);
 }
+
+/* ---- Overlay update button (D21) ---- */
+.overlay-update {
+  color: var(--gold);
+}
+
+.overlay-update-error {
+  font-size: 12px;
+  color: var(--red);
+}
