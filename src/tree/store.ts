@@ -2,7 +2,8 @@
 // `ec.tree`), like the character and the build. The functions that change them are pure, so
 // they're easy to test; the hook below reads and writes the real storage.
 import { useEffect, useState } from "react";
-import { diffStats, statLines, type AllocMode, type Attribute, type TreeGraph, type WeaponSet } from "./graph.ts";
+import { diffStats, type AllocMode, type Attribute, type TreeGraph, type WeaponSet } from "./graph.ts";
+import { treeStatLines } from "./jewels.ts";
 
 export interface Loadout {
   id: string;
@@ -290,12 +291,12 @@ export function compareLoadoutStats(graph: TreeGraph, a: Loadout, b: Loadout) {
   const setsB = setsOf(b);
   const attrsA = attrsOf(a);
   const attrsB = attrsOf(b);
+  // Jewels count on the main tree (their own mods) and wherever their radius reaches.
+  const lines = (l: Loadout, sets: Map<number, WeaponSet>, attrs: Map<number, Attribute>, mode: AllocMode) =>
+    treeStatLines(graph, l.nodes.filter((id) => (sets.get(id) ?? 0) === mode), { attrs, jewels: l.jewels, allocated: l.nodes, own: mode === 0 }).lines;
   return ([0, 1, 2] as const).map((mode) => ({
     mode,
-    stats: diffStats(
-      statLines(graph, a.nodes.filter((id) => (setsA.get(id) ?? 0) === mode), attrsA),
-      statLines(graph, b.nodes.filter((id) => (setsB.get(id) ?? 0) === mode), attrsB),
-    ),
+    stats: diffStats(lines(a, setsA, attrsA, mode), lines(b, setsB, attrsB, mode)),
   })).filter(({ stats }) => stats.length > 0);
 }
 

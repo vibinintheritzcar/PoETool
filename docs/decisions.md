@@ -224,3 +224,26 @@ good drops is a later trial. Account import, a Discord bot and code signing are 
 - **One guide loadout:** "See it on the tree" and the slider reuse one `Guide · level N` loadout.
 - **Next steps:** travel passives fold into the notable they lead to ("Brutal · level 5 · via 5
   passives"); every passive of a step carries the step's number on the canvas.
+
+## D16. Jewel radius effects count in the tree totals (2026-12-11)
+On the roadmap (D15). A jewel in a taken socket changes the passives around it, and the Tree tab's
+totals, its compare view and the chat's `passive_tree` now count that (`src/tree/jewels.ts`,
+`treeStatLines`).
+
+- **Radius sizes** are not in GGG's tree export, RePoE or the wiki. They come from Path of
+  Building's PoE2 constants (Small 1000, Medium 1150, Large 1300, Very Large 1500, times the game's
+  `PassiveTreeJewelDistanceMultiplier` 1.2), in the export's own units (the same orbit radii), and
+  are measured centre to centre. Three numbers in code, not a data feed; the owner approved
+  using PoB's values on 2026-12-11.
+- **Read from the jewel's text:** its `Radius:` line (Ctrl+C and PoB both have it), `Upgrades Radius
+  to …`, else the wiki's size for a known unique (Against the Darkness: Medium).
+- **Worked out:** "Small/Notable Passive Skills in Radius also grant …" (once per taken passive of
+  that kind), "% increased Effect of Small / Notable / non-Keystone Passive Skills in Radius",
+  "… grant nothing", "Grants all bonuses of Unallocated Small Passive Skills in Radius", attribute
+  transforms and "Increases and Reductions to … in Radius are transformed to apply to …". Small
+  means small passives, not Attribute nodes, as PoB counts it. Weapon set passives in radius are
+  changed too; the jewel's own mods count once, on the main tree.
+- **Not worked out** (Timeless jewels' conquest, allocation without connection, thresholds such as
+  "With at least 40 Strength in Radius"): those lines count verbatim as before, and the totals say
+  "<jewel>: its radius effect isn't counted". Baryanic Leylines' bigger radius isn't applied.
+- The canvas draws the radius as a faint gold ring while the jewel's socket is hovered or selected.
