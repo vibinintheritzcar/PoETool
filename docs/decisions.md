@@ -210,3 +210,18 @@ stages, then a level-up nudge from the game's log, gear per stage, a share link 
 thumbnails. Added the same day: a screenshot hotkey in the overlay (second, after the route), and an
 auto-ask at level-ups that change the build's direction (with the nudge). Watching the screen for
 good drops is a later trial. Account import, a Discord bot and code signing are out for now.
+
+## D16. Mod tiers on plain Ctrl+C pastes (2026-12-11)
+The owner approved adding RePoE's `mods` (left out until now for its 9 MB) so players see tiers
+and roll ranges without pressing Ctrl+Alt+C.
+
+- `pnpm data` trims it to `public/data/mod-tiers.json` (about 120 KB, 30 KB gzipped): only
+  prefixes and suffixes that can roll on an item, their text with numbers as `#`, the ranges, the
+  level and which bases can roll each. It loads only when a magic or rare item without the game's
+  tiers is pasted.
+- Tiers are counted the game's way: per base, the ladder of one mod type from the highest level
+  down, so T1 is the best that base can roll (checked against the game's own tiers in real
+  Ctrl+Alt+C pastes).
+- A line no mod explains, or that more than one mod could explain (a prefix and a suffix with the
+  same text, a line that also belongs to a two-line mod, overlapping ranges), shows nothing. Items
+  copied with Ctrl+Alt+C keep the game's tiers. The Loot verdict is told the tiers it found.
