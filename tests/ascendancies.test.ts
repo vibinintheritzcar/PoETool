@@ -7,6 +7,9 @@ import {
   findAscendancyBySlug,
   formatPatch,
   groupByClass,
+  nodeNeeds,
+  pickedVariant,
+  pickVariant,
   pointsSpent,
   slugFromHash,
   toggleAscendancyNode,
@@ -72,4 +75,33 @@ test("committed ascendancies.json loads cleanly with 1.0 trees and 0.5 diff", ()
   assert.equal(findAscendancyBySlug(data.ascendancies, "blood-mage")?.name, "Blood Mage");
   assert.equal(slugFromHash("#/ascendancies/blood-mage"), "blood-mage");
   assert.equal(slugFromHash("#/ascendancies"), undefined);
+});
+
+test("Master at Arms: style notables wait for the Lessons in War pick, and leave with it", () => {
+  const data = JSON.parse(readFileSync("public/data/ascendancies.json", "utf8")) as AscendancyData;
+  const maa = data.ascendancies.find((a) => a.name === "Master at Arms")!;
+  const lessons = maa.nodes.find((n) => n.name === "Lessons in War")!;
+  const molten = maa.nodes.find((n) => n.name === "Molten Offering")!;
+  const forge = lessons.variants!.find((v) => v.name === "Forge of the Molten One")!;
+  assert.deepEqual(molten.needs, [forge.id]);
+
+  let plan = toggleAscendancyNode(maa, new Set(), lessons.id, 8);
+  assert.ok(plan.has(lessons.id));
+  assert.equal(nodeNeeds(maa, molten, plan)?.met, false);
+  assert.deepEqual(nodeNeeds(maa, molten, plan)?.names, ["Forge of the Molten One"]);
+  assert.equal(toggleAscendancyNode(maa, plan, molten.id, 8).has(molten.id), false, "no pick yet");
+
+  plan = pickVariant(maa, plan, lessons.id, forge.id);
+  assert.equal(pickedVariant(lessons, plan), forge.id);
+  const spent = pointsSpent(maa, plan);
+  plan = toggleAscendancyNode(maa, plan, molten.id, 8);
+  assert.ok(plan.has(molten.id));
+  assert.equal(pointsSpent(maa, plan), spent + 1, "the pick costs no point");
+
+  const other = lessons.variants!.find((v) => v.id !== forge.id)!;
+  const switched = pickVariant(maa, plan, lessons.id, other.id);
+  assert.equal(switched.has(molten.id), false, "another style drops this style's notables");
+  const refunded = toggleAscendancyNode(maa, plan, lessons.id, 8);
+  assert.equal(refunded.has(forge.id), false, "refunding Lessons in War drops its pick");
+  assert.equal(refunded.has(molten.id), false);
 });

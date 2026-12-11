@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { formatPatch, loadAscendancies, pointsSpent, toggleAscendancyNode, type AscendancyData, type AscendancyNode } from "../ascendancies/data.ts";
+import { formatPatch, loadAscendancies, nodeNeeds, pickVariant, pointsSpent, toggleAscendancyNode, type AscendancyData, type AscendancyNode } from "../ascendancies/data.ts";
 import type { Tree } from "../build/compare.ts";
 import { buildFromCode, codeFromPaste, loadTree } from "../build/load.ts";
 import { PobError } from "../build/pob.ts";
@@ -77,6 +77,7 @@ import {
   useTreeState,
   type Loadout,
 } from "../tree/store.ts";
+import { AscendancyChoice } from "./AscendancyChoice.tsx";
 import { sendToChat } from "./Chat.tsx";
 import { HelpTip } from "./HelpTip.tsx";
 import { HeaderCrest } from "./ItemTooltip.tsx";
@@ -705,7 +706,13 @@ export function TreePanel() {
       const next = toggleAscendancyNode(ascTree, ascAllocated, id, ASC_POINTS);
       const wasTaken = ascAllocated.has(id);
       if (next.size === ascAllocated.size) {
-        if (!wasTaken) setToast(`That needs more than ${ASC_POINTS} ascendancy points.`);
+        const needs = nodeNeeds(ascTree, asc, ascAllocated);
+        if (!wasTaken)
+          setToast(
+            needs && !needs.met
+              ? `${asc.name} needs ${needs.names.join(" or ")}: take ${needs.owner?.name ?? "its choice node"} and pick it there.`
+              : `That needs more than ${ASC_POINTS} ascendancy points.`,
+          );
         return;
       }
       const change = { ascNodes: [...next].filter((x) => x !== ascStart) };
@@ -1027,8 +1034,11 @@ export function TreePanel() {
             onPick={(id, pointer) => {
               if (id === undefined) return setPicked(undefined);
               if (pointer !== "mouse" && picked !== id) return setPicked(id);
+              // A taken choice node (Lessons in War) opens its picker; Refund is in the details.
+              const choice = ascNode(id)?.variants && ascAllocated.has(id);
+              if (choice) return setPicked(id);
               act(id);
-              if (pointer === "mouse") setPicked(undefined);
+              if (pointer === "mouse") setPicked(ascNode(id)?.variants && !ascAllocated.has(id) ? id : undefined);
             }}
           />
           <div className="tree-zoom">
@@ -1104,6 +1114,14 @@ export function TreePanel() {
               )}
               {!other && shownMain?.kind === "j" && allocated.has(shownMain.id) && (
                 <JewelBox key={shownMain.id} name={shownJewel?.name ?? (active.jewels?.[shownMain.id] ? "the jewel" : undefined)} onSave={(t) => setJewel(shownMain.id, t)} onRemove={() => setJewel(shownMain.id, undefined)} />
+              )}
+              {!other && shownAsc && ascTree && (
+                <AscendancyChoice
+                  tree={ascTree}
+                  node={shownAsc}
+                  allocated={ascAllocated}
+                  onPick={(v) => save({ ascNodes: [...pickVariant(ascTree, ascAllocated, shownAsc.id, v)].filter((x) => x !== ascStart) })}
+                />
               )}
               {!other && (shownAsc ? shownAsc.kind !== "x" : shownMain && shownMain.kind !== "c") && (
                 <button
