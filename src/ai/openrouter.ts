@@ -227,6 +227,12 @@ export function loadModels(): Promise<ModelInfo[]> {
   return models;
 }
 
+/** Can this model read pictures? Unknown (models not loaded, or not in the list) counts as yes. */
+export function readsImages(models: ModelInfo[] | undefined, id: string): boolean {
+  const m = models?.find((x) => x.id === id);
+  return m ? m.images : true;
+}
+
 export const getModel = () => {
   try {
     return localStorage.getItem(MODEL) ?? DEFAULT_MODEL;

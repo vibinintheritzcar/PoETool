@@ -1,18 +1,20 @@
-// Exile Companion overlay: a tray app with two hotkeys (keys or a mouse button).
+// Exile Companion overlay: a tray app with three hotkeys (keys or a mouse button).
 //
 // - The item hotkey, over an item in Path of Exile 2: a small always-on-top window shows the Loot
 //   answer for it (the live site's #/overlay page) next to the cursor.
 // - The companion hotkey: a compact "full app in a window" (#/companion: chat, build, tree, loot)
 //   that stays open beside the game until the hotkey or Esc hides it.
+// - The screenshot hotkey: a picture of the game's screen, attached in the companion's chat.
 //
 // Both windows load the live site, so the web app does all the work and updates without a reinstall.
 
 mod bridge;
 mod game;
 mod settings;
+mod shot;
 
 use bridge::Bridge;
-use settings::{check_hotkey, parse_mouse, Mods, Settings, Which, COMPANION_SPARES, DEFAULT_COMPANION};
+use settings::{check_hotkey, parse_mouse, Mods, Settings, Which, COMPANION_SPARES, DEFAULT_COMPANION, DEFAULT_SHOT, SHOT_SPARES};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -115,8 +117,10 @@ fn send_info(window: &WebviewWindow, settings: &Settings) {
         serde_json::json!({
             "hotkey": settings.hotkey,
             "companionHotkey": settings.companion_hotkey,
+            "shotHotkey": settings.shot_hotkey,
             "itemError": why(Which::Item),
             "companionError": why(Which::Companion),
+            "shotError": why(Which::Shot),
         }),
     );
 }
@@ -290,19 +294,63 @@ fn show_companion_window(app: &AppHandle) {
     });
 }
 
+/// The screenshot hotkey: capture the screen the game is on and attach it in the companion chat.
+fn screenshot(app: &AppHandle) {
+    let state = app.state::<State>();
+    if state.busy.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        // The overlay's own windows mustn't be in the picture: hide them for the capture.
+        let shown: Vec<WebviewWindow> = [WINDOW, COMPANION]
+            .iter()
+            .filter_map(|l| app.get_webview_window(l))
+            .filter(|w| w.is_visible().unwrap_or(false))
+            .collect();
+        for w in &shown {
+            let _ = w.hide();
+        }
+        if !shown.is_empty() {
+            std::thread::sleep(std::time::Duration::from_millis(180));
+        }
+        let (x, y) = game::cursor().unwrap_or((0, 0));
+        let started = std::time::Instant::now();
+        let detail = match shot::capture_at(x, y) {
+            shot::Shot::Picture(url) => serde_json::json!({ "image": url, "at": now_ms() }),
+            shot::Shot::Problem(why) => serde_json::json!({ "error": why, "at": now_ms() }),
+        };
+        log(&format!("screenshot in {} ms", started.elapsed().as_millis()));
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if let Some(window) = companion_window(&handle) {
+                page_event(&window, "ec-overlay-shot", detail);
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        });
+        app.state::<State>().busy.store(false, Ordering::SeqCst);
+    });
+}
+
+fn now_ms() -> u128 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0)
+}
+
 /// The item window's "Open companion" button.
 #[tauri::command]
 fn show_companion(app: AppHandle) {
     show_companion_window(&app);
 }
 
-/// Puts both hotkeys into effect: a key combination goes to Windows' global shortcuts, a mouse
+/// Puts all three hotkeys into effect: a key combination goes to Windows' global shortcuts, a mouse
 /// button to the mouse hook. Returns the ones that failed, each with why.
 fn apply_hotkeys(app: &AppHandle, settings: &Settings) -> Vec<(Which, String)> {
     let shortcuts = app.global_shortcut();
     let _ = shortcuts.unregister_all();
     let mut failed = Vec::new();
-    for which in [Which::Item, Which::Companion] {
+    for which in Which::ALL {
         let hotkey = settings.get(which);
         if let Some((mods, button)) = parse_mouse(hotkey) {
             game::set_mouse_hotkey(which, button, mods);
@@ -330,34 +378,41 @@ fn apply_saved_hotkeys(app: &AppHandle) {
     }
 }
 
-/// At start: if the default companion hotkey is held by another program on this PC, take the
-/// first spare that's free (and save it), so the companion works without a trip to the settings.
-fn settle_companion_default(app: &AppHandle) {
-    let settings = current_settings(app);
-    let taken = app.state::<State>().failed.lock().is_ok_and(|f| f.iter().any(|(w, _)| *w == Which::Companion));
-    if !taken || settings.companion_hotkey != DEFAULT_COMPANION {
-        return;
-    }
-    for spare in COMPANION_SPARES {
-        if spare == settings.hotkey {
+/// At start: if a default hotkey (companion or screenshot) is held by another program on this PC,
+/// take the first spare that's free (and save it), so it works without a trip to the settings.
+fn settle_defaults(app: &AppHandle) {
+    for (which, default, spares) in [(Which::Companion, DEFAULT_COMPANION, &COMPANION_SPARES[..]), (Which::Shot, DEFAULT_SHOT, &SHOT_SPARES[..])] {
+        let settings = current_settings(app);
+        let taken = app.state::<State>().failed.lock().is_ok_and(|f| f.iter().any(|(w, _)| *w == which));
+        if !taken || settings.get(which) != default {
             continue;
         }
-        let mut next = settings.clone();
-        next.companion_hotkey = spare.into();
-        if !apply_hotkeys(app, &next).iter().any(|(w, _)| *w == Which::Companion) {
-            log(&format!("{DEFAULT_COMPANION} is taken; the companion uses {spare}"));
-            change(app, |s| s.companion_hotkey = spare.into());
-            return;
+        let mut settled = false;
+        for spare in spares {
+            if settings.clash(which, spare).is_some() {
+                continue;
+            }
+            let mut next = settings.clone();
+            next.set(which, (*spare).into());
+            if !apply_hotkeys(app, &next).iter().any(|(w, _)| *w == which) {
+                log(&format!("{default} is taken; {} uses {spare}", which.page_name()));
+                change(app, |s| s.set(which, (*spare).into()));
+                settled = true;
+                break;
+            }
+        }
+        if !settled {
+            apply_saved_hotkeys(app);
         }
     }
-    apply_saved_hotkeys(app);
 }
 
 /// Takes both hotkeys out of effect (while a page listens for a new one).
 fn pause_hotkeys(app: &AppHandle) {
     let _ = app.global_shortcut().unregister_all();
-    game::set_mouse_hotkey(Which::Item, 0, Mods::default());
-    game::set_mouse_hotkey(Which::Companion, 0, Mods::default());
+    for which in Which::ALL {
+        game::set_mouse_hotkey(which, 0, Mods::default());
+    }
 }
 
 /// A global shortcut fired: which hotkey is it?
@@ -370,6 +425,7 @@ fn on_hotkey(app: &AppHandle, which: Which) {
     match which {
         Which::Item => trigger(app),
         Which::Companion => toggle_companion(app),
+        Which::Shot => screenshot(app),
     }
 }
 
@@ -381,9 +437,11 @@ fn build_menu(app: &AppHandle, s: &Settings) -> tauri::Result<Menu<Wry>> {
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, "companion", format!("Open the companion ({})", s.companion_hotkey), true, None::<&str>)?,
             &MenuItem::with_id(app, "show", "Show the item window", true, None::<&str>)?,
+            &MenuItem::with_id(app, "shot", format!("Send a screenshot to the chat ({})", s.shot_hotkey), true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, "capture", format!("Change item hotkey ({})…", s.hotkey), true, None::<&str>)?,
             &MenuItem::with_id(app, "capture_companion", format!("Change companion hotkey ({})…", s.companion_hotkey), true, None::<&str>)?,
+            &MenuItem::with_id(app, "capture_shot", format!("Change screenshot hotkey ({})…", s.shot_hotkey), true, None::<&str>)?,
             &CheckMenuItem::with_id(app, "tiers", "Show mod tiers (copy with Ctrl+Alt+C)", true, s.mod_tiers, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, "full", "Open the full app in the browser", true, None::<&str>)?,
@@ -416,7 +474,7 @@ fn begin_listening(app: &AppHandle, which: Which, label: &str) {
         *l = (which, label.to_string());
     }
     state.listening.store(true, Ordering::SeqCst);
-    let name = if which == Which::Companion { "companion" } else { "item" };
+    let name = which.page_name();
     let window = if label == COMPANION { companion_window(app) } else { app.get_webview_window(label) };
     if let Some(window) = window {
         page_event(&window, "ec-overlay-capture", serde_json::json!({ "listening": true, "which": name }));
@@ -461,9 +519,8 @@ fn set_hotkey(app: AppHandle, hotkey: String, which: Option<String>) -> Result<S
     log(&format!("set_hotkey {which:?} {hotkey}"));
     let hotkey = check_hotkey(&hotkey)?;
     let mut next = current_settings(&app);
-    if next.get(which.other()) == hotkey {
-        let other = if which == Which::Item { "the companion window" } else { "the item window" };
-        return Err(format!("{hotkey} already opens {other}. Pick another."));
+    if let Some(other) = next.clash(which, &hotkey) {
+        return Err(format!("{hotkey} already {}. Pick another.", other.job()));
     }
     next.set(which, hotkey.clone());
     if let Some((_, why)) = apply_hotkeys(&app, &next).into_iter().find(|(w, _)| *w == which) {
@@ -475,6 +532,7 @@ fn set_hotkey(app: AppHandle, hotkey: String, which: Option<String>) -> Result<S
     let done = match which {
         Which::Item => format!("{hotkey} now shows the item under your cursor in game."),
         Which::Companion => format!("{hotkey} now opens and hides the companion."),
+        Which::Shot => format!("{hotkey} now sends a screenshot of the game to the chat."),
     };
     end_listening(&app, Some(done.clone()));
     Ok(done)
@@ -500,7 +558,7 @@ fn change(app: &AppHandle, f: impl FnOnce(&mut Settings)) {
 }
 
 fn tooltip(s: &Settings) -> String {
-    format!("Exile Companion Overlay (item {}, companion {})", s.hotkey, s.companion_hotkey)
+    format!("Exile Companion Overlay (item {}, companion {}, screenshot {})", s.hotkey, s.companion_hotkey, s.shot_hotkey)
 }
 
 fn show_window(app: &AppHandle) {
@@ -519,7 +577,7 @@ pub fn run() {
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
                     if event.state() == ShortcutState::Pressed {
-                        let which = if shortcut_is(app, shortcut, Which::Companion) { Which::Companion } else { Which::Item };
+                        let which = Which::ALL.into_iter().find(|w| shortcut_is(app, shortcut, *w)).unwrap_or(Which::Item);
                         on_hotkey(app, which);
                     }
                 })
@@ -571,6 +629,8 @@ pub fn run() {
                     match id {
                         "capture" => begin_listening(app, Which::Item, WINDOW),
                         "capture_companion" => begin_listening(app, Which::Companion, COMPANION),
+                        "capture_shot" => begin_listening(app, Which::Shot, COMPANION),
+                        "shot" => screenshot(app),
                         "tiers" => change(app, |s| s.mod_tiers = !s.mod_tiers),
                         "show" => show_window(app),
                         "companion" => show_companion_window(app),
@@ -589,7 +649,7 @@ pub fn run() {
                 .build(app)?;
 
             apply_saved_hotkeys(&handle);
-            settle_companion_default(&handle);
+            settle_defaults(&handle);
             let (tx, rx) = std::sync::mpsc::channel();
             game::watch_mouse(tx);
             let mouse_app = handle.clone();

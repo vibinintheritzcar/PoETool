@@ -39,15 +39,16 @@ pub fn copy_item(mod_tiers: bool) -> Option<String> {
     found
 }
 
-// One slot per hotkey: 0 the item copy, 1 the companion window.
-static MOUSE_BUTTON: [AtomicU8; 2] = [AtomicU8::new(0), AtomicU8::new(0)];
-static MOUSE_MODS: [AtomicU8; 2] = [AtomicU8::new(0), AtomicU8::new(0)];
+// One slot per hotkey: 0 the item copy, 1 the companion window, 2 the screenshot.
+static MOUSE_BUTTON: [AtomicU8; 3] = [AtomicU8::new(0), AtomicU8::new(0), AtomicU8::new(0)];
+static MOUSE_MODS: [AtomicU8; 3] = [AtomicU8::new(0), AtomicU8::new(0), AtomicU8::new(0)];
 static MOUSE_TX: OnceLock<Sender<Which>> = OnceLock::new();
 
 const fn slot(which: Which) -> usize {
     match which {
         Which::Item => 0,
         Which::Companion => 1,
+        Which::Shot => 2,
     }
 }
 
@@ -159,7 +160,7 @@ mod win {
                 _ => 0,
             };
             let mods = Mods { ctrl: down(VK_CONTROL), alt: down(VK_MENU), shift: down(VK_SHIFT) };
-            let hit = [Which::Item, Which::Companion].into_iter().find(|&w| {
+            let hit = Which::ALL.into_iter().find(|&w| {
                 let i = super::slot(w);
                 button != 0 && MOUSE_BUTTON[i].load(Ordering::SeqCst) == button && MOUSE_MODS[i].load(Ordering::SeqCst) == mods_bits(mods)
             });

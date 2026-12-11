@@ -8,20 +8,46 @@ import { hotkeyFromKey, hotkeyFromMouse } from "./hotkey.ts";
 export const OVERLAY_INFO_EVENT = "ec-overlay-info";
 /** …and how recording a new one is going. */
 export const OVERLAY_CAPTURE_EVENT = "ec-overlay-capture";
+/** …and a screenshot of the game, from the screenshot hotkey (companion window only). */
+export const OVERLAY_SHOT_EVENT = "ec-overlay-shot";
 
-/** The item hotkey copies the hovered item; the companion hotkey shows or hides the companion window. */
-export type HotkeyKind = "item" | "companion";
+/**
+ * The item hotkey copies the hovered item; the companion hotkey shows or hides the companion
+ * window; the screenshot hotkey sends a picture of the game to the companion's chat.
+ */
+export type HotkeyKind = "item" | "companion" | "shot";
 export type OverlayInfo = {
   hotkey?: string;
   companionHotkey?: string;
+  /** Only from overlay 0.4 on. */
+  shotHotkey?: string;
   /** Why a saved hotkey doesn't work right now (another program holds it), if it doesn't. */
   itemError?: string | null;
   companionError?: string | null;
+  shotError?: string | null;
 };
+
+/** What the screenshot hotkey sent: a JPEG data address, or why there's no picture. `at` is when (ms). */
+export type ShotDetail = { image?: string; error?: string; at?: number };
+
+/**
+ * A screenshot the page should use now, or undefined. One kept from before the page listened
+ * counts only if it's fresh, so reloading the window doesn't attach an old picture again.
+ */
+export function readShot(detail: ShotDetail | undefined, now = Date.now(), maxAgeMs = 15_000): { image: string } | { error: string } | undefined {
+  if (!detail || (detail.at !== undefined && now - detail.at > maxAgeMs)) return undefined;
+  if (typeof detail.image === "string" && detail.image.startsWith("data:image/")) return { image: detail.image };
+  if (detail.error) return { error: detail.error };
+  return undefined;
+}
+
+/** The latest screenshot the overlay sent, if it's fresh. */
+export const lastShot = () => readShot(sent<ShotDetail>(OVERLAY_SHOT_EVENT));
 export type Capture = { listening: boolean; which?: HotkeyKind; message?: string | null };
 
 export const DEFAULT_ITEM_HOTKEY = "Ctrl+Shift+D";
 export const DEFAULT_COMPANION_HOTKEY = "Ctrl+Shift+E";
+export const DEFAULT_SHOT_HOTKEY = "Ctrl+Shift+S";
 
 /** The latest detail the overlay app sent for an event, if it came before the page listened. */
 function sent<T>(name: string): T | undefined {
@@ -100,8 +126,12 @@ export function useOverlayApp() {
     companionHotkey: showHotkey(info?.companionHotkey ?? DEFAULT_COMPANION_HOTKEY),
     itemError: info?.itemError ?? undefined,
     companionError: info?.companionError ?? undefined,
+    shotHotkey: showHotkey(info?.shotHotkey ?? DEFAULT_SHOT_HOTKEY),
+    shotError: info?.shotError ?? undefined,
     /** Older overlay apps (0.2) don't have a companion window. */
     hasCompanion: !!info?.companionHotkey,
+    /** …and before 0.4, no screenshot hotkey. */
+    hasShot: !!info?.shotHotkey,
     capture,
     setCapture,
     listen,

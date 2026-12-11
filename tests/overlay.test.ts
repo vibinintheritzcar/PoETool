@@ -34,3 +34,25 @@ test("middle, back and forward mouse buttons can be the hotkey; left and right c
   assert.equal(mouse(0), undefined);
   assert.equal(mouse(2), undefined);
 });
+
+test("screenshot hotkey: a fresh picture is used, an old one isn't, and a problem is told", async () => {
+  const { readShot } = await import("../src/overlay/app.ts");
+  const now = 1_000_000;
+  assert.deepEqual(readShot({ image: "data:image/jpeg;base64,AAA", at: now - 2000 }, now), { image: "data:image/jpeg;base64,AAA" });
+  assert.equal(readShot({ image: "data:image/jpeg;base64,AAA", at: now - 60_000 }, now), undefined);
+  assert.deepEqual(readShot({ error: "The picture came out black.", at: now }, now), { error: "The picture came out black." });
+  assert.equal(readShot({ image: "https://elsewhere.example/x.jpg", at: now }, now), undefined);
+  assert.equal(readShot(undefined, now), undefined);
+});
+
+test("the chat warns only when the chosen model is known not to read pictures", async () => {
+  const { readsImages } = await import("../src/ai/openrouter.ts");
+  const models = [
+    { id: "a", name: "A", inPrice: 0, outPrice: 0, images: true },
+    { id: "b", name: "B", inPrice: 0, outPrice: 0, images: false },
+  ];
+  assert.equal(readsImages(models, "a"), true);
+  assert.equal(readsImages(models, "b"), false);
+  assert.equal(readsImages(models, "unknown"), true);
+  assert.equal(readsImages(undefined, "b"), true);
+});

@@ -1,6 +1,6 @@
 # Exile Companion Overlay (Windows)
 
-A tray app with two windows, each on its own hotkey:
+A tray app with two windows and three hotkeys:
 
 - **The item window.** Hover an item in Path of Exile 2 and press the item hotkey (Ctrl+Shift+D
   until you change it): a small always-on-top window opens next to the cursor with the Loot answer
@@ -9,6 +9,9 @@ A tray app with two windows, each on its own hotkey:
   click the tray icon, or pick "Open the companion" in the tray menu: the app in a narrow window
   beside the game, with Ask anything (the AI chat), the Build guide, the passive tree and Loot. It
   stays open when you click back into the game; the hotkey again, Esc or its close button hides it.
+- **The screenshot** (since 0.4.0). Press the screenshot hotkey (Ctrl+Shift+S until you change it)
+  or pick "Send a screenshot to the chat" in the tray menu: the overlay takes a picture of the
+  screen the game is on and opens the companion's chat with it attached, ready for your question.
 
 ## How it works
 - Both windows show the live site (`#/overlay`: `src/ui/Overlay.tsx`; `#/companion`:
@@ -19,11 +22,20 @@ A tray app with two windows, each on its own hotkey:
   the text to the item window with a `ec-overlay-item` event. Nothing reads the game's memory or
   files: one action per key press, like Exiled Exchange 2. The companion hotkey sends nothing to
   the game: it only shows or hides the window.
+- **The screenshot hotkey** (`src-tauri/src/shot.rs`) hides the overlay's own windows, captures
+  the monitor under the cursor with Windows Graphics Capture (the `xcap` crate's `wgc` feature),
+  shrinks it to 1600 px on its long side as a JPEG (about 100–300 KB), and hands it to the
+  companion page as an `ec-overlay-shot` event (`{ image }` or `{ error }`). The page puts it in the
+  chat's box without sending it (`attachToChat`), and warns when the chosen model can't read
+  pictures. The picture goes from the page to OpenRouter with the player's key, never to our
+  server, and nothing is saved to disk. Like a recording app, it only looks at the screen: it sends
+  nothing to the game. An all-black capture (a game the system can't see) isn't sent: the page
+  says to use Windowed Fullscreen instead.
 - **Hotkeys are chosen by pressing them:** "Change" in either window (or "Change item hotkey…" /
   "Change companion hotkey…" in the tray menu) shows "Press your new hotkey", and the page listens
   for the next key combination or mouse button (middle, mouse 4, mouse 5, with or without
-  Ctrl/Alt/Shift). The tray app pauses both hotkeys meanwhile, checks the new one (`check_hotkey`:
-  no bare letters, no Ctrl+C/V/X/A/Z, not the other hotkey, nothing another program holds), saves
+  Ctrl/Alt/Shift). The tray app pauses all hotkeys meanwhile, checks the new one (`check_hotkey`:
+  no bare letters, no Ctrl+C/V/X/A/Z, not another of its hotkeys, nothing another program holds), saves
   it, and says so on the page. Esc or clicking away cancels.
 - A key combination is a Windows global shortcut. A mouse button is a low-level mouse hook that
   only acts while the game is active; then the button belongs to the overlay and the game doesn't
@@ -46,7 +58,7 @@ A tray app with two windows, each on its own hotkey:
 - The pages may call exactly five commands, `hide_overlay`, `open_external`, `listen_for_hotkey`,
   `set_hotkey` and `show_companion` (`src-tauri/capabilities/overlay.json`), and only from
   poe2.ritzcar.dev or localhost.
-- Settings (both hotkeys, mod tiers) are saved to
+- Settings (the three hotkeys, mod tiers) are saved to
   `%APPDATA%\dev.ritzcar.poe2.overlay\settings.json`. The companion window is built the first time
   it's opened.
 
@@ -76,6 +88,12 @@ To test without the game: any window whose title starts with "Path of Exile" cou
 Notepad file named `Path of Exile 2 test.txt` holding item text. Select the text and press the
 hotkey (turn mod tiers off in the tray menu: Notepad ignores Ctrl+Alt+C). Scripted key presses
 need real scan codes (`MapVirtualKey`), or the page sees no key code.
+
+To check a real capture on this PC (saves the picture so you can look at it):
+```
+set EC_SHOT_OUT=%TEMP%\ec-shot.jpg
+cargo test --manifest-path src-tauri/Cargo.toml real_capture -- --ignored --nocapture
+```
 
 ## Release
 `npm run build` makes `src-tauri/target/release/bundle/nsis/*.exe`. CI (`.github/workflows/overlay.yml`)
