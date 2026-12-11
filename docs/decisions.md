@@ -202,4 +202,6 @@ The owner and Claude agreed the next work item by item: [roadmap.md](roadmap.md)
 passive route with a level slider first (maxroll's order, else exact paths with the AI choosing
 which goal comes first), 6-hourly data during the 1.0 launch week, maxroll versions instead of
 stages, then a level-up nudge from the game's log, gear per stage, a share link and video
-thumbnails. Account import, a Discord bot and code signing are out for now.
+thumbnails. Added the same day: a screenshot hotkey in the overlay (second, after the route), and an
+auto-ask at level-ups that change the build's direction (with the nudge). Watching the screen for
+good drops is a later trial. Account import, a Discord bot and code signing are out for now.
