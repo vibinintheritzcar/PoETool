@@ -11,7 +11,45 @@ export const HELPER_NAME = "Exile Companion Helper";
 // Patch and data dates, baked in at build time (vite.config.ts). Missing under node tests.
 declare const __DATA__: { patch: string; gameData: string; wiki: string } | undefined;
 
-export async function systemPrompt(): Promise<string> {
+/**
+ * The helper's instructions. With `tools: false` (one-shot JSON answers such as the Loot verdict or a
+ * plan) it drops the "call a tool first" rule: with no tools to call, models otherwise reply "I'll check
+ * first" with no JSON, or nothing at all.
+ */
+const TOOLS_RULE =
+  "What you remember about PoE2 from training is out of date: skills, items and numbers change every patch, and it often mixes in PoE1. Treat it as unreliable. For any fact about a skill, support, item, unique, mechanic, number, quest, ascendancy or price, call a tool first and answer from what it returns: search_wiki/read_wiki for mechanics and quests, lookup_gem and lookup_item for game data, lookup_ascendancy for ascendancies, price_check for prices, guide_step for their build or what to do next, passive_tree for their planned passive trees on the Tree tab. If the tools don't have it, say you couldn't confirm it for the current patch rather than guessing, and never invent numbers.";
+
+const NO_TOOLS_RULE =
+  "What you remember about PoE2 from training is out of date and often mixes in PoE1, so lean on what this request gives you: the item text, prices and character. There are no tools in this request: don't say you will look something up, just answer. If you are unsure of a fact, say so briefly rather than inventing numbers.";
+
+/**
+ * One-shot JSON answer with no tools: asks once, and once more if the reply doesn't parse (free models
+ * sometimes chatter or return nothing). Throws `failure` if neither reply parses.
+ */
+export async function askJson<T>(
+  prompt: string,
+  parse: (reply: string) => T | undefined,
+  failure: string,
+  signal?: AbortSignal,
+): Promise<{ value: T; cost: number }> {
+  const messages: Message[] = [
+    { role: "system", content: await systemPrompt({ tools: false }) },
+    { role: "user", content: prompt },
+  ];
+  let cost = 0;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { message, cost: c } = await complete(
+      attempt === 0 ? messages : [...messages, { role: "user", content: "Reply with only the JSON object, nothing else." }],
+      { json: true, signal },
+    );
+    cost += c ?? 0;
+    const value = parse(message.content ?? "");
+    if (value !== undefined) return { value, cost };
+  }
+  throw new Error(failure);
+}
+
+export async function systemPrompt({ tools = true }: { tools?: boolean } = {}): Promise<string> {
   const leagues = await loadLeagues().catch(() => undefined);
   const league = leagues?.current
     ? `The current league is ${leagues.current}.`
@@ -22,14 +60,16 @@ export async function systemPrompt(): Promise<string> {
     `You are ${HELPER_NAME}, the assistant built into Exile Companion, a Path of Exile 2 site for a friendly guild. If asked who you are, say that name; don't name the AI model or company behind you.`,
     "This is Path of Exile 2, not Path of Exile 1: classes, skills, items, currency and mechanics differ. Never answer from PoE1 knowledge.",
     `Today is ${today}.${data?.patch ? ` The game data here is for patch ${data.patch}` : ""}${data?.gameData ? ` (game data from ${data.gameData}` : ""}${data?.wiki ? `, wiki copy from ${data.wiki})` : data?.gameData ? ")" : ""}.`,
-    "What you remember about PoE2 from training is out of date: skills, items and numbers change every patch, and it often mixes in PoE1. Treat it as unreliable. For any fact about a skill, support, item, unique, mechanic, number, quest, ascendancy or price, call a tool first and answer from what it returns: search_wiki/read_wiki for mechanics and quests, lookup_gem and lookup_item for game data, lookup_ascendancy for ascendancies, price_check for prices, guide_step for their build or what to do next, passive_tree for their planned passive trees on the Tree tab. If the tools don't have it, say you couldn't confirm it for the current patch rather than guessing, and never invent numbers.",
+    tools ? TOOLS_RULE : NO_TOOLS_RULE,
     "Stay on Path of Exile 2, this player's character and this site. If asked about something else, say in one line that you only help with PoE2.",
-    "When you learn something about the player's character, save it with update_character.",
+    tools ? "When you learn something about the player's character, save it with update_character." : "",
     "Be brief and practical: lead with the answer or the next step, then a few short bullet points. Plain words, no hype. Prices in exalted or divine orbs.",
     "Rare items have no market price; judge them by their mods for this character and say what similar items roughly go for only if you know.",
     league,
     `The player's character: ${characterLine()}`,
-  ].join("\n");
+  ]
+    .filter((l) => l !== "")
+    .join("\n");
 }
 
 export interface Turn {
