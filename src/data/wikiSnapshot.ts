@@ -103,7 +103,40 @@ export async function searchWiki(query: string, limit = 6): Promise<WikiHit[]> {
     .map(([row]) => ({ title: row[0], summary: row[2], url: wikiUrl(row[0]) }));
 }
 
-export async function readWiki(title: string): Promise<WikiPage | undefined> {
+/**
+ * The parts of a long page that mention `find` (every word of it, else any): each matching line
+ * with the section heading above it, up to the usual length. For patch notes, which run 200 KB.
+ */
+export function findInPage(text: string, find: string, max = MAX_TEXT): string | undefined {
+  const words = find.toLowerCase().split(/\s+/).filter((w) => w.length > 1);
+  if (!words.length) return undefined;
+  const lines = text.split("\n");
+  const pick = (test: (l: string) => boolean) => {
+    const out: string[] = [];
+    let heading = "";
+    let shownHeading = "";
+    for (const line of lines) {
+      if (line.startsWith("#")) {
+        heading = line;
+        continue;
+      }
+      if (!test(line.toLowerCase())) continue;
+      if (heading && heading !== shownHeading) {
+        out.push(heading);
+        shownHeading = heading;
+      }
+      out.push(line);
+    }
+    return out;
+  };
+  let hits = pick((l) => words.every((w) => l.includes(w)));
+  if (!hits.length) hits = pick((l) => words.some((w) => l.includes(w)));
+  if (!hits.length) return undefined;
+  const joined = hits.join("\n");
+  return joined.length > max ? `${joined.slice(0, max)}\n[more matches cut]` : joined;
+}
+
+export async function readWiki(title: string, find?: string): Promise<WikiPage | undefined> {
   const index = await loadIndex();
   const lower = title.trim().toLowerCase();
   const row = index.pages.find((r) => r[0] === title) ?? index.pages.find((r) => r[0].toLowerCase() === lower);
@@ -111,6 +144,16 @@ export async function readWiki(title: string): Promise<WikiPage | undefined> {
   const shard = await load<Record<string, string>>(`pages/${shardOf(row[0])}.json`);
   const text = shard[row[0]];
   if (!text) return undefined;
+  if (find) {
+    const found = findInPage(text, find);
+    return {
+      title: row[0],
+      url: wikiUrl(row[0]),
+      text: found ? `Lines mentioning "${find}":\n${found}` : `Nothing on this page mentions "${find}".`,
+      truncated: false,
+      built: index.built,
+    };
+  }
   return { title: row[0], url: wikiUrl(row[0]), text: text.slice(0, MAX_TEXT), truncated: text.length > MAX_TEXT, built: index.built };
 }
 

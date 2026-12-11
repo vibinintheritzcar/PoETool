@@ -9,6 +9,7 @@ import { mainSkill, stageForLevel } from "../build/pob.ts";
 import { getBuildState, setBuildState } from "../build/store.ts";
 import { buildGraph, type TreeData } from "../tree/graph.ts";
 import { describeTree } from "../tree/describe.ts";
+import { describePassiveLookup, lookupPassive } from "../tree/lookup.ts";
 import { getTreeState } from "../tree/store.ts";
 import { formatPrice, priceFor, tradeLeague, type PriceAnswer } from "../data/prices.ts";
 import { loadWikiUniques, readWiki, searchWiki, wikiSnapshotDate, type WikiUnique } from "../data/wikiSnapshot.ts";
@@ -117,8 +118,8 @@ export const TOOL_SPECS: ToolSpec[] = [
     type: "function",
     function: {
       name: "read_wiki",
-      description: "Read a PoE2 wiki page's text by its exact title (from search_wiki).",
-      parameters: obj({ title: str("Page title") }, ["title"]),
+      description: "Read a PoE2 wiki page's text by its exact title (from search_wiki). Long pages (patch notes) are cut short: set find to get only the lines that mention a topic.",
+      parameters: obj({ title: str("Page title"), find: str("Only the lines mentioning these words, e.g. 'Point Blank' (optional)") }, ["title"]),
     },
   },
   {
@@ -195,6 +196,15 @@ export const TOOL_SPECS: ToolSpec[] = [
   {
     type: "function",
     function: {
+      name: "lookup_passive",
+      description:
+        "Find passive skill tree nodes (keystones, notables, sockets, ascendancy passives) by name or stat words in the current patch's tree, from GGG's own data. Says when a node was removed or changed since the previous patch.",
+      parameters: obj({ query: str("Node name or stat words, e.g. 'Point Blank' or 'projectile damage'") }, ["query"]),
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "passive_tree",
       description:
         "The player's active passive tree loadout from the Tree tab: class, ascendancy, points spent, keystones, notables and stat totals, plus how it differs from another saved loadout (the one they picked to compare, or compare_with).",
@@ -234,7 +244,7 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
   },
 
   async read_wiki(args) {
-    const p = await readWiki(s(args.title).slice(0, 200));
+    const p = await readWiki(s(args.title).slice(0, 200), s(args.find).slice(0, 80) || undefined);
     if (!p) return { text: `That page is missing from the PoE2 wiki snapshot dated ${await wikiSnapshotDate()}. Try search_wiki for the exact title. If you still cannot verify the fact, say what you could not verify and give the snapshot date.` };
     return {
       text: `${p.title} (${p.url}, copy from ${p.built})\n${p.text}${p.truncated ? "\n[page shortened]" : ""}`,
@@ -422,6 +432,15 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
     const asc = await loadAscendancies(tree.version === newest.version ? undefined : tree.version);
     const text = describeTree(buildGraph(tree as unknown as TreeData), asc.ascendancies, state, getCharacter().level, s(args.compare_with) || undefined);
     return { text: `Patch ${formatPatch(tree.version)} tree.\n${text}` };
+  },
+
+  async lookup_passive(args) {
+    const newest = await loadTree();
+    const prevVersion = newest.versions?.find((v) => v !== newest.version);
+    const prev = prevVersion ? await loadTree(prevVersion).catch(() => undefined) : undefined;
+    return {
+      text: describePassiveLookup(lookupPassive(s(args.query).slice(0, 80), newest.nodes, prev && prev.version !== newest.version ? prev.nodes : undefined), formatPatch(newest.version), formatPatch(prevVersion)),
+    };
   },
 
   async lookup_ascendancy(args) {
