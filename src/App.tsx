@@ -173,7 +173,7 @@ export function App() {
               <>
                 <button
                   type="button"
-                  className="icon-btn hide-phone"
+                  className="icon-btn"
                   onClick={() => setSyncOpen(true)}
                   aria-label="Save and sync"
                   title="Save a backup, or open on your phone"

@@ -2700,6 +2700,10 @@ button.row-head {
   font-size: 12px;
 }
 
+.only-phone {
+  display: none;
+}
+
 .sync-sub {
   display: flex;
   align-items: center;
@@ -3440,9 +3444,16 @@ button.row-head {
     font-size: 14px;
     letter-spacing: 0.01em;
   }
-  /* The header has to fit 375px: no phone-sync button on a phone, no GitHub link, and a short
-     league picker. */
+  /* The header has to fit 375px: no GitHub link and a short league picker. Save and sync stays:
+     it's how phone players back up. */
   .hide-phone {
+    display: none;
+  }
+  .only-phone {
+    display: revert;
+  }
+  /* The top bar's emblem (when there is one) gives its room to the league picker. */
+  .brand-mark {
     display: none;
   }
   .brand-badge {

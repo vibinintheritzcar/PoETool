@@ -154,14 +154,15 @@ export function SyncModal({ open, onClose }: { open: boolean; onClose: () => voi
             {backupNote}
           </p>
         )}
-        <p className="sync-note sync-small">The backup has your character, guide, tree loadouts, ascendancy plans, chat and settings. Never your OpenRouter key: connect again after restoring on a new PC.</p>
+        <p className="sync-note sync-small">The backup has your character, guide, tree loadouts, ascendancy plans, chat and settings. Never your OpenRouter key: connect again after restoring on a new device. On a phone the file goes to your Downloads.</p>
 
         <h4 className="sync-sub">
           <Smartphone size={14} aria-hidden="true" />
-          Open on phone or tablet
+          <span className="hide-phone">Open on phone or tablet</span>
+          <span className="only-phone">Open on another device</span>
         </h4>
 
-        <div className="sync-qr" aria-label="QR code to sync your setup" dangerouslySetInnerHTML={{ __html: svg }} />
+        <div className="sync-qr hide-phone" aria-label="QR code to sync your setup" dangerouslySetInnerHTML={{ __html: svg }} />
 
         <p className="sync-note">
           {summary.length > 0
