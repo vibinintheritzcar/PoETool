@@ -1,4 +1,4 @@
-import { Bug, HelpCircle, Smartphone } from "lucide-react";
+import { Bug, HardDrive, HelpCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { finishConnectIfReturning } from "./ai/openrouter.ts";
 import { getSelectedLeague, leagueOptions, loadLeagues, onLeagueChange, resolvePriceLeague, setSelectedLeague, type Leagues } from "./data/prices.ts";
@@ -174,12 +174,12 @@ export function App() {
               <>
                 <button
                   type="button"
-                  className="icon-btn hide-phone"
+                  className="icon-btn"
                   onClick={() => setSyncOpen(true)}
-                  aria-label="Open on phone or tablet"
-                  title="Sync to phone (QR code)"
+                  aria-label="Save and sync"
+                  title="Save a backup, or open on your phone"
                 >
-                  <Smartphone size={17} aria-hidden="true" />
+                  <HardDrive size={17} aria-hidden="true" />
                 </button>
                 <button
                   type="button"

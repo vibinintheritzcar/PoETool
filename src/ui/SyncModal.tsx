@@ -1,5 +1,6 @@
-import { Check, Link2, Smartphone, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Check, Download, HardDrive, Link2, Smartphone, Upload, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { backupFileName, describeBackup, keepData, makeBackup, readBackup, restoreBackup } from "../sync/backup.ts";
 import { renderSVG } from "uqr";
 import { buildSyncUrl, exportSyncPayload } from "../sync/code.ts";
 
@@ -41,13 +42,18 @@ export function SyncConfirm({ changes, onUse, onKeep }: { changes: string[]; onU
   );
 }
 
-/** Modal showing a scannable QR code + shareable link to mirror setup onto a phone or tablet. */
+/** Save and sync: a backup file of everything, restoring one, and a QR link for a phone or tablet. */
 export function SyncModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
+  const [kept, setKept] = useState<boolean>();
+  const [backupNote, setBackupNote] = useState<string>();
+  const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
     setCopied(false);
+    setBackupNote(undefined);
+    keepData().then(setKept);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
@@ -70,6 +76,31 @@ export function SyncModal({ open, onClose }: { open: boolean; onClose: () => voi
 
   if (!open) return null;
 
+  function saveBackup() {
+    const backup = makeBackup();
+    const blob = new Blob([JSON.stringify(backup, null, 1)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = backupFileName();
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    setBackupNote(`Saved: ${describeBackup(backup).join(", ") || "your settings"}. Keep the file somewhere safe, like a cloud folder.`);
+  }
+
+  async function restore(file: File | undefined) {
+    if (!file) return;
+    const backup = readBackup(await file.text());
+    if (!backup) {
+      setBackupNote("That isn't an Exile Companion backup file.");
+      return;
+    }
+    const what = describeBackup(backup);
+    const when = backup.saved ? ` from ${new Date(backup.saved).toLocaleDateString()}` : "";
+    if (!window.confirm(`Restore this backup${when}? It replaces what's in this browser:\n\n${what.map((w) => `• ${w}`).join("\n")}`)) return;
+    restoreBackup(backup);
+    window.location.reload();
+  }
+
   function copyLink() {
     navigator.clipboard
       ?.writeText(url)
@@ -86,15 +117,52 @@ export function SyncModal({ open, onClose }: { open: boolean; onClose: () => voi
       <div className="sync-modal">
         <div className="sync-head">
           <h3 id="sync-modal-title" className="sync-title">
-            <Smartphone size={16} aria-hidden="true" />
-            Open on phone or tablet
+            <HardDrive size={16} aria-hidden="true" />
+            Save and sync
           </h3>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
             <X size={16} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="sync-qr" aria-label="QR code to sync your setup" dangerouslySetInnerHTML={{ __html: svg }} />
+        <p className="sync-note">
+          Everything saves in this browser on its own and stays after you close it or restart your PC.
+          {kept === false ? " Clearing your browsing data, a private window or another browser starts empty, so keep a backup." : " Clearing your browsing data or using another browser starts empty, so keep a backup."}
+        </p>
+        <div className="sync-actions">
+          <button type="button" className="btn btn-sm btn-primary" onClick={saveBackup}>
+            <Download size={14} aria-hidden="true" />
+            Save a backup file
+          </button>
+          <button type="button" className="btn btn-sm" onClick={() => fileInput.current?.click()}>
+            <Upload size={14} aria-hidden="true" />
+            Restore a backup
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              void restore(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+        </div>
+        {backupNote && (
+          <p className="sync-note" role="status">
+            {backupNote}
+          </p>
+        )}
+        <p className="sync-note sync-small">The backup has your character, guide, tree loadouts, ascendancy plans, chat and settings. Never your OpenRouter key: connect again after restoring on a new device. On a phone the file goes to your Downloads.</p>
+
+        <h4 className="sync-sub">
+          <Smartphone size={14} aria-hidden="true" />
+          <span className="hide-phone">Open on phone or tablet</span>
+          <span className="only-phone">Open on another device</span>
+        </h4>
+
+        <div className="sync-qr hide-phone" aria-label="QR code to sync your setup" dangerouslySetInnerHTML={{ __html: svg }} />
 
         <p className="sync-note">
           {summary.length > 0
