@@ -958,6 +958,11 @@ select {
   font: 600 19px/1.3 var(--body);
 }
 
+.build-find {
+  margin-top: 10px;
+  max-width: 64ch;
+}
+
 .guide-warn {
   margin: 10px 0 0;
   padding: 8px 12px;
@@ -3636,9 +3641,4 @@ button.row-head {
 
 .overlay-change:hover {
   background: var(--raise);
-}
-
-.build-find {
-  margin-top: 10px;
-  max-width: 64ch;
 }
