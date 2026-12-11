@@ -150,6 +150,11 @@ The owner asked for new patch data (1.0 and later) to arrive without anyone reme
 data really changed; it never pushes to main. The owner still merges, so a broken export can't
 reach players unseen.
 
+**Launch week (2026-12-11, the owner's call):** 1.0's data changes fast, so the game data and tree
+now rebuild every 6 hours until 2026-12-18 (UTC), then once a day; the wiki snapshot at most once a
+day. The workflow drops back to daily by itself. While a data pull request is open, later runs
+update it rather than open another. Still never auto-merged. Schedule in docs/deploy.md.
+
 ## D12. Maxroll guides load from a link (2026-12-11)
 The guild asked for linked guides (mobalytics, maxroll) to load without hunting for a PoB code. The
 owner allowed reading the guide page a player links, and nothing wider.
