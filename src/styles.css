@@ -4117,3 +4117,79 @@ a.price-name:hover {
   height: 10px;
   border-radius: 50%;
 }
+
+/* The guide's passive route on the Tree tab (D15): level slider and next passives. */
+.guide-route {
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.guide-route-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.guide-route-label {
+  font-family: var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.guide-route input[type="range"] {
+  flex: 1 1 180px;
+  max-width: 360px;
+  accent-color: var(--gold);
+}
+
+.guide-route-num {
+  width: 4.5em;
+}
+
+.guide-route-hide {
+  margin-left: auto;
+}
+
+.guide-route-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-route-step {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.guide-route-step:hover,
+.guide-route-step:focus-visible {
+  border-color: var(--gold);
+}
+
+.guide-route-step b {
+  color: var(--gold);
+}
+
+.guide-route-guess {
+  align-self: center;
+  font-style: italic;
+}
+
+.guide-route-done {
+  margin: 8px 0 0;
+}

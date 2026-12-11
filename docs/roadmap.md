@@ -5,7 +5,7 @@ The owner and Claude went through every open idea, gap and bug on 2026-12-11 and
 
 ## In order
 
-1. **Passive route and level slider (Tree tab).** Beside the player's tree, the guide's tree at any
+1. ✅ **Passive route and level slider (Tree tab).** Beside the player's tree, the guide's tree at any
    level: only the points the guide has by then, coloured have / next / later.
    - Maxroll guides keep the author's order (the planner's history); use it.
    - PoB and pobb.in guides have no order. The app works out the shortest paths itself (exact);
