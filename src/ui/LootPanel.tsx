@@ -420,6 +420,7 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
           )}
 
           {result.price ? (
+            <>
             <dl className="tiles">
               {result.price.change !== undefined && (
                 <div className="tile">
@@ -439,6 +440,13 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
                 </div>
               )}
             </dl>
+            {result.price.url && (
+              <a className="v-source" href={result.price.url} target="_blank" rel="noreferrer">
+                Prices from poe.ninja
+                <ExternalLink aria-hidden="true" />
+              </a>
+            )}
+            </>
           ) : (
             "trade" in result && (
               <p className="v-meta v-meta-row">
