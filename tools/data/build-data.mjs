@@ -8,6 +8,7 @@
 //   items.json      base types (class, size, art, requirements, properties, implicit text),
 //                   unique names (class, art), item class names
 //   gems.json       every released skill, spirit and support gem: colour, tags, icon, short text
+//   gem-ids.json    the game's gem ids (last part of the metadata path) -> gem name, for maxroll planners
 //   gems/<id>.json  one gem's tooltip: description, cast time, and stat lines for every level
 //   augments.json   runes, soul cores and other socketables, with their effect per item category
 //   keywords.json   the game's glossary, for the [Keyword|text] markup in descriptions
@@ -161,6 +162,18 @@ mkdirSync(join(OUT, "gems"), { recursive: true });
 const write = (file, data) => writeFileSync(join(OUT, file), JSON.stringify(data));
 write("items.json", { ...meta, classes, bases, uniques: uniqueItems });
 write("gems.json", { ...meta, gems: gemIndex });
+const UTILITY_TAGS = new Set(["Buff", "Persistent", "Aura", "Herald", "Warcry", "Mark", "Banner", "Meta"]);
+// Maxroll planners name gems by metadata path ("Metadata/Items/Gems/SkillGemBoneshatter"); RePoE keys
+// some under "Gem/" and some under "Gems/", so key by the last part only.
+const gemIds = {};
+for (const [key, gem] of Object.entries(gems)) {
+  const name = gem.base_item?.display_name;
+  if (!name || !gemIndex[name]) continue;
+  for (const path of [key, gem.base_item.id]) if (path) gemIds[path.split("/").pop()] = name;
+}
+// Buffs, auras, heralds and warcries: never a build's main skill.
+const utility = Object.keys(gemIndex).filter((n) => gemIndex[n].type !== "support" && gemIndex[n].tags?.some((t) => UTILITY_TAGS.has(t)));
+write("gem-ids.json", { ...meta, ids: gemIds, utility });
 for (const [id, data] of Object.entries(gemFiles)) write(`gems/${id}.json`, data);
 write("augments.json", { ...meta, augments: augmentOut });
 write("keywords.json", { ...meta, keywords: keywordOut });

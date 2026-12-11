@@ -1,7 +1,7 @@
 // The chat loop: send the conversation, run any tools the model asks for, repeat until it answers.
 import { loadLeagues } from "../data/prices.ts";
 import { complete, type Message } from "./openrouter.ts";
-import { characterLine, runTool, TOOL_SPECS, type Card } from "./tools.ts";
+import { characterLine, runTool, setLastUserText, TOOL_SPECS, type Card } from "./tools.ts";
 
 const MAX_ROUNDS = 8;
 
@@ -18,6 +18,24 @@ declare const __DATA__: { patch: string; gameData: string; wiki: string; wikiPat
  */
 const TOOLS_RULE =
   "What you remember about PoE2 from training is out of date: skills, items and numbers change every patch, and it often mixes in PoE1. Treat it as unreliable. For any fact about a skill, support, item, unique, mechanic, number, quest, ascendancy or price, call a tool first and answer from what it returns: search_wiki/read_wiki for mechanics and quests, lookup_gem and lookup_item for game data, lookup_ascendancy for ascendancies, lookup_passive for passive tree nodes (keystones, notables) and whether the current patch still has them, price_check for prices, guide_step for their build or what to do next, passive_tree for their planned passive trees on the Tree tab. If the tools don't have it, say you couldn't confirm it for the current patch rather than guessing, and never invent numbers.";
+
+const GUIDE_RULE =
+  "Build advice: when asked for a build, call find_build, recommend exactly one guide that fits what they asked for (for \"simple\", the lowest complexity; prefer the current patch) and say why in a few bullets, then call load_guide so it's on their Build tab. Mention another only if they ask for options. When they share a build or a guide link, call follow_guide. Never say you saved, loaded or opened something unless a tool did it.";
+
+/**
+ * Cards for the gems and items the answer talks about. Lookups the model made along the way (a
+ * skill it compared and dropped) would otherwise show as cards the answer never mentions.
+ */
+export function relevantCards(text: string, cards: Card[]): Card[] {
+  const said = text.toLowerCase();
+  const seen = new Set<string>();
+  return cards.filter((c) => {
+    const key = JSON.stringify(c);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return c.kind === "gem" || c.kind === "base" || c.kind === "unique" ? said.includes(c.name.toLowerCase()) : true;
+  });
+}
 
 const NO_TOOLS_RULE =
   "What you remember about PoE2 from training is out of date and often mixes in PoE1, so lean on what this request gives you: the item text, prices and character. There are no tools in this request: don't say you will look something up, just answer. If you are unsure of a fact, say so briefly rather than inventing numbers.";
@@ -64,6 +82,7 @@ export async function systemPrompt({ tools = true }: { tools?: boolean } = {}): 
     tools ? wikiRule(data) : "",
     "Stay on Path of Exile 2, this player's character and this site. If asked about something else, say in one line that you only help with PoE2.",
     tools ? "When you learn something about the player's character, save it with update_character." : "",
+    tools ? GUIDE_RULE : "",
     "Be brief and practical: lead with the answer or the next step, then a few short bullet points. Plain words, no hype. Prices in exalted or divine orbs.",
     "Rare items have no market price; judge them by their mods for this character and say what similar items roughly go for only if you know.",
     league,
@@ -109,6 +128,8 @@ export interface Turn {
 /** Runs one player message to the final answer. `history` holds earlier user/assistant text. */
 export async function ask(history: Message[], user: Message, onStep?: (what: string) => void, signal?: AbortSignal): Promise<Turn> {
   const messages: Message[] = [{ role: "system", content: await systemPrompt() }, ...history, user];
+  const said = user.content;
+  setLastUserText(typeof said === "string" ? said : Array.isArray(said) ? said.map((p) => ("text" in p ? p.text : "")).join("\n") : "");
   const cards: Card[] = [];
   let cost = 0;
   for (let round = 0; round < MAX_ROUNDS; round++) {
@@ -136,6 +157,9 @@ const STEP_LABEL: Record<string, string> = {
   lookup_gem: "Looking up the gem",
   lookup_item: "Looking up the item",
   guide_step: "Checking your guide",
+  follow_guide: "Reading the build",
+  find_build: "Finding builds on maxroll",
+  load_guide: "Loading the guide",
   passive_tree: "Reading your passive tree",
   lookup_passive: "Looking up the passive tree",
   lookup_ascendancy: "Looking up the ascendancy",

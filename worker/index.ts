@@ -7,12 +7,16 @@
 //   GET /api/ninja/leagues           current, last and Standard league names
 //   GET /api/ninja/prices?league=    every price poe.ninja has for a league, in one list
 //   GET /api/pobb/<id>               a pobb.in build's PoB code (pobb.in allows no browser calls)
+//   GET /api/maxroll/planner/<id>    a maxroll planner's build, trimmed (maxroll.ts)
+//   GET /api/maxroll/guide/<slug>    a maxroll guide page's title and the planners it embeds
+//   GET /api/maxroll/guides          maxroll's list of PoE2 build guides, for the chat's build finder
 //   POST /api/report                 a player's bug report, posted as a GitHub issue (report.ts)
 // Everything else is read-only and cached at the edge. The wiki is not here: its bot protection
 // blocks Workers, so the app reads a weekly snapshot instead (tools/data/build-wiki.mjs).
 
 import { LEAGUE_TTL, leagues, PRICE_TTL, prices } from "./ninja.ts";
 import { report, type ReportEnv } from "./report.ts";
+import { guide, guideList, GUIDE_SLUG, GUIDES_TTL, MAXROLL_TTL, planner, PLANNER_ID } from "./maxroll.ts";
 
 interface Env extends ReportEnv {
   ASSETS: Fetcher;
@@ -88,6 +92,18 @@ async function api(request: Request, url: URL, env: Env, ctx: ExecutionContext):
         const code = (await res.text()).trim();
         if (!res.ok || !/^[\w=+/-]{20,}$/.test(code) || code.length > 2_000_000) throw new Error(`pobb.in ${res.status}`);
         return json(200, { code }, POBB_TTL);
+      });
+    }
+    if (path === "/api/maxroll/guides") {
+      return await cached(request, ctx, GUIDES_TTL, async () => json(200, await guideList(), GUIDES_TTL));
+    }
+    const maxroll = /^\/api\/maxroll\/(planner|guide)\/([^/]+)$/.exec(path);
+    if (maxroll) {
+      const [, kind, id] = maxroll;
+      if (!(kind === "planner" ? PLANNER_ID : GUIDE_SLUG).test(id)) return json(400, { error: "bad-id" });
+      return await cached(request, ctx, MAXROLL_TTL, async () => {
+        const body = kind === "planner" ? await planner(id) : await guide(id);
+        return body ? json(200, body, MAXROLL_TTL) : json(404, { error: "not-found" });
       });
     }
     if (path === "/api/ninja/leagues") {
