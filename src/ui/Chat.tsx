@@ -1,6 +1,6 @@
 import { ImagePlus, MessagesSquare, SendHorizontal, Settings2, SquarePen, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ask, HELPER_NAME } from "../ai/agent.ts";
+import { ask, HELPER_NAME, relevantCards } from "../ai/agent.ts";
 import { CreditError, forgetKey, FREE_ALLOWANCE, getModel, groupModels, isFreeOnly, loadModels, pickFreeModel, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
 import type { Card } from "../ai/tools.ts";
 import { CardList } from "./Cards.tsx";
@@ -179,7 +179,7 @@ export function Chat({ onClose }: { onClose?: () => void } = {}) {
     abort.current = new AbortController();
     try {
       const turn = await ask(history, { role: "user", content }, setBusy, abort.current.signal);
-      setEntries((es) => [...es, { role: "assistant", text: turn.text, cards: turn.cards, cost: turn.cost }]);
+      setEntries((es) => [...es, { role: "assistant", text: turn.text, cards: relevantCards(turn.text, turn.cards), cost: turn.cost }]);
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) {
         setEntries((es) => [

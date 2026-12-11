@@ -222,7 +222,7 @@ export function App() {
           <Gallery />
         </main>
       ) : (
-        <div className="layout">
+        <div className={`layout${tab.id === "tree" ? " layout-wide" : ""}`}>
           <main className="main" aria-labelledby="page-title">
             <h1 id="page-title" className="sr-only">
               {tab.question}
@@ -239,9 +239,11 @@ export function App() {
               <TonightPanel />
             )}
           </main>
-          <aside className="side" aria-label="Your character">
-            <CharacterCard />
-          </aside>
+          {tab.id !== "tree" && (
+            <aside className="side" aria-label="Your character">
+              <CharacterCard />
+            </aside>
+          )}
         </div>
       )}
 
