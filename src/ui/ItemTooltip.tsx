@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
-import { artUrl, findBase, loadItems, type ItemData } from "../data/gameData.ts";
+import { artUrl, findBase, loadItems, loadModTiers, type ItemData } from "../data/gameData.ts";
+import { formatRanges, modTiers, type ModTier } from "../items/modTiers.ts";
 import type { ParsedItem, ParsedMod } from "../items/parse.ts";
 import { Markup } from "./Markup.tsx";
 import "./tooltip.css";
@@ -20,6 +21,24 @@ function useItemData() {
     loadItems().then(setData).catch(() => {});
   }, []);
   return data;
+}
+
+/** Tiers worked out for a plain Ctrl+C paste; the data loads only for magic and rare items without the game's tiers. */
+function useModTiers(item: ParsedItem) {
+  const [tiers, setTiers] = useState<Map<number, ModTier>>();
+  const wanted = (item.rarity === "Magic" || item.rarity === "Rare") && !item.unidentified && !item.mods.some((m) => m.tier !== undefined || m.affix);
+  useEffect(() => {
+    setTiers(undefined);
+    if (!wanted) return;
+    let live = true;
+    loadModTiers()
+      .then((data) => live && setTiers(modTiers(data, item)))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [item, wanted]);
+  return tiers;
 }
 
 function Requirements({ item }: { item: ParsedItem }) {
@@ -72,7 +91,20 @@ export function HeaderCrest({ side }: { side: "l" | "r" }) {
   );
 }
 
-function ModLine({ mod }: { mod: ParsedMod }) {
+function ModLine({ mod, worked }: { mod: ParsedMod; worked?: ModTier }) {
+  if (worked) {
+    const range = formatRanges(worked.ranges);
+    const title = `${worked.affix === "prefix" ? "Prefix" : "Suffix"} · tier ${worked.tier} of ${worked.of} (T1 is the best)${range ? ` · rolls ${range}` : ""}`;
+    return (
+      <p className={`tt-line tt-mod tt-mod-${mod.kind}`} title={title}>
+        <Markup text={mod.text} />
+        <span className="tt-tier">
+          T{worked.tier}
+          {range ? <span className="tt-roll"> · {range}</span> : null}
+        </span>
+      </p>
+    );
+  }
   const detail = [mod.affix && (mod.affix === "prefix" ? "Prefix" : "Suffix"), mod.name && `"${mod.name}"`, mod.tier && `tier ${mod.tier}`]
     .filter(Boolean)
     .join(" · ");
@@ -87,6 +119,7 @@ function ModLine({ mod }: { mod: ParsedMod }) {
 /** A tooltip for a pasted item (or a base type turned into one with baseToItem). */
 export function ItemTooltip({ item, showModPool = false }: { item: ParsedItem; showModPool?: boolean }) {
   const data = useItemData();
+  const tiers = useModTiers(item);
   const rarity = RARITY_CLASS[item.rarity] ?? "normal";
   const unique = item.rarity === "Unique" ? data?.uniques[item.name] : undefined;
   const base = data ? findBase(data, item.name, item.baseType) : undefined;
@@ -132,7 +165,7 @@ export function ItemTooltip({ item, showModPool = false }: { item: ParsedItem; s
           <div key={i}>
             <hr className="tt-sep" />
             {group.map((mod, j) => (
-              <ModLine key={j} mod={mod} />
+              <ModLine key={j} mod={mod} worked={tiers?.get(item.mods.indexOf(mod))} />
             ))}
           </div>
         ))}
