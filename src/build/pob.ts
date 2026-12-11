@@ -53,6 +53,8 @@ export interface Build {
   stages: BuildStage[];
   /** Index into stages of the one the build was saved on. */
   activeStage: number;
+  /** Each stage lists its passives in the order the guide takes them (maxroll planners; PoB doesn't keep an order). */
+  ordered?: boolean;
   /** The skill PoB shows as the build's main skill, if set. */
   mainSkill?: string;
   notes: string;
@@ -216,6 +218,7 @@ export function parseBuild(xml: string): Build {
     treeVersion: specs[activeSpec - 1]?.version ?? specs[0]?.version,
     stages,
     activeStage: Math.min(Math.max(activeSpec - 1, 0), stages.length - 1),
+    ...(child(root, "Tree")?.attrs.ordered === "true" ? { ordered: true } : {}),
     mainSkill: mainGroup?.gems.find((g) => !g.support)?.name,
     notes: (child(root, "Notes")?.text ?? "").replace(/\^x[0-9A-Fa-f]{6}|\^\d/g, "").trim(),
   };

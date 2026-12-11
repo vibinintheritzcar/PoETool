@@ -45,6 +45,8 @@ export interface CompareSets {
   onlyA: ReadonlySet<number>;
   onlyB: ReadonlySet<number>;
   both: ReadonlySet<number>;
+  /** The guide's next passives to take: node id -> 1, 2, 3… (the passive route, D15). */
+  next?: ReadonlyMap<number, number>;
 }
 
 export interface TreeCanvasProps {
@@ -279,6 +281,7 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
         if (!cmp && rem?.has(n.id)) rings.push({ n, r: fr + Math.max(4, 2 * px), color: C.red, width: Math.max(6, 2 * px) });
         else if (!cmp && setColor(n.id)) rings.push({ n, r: fr + Math.max(4, 2 * px), color: setColor(n.id)!, width: Math.max(8, 2.4 * px) });
         if (searching && p.matches!.has(n.id)) rings.push({ n, r: fr + Math.max(10, 4 * px), color: C.gold, width: Math.max(6, 2 * px) });
+        if (cmp?.next?.has(n.id)) rings.push({ n, r: fr + Math.max(12, 5 * px), color: C.text, width: Math.max(8, 2.6 * px) });
         if (n.id === p.hovered || n.id === p.selected) rings.push({ n, r: fr + Math.max(6, 3 * px), color: C.text, width: Math.max(5, 1.5 * px) });
         continue;
       }
@@ -302,6 +305,7 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
       put(look, n, r);
       if (n.kind === "k") rings.push({ n, r: r * 0.72, color: look.stroke, width: lw * 0.7 });
       if (searching && p.matches!.has(n.id)) rings.push({ n, r: r + Math.max(10, 4 * px), color: C.gold, width: Math.max(6, 2 * px) });
+      if (cmp?.next?.has(n.id)) rings.push({ n, r: r + Math.max(12, 5 * px), color: C.text, width: Math.max(8, 2.6 * px) });
       if (n.id === p.hovered || n.id === p.selected) rings.push({ n, r: r + Math.max(8, 3 * px), color: C.text, width: Math.max(5, 1.5 * px) });
     }
     for (const { look, circles, diamonds } of batches.values()) {
@@ -466,6 +470,17 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
       const r = radius(n) * s;
       const color = on(n.id) ? C.gold : n.kind === "k" ? C.text : C.muted;
       label(n.name, pt.x, pt.y + r + 4, n.kind === "k" ? "600 13px Barlow, sans-serif" : "500 12px Barlow, sans-serif", color);
+    }
+    // The guide's next passives: their number beside them, at any zoom.
+    if (p.compare?.next) {
+      for (const [id, k] of p.compare.next) {
+        const n = graph.nodes.get(id);
+        if (!n) continue;
+        const pt = toScreen(n.x, n.y);
+        if (pt.x < -40 || pt.x > w + 40 || pt.y < -40 || pt.y > h + 40) continue;
+        const off = Math.max(radius(n) * s, 4) + 6;
+        label(String(k), pt.x + off, pt.y - off - 8, "600 14px Oswald, Arial Narrow, sans-serif", C.text);
+      }
     }
     // Class names at the starts, always.
     const starts = new Map<number, string[]>();
