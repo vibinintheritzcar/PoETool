@@ -196,3 +196,10 @@ Guildmates who tried overlay 0.2 said a loot-only overlay "feels like a waste". 
 - **The key stays put.** The OpenRouter key never goes through the bridge. The overlay's windows
   have their own storage, so players connect once in the companion (OpenRouter's sign-in runs inside
   the window and comes back to it; pasting a key works too).
+
+## D15. The plan after the first guild feedback (2026-12-11)
+The owner and Claude agreed the next work item by item: [roadmap.md](roadmap.md). In short: a
+passive route with a level slider first (maxroll's order, else exact paths with the AI choosing
+which goal comes first), 6-hourly data during the 1.0 launch week, maxroll versions instead of
+stages, then a level-up nudge from the game's log, gear per stage, a share link and video
+thumbnails. Account import, a Discord bot and code signing are out for now.

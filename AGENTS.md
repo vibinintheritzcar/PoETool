@@ -38,6 +38,7 @@ owner's say-so.
 | `src/styles.css` | Every app style: tokens at the top, then shell, panes, and one section per tab. Tooltips are in `src/ui/tooltip.css` |
 | `docs/brand/` | The emblem and banner (made with Gemini, the owner's), the README hero, and their sources. The favicons, `public/mark-64.png` (top bar), `public/og.jpg` (link previews) and `overlay/src-tauri/icons/` are cut from them |
 | `public/fonts/` | Self-hosted Oswald (shell), Barlow (body) and Cinzel (tooltip names). Icons come from `lucide-react` |
+| `docs/roadmap.md` | The agreed order of work after the first guild feedback (D15). Tick items off in the PR that finishes them |
 | `docs/PRODUCT.md`, `.impeccable/` | Product context and the design contract for the Impeccable design skill; `docs/design/` holds the owner-approved mockups |
 | `src/items/` | `parse.ts` reads Ctrl+C item text; `markup.ts` the game's `[Keyword\|text]` markup; `baseItem.ts` turns a base type into an item; `samples.ts` test items |
 | `src/data/gameData.ts` | Loads `public/data/` on demand; `artUrl()` for pictures |
