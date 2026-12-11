@@ -12,11 +12,13 @@
 //   gems/<id>.json  one gem's tooltip: description, cast time, and stat lines for every level
 //   augments.json   runes, soul cores and other socketables, with their effect per item category
 //   keywords.json   the game's glossary, for the [Keyword|text] markup in descriptions
+//   mod-tiers.json  prefixes and suffixes with their ranges, to show tiers on plain Ctrl+C pastes (mods.mjs)
 //
 // Art is not copied: the Worker fetches it from RePoE on demand and caches it (/api/art/).
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildModTiers } from "./mods.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = join(ROOT, "public", "data");
@@ -177,7 +179,9 @@ write("gem-ids.json", { ...meta, ids: gemIds, utility });
 for (const [id, data] of Object.entries(gemFiles)) write(`gems/${id}.json`, data);
 write("augments.json", { ...meta, augments: augmentOut });
 write("keywords.json", { ...meta, keywords: keywordOut });
+const modTiers = buildModTiers(mods, baseItems, SKIP_CLASS);
+write("mod-tiers.json", { ...meta, ...modTiers });
 
 console.log(
-  `items: ${Object.keys(bases).length} bases, ${Object.keys(uniqueItems).length} uniques · gems: ${Object.keys(gemIndex).length} · augments: ${Object.keys(augmentOut).length} · keywords: ${Object.keys(keywordOut).length}`,
+  `items: ${Object.keys(bases).length} bases, ${Object.keys(uniqueItems).length} uniques · gems: ${Object.keys(gemIndex).length} · augments: ${Object.keys(augmentOut).length} · keywords: ${Object.keys(keywordOut).length} · mod tiers: ${modTiers.mods.length}`,
 );

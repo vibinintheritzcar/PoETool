@@ -44,7 +44,8 @@ The owner and Claude went through every open idea, gap and bug on 2026-12-11 and
   which touches the same stage logic).
 - **Plan tab with a real model** (only stubbed replies so far).
 - ~~**Jewel radius effects** in the tree totals.~~ Done (D16): totals, compare, the chat, and a ring on the canvas.
-- **Mod tiers and roll ranges** on pasted items (RePoE `mods.json`, loaded on demand).
+- ~~**Mod tiers and roll ranges** on pasted items (RePoE `mods.json`, loaded on demand).~~ Done (D17): plain
+  Ctrl+C pastes show "T2 · 40–49" after each mod the data can pin down.
 - **SmartScreen note:** the overlay stays unsigned; the download link explains the blue
   "Windows protected your PC" warning and how to continue.
 - **Phone check:** the owner tries the Tree tab on a real phone (pan, pinch, tap to allocate, refund).

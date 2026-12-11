@@ -40,11 +40,11 @@ owner's say-so.
 | `public/fonts/` | Self-hosted Oswald (shell), Barlow (body) and Cinzel (tooltip names). Icons come from `lucide-react` |
 | `docs/roadmap.md` | The agreed order of work after the first guild feedback (D15). Tick items off in the PR that finishes them |
 | `docs/PRODUCT.md`, `.impeccable/` | Product context and the design contract for the Impeccable design skill; `docs/design/` holds the owner-approved mockups |
-| `src/items/` | `parse.ts` reads Ctrl+C item text; `markup.ts` the game's `[Keyword\|text]` markup; `baseItem.ts` turns a base type into an item; `samples.ts` test items |
+| `src/items/` | `parse.ts` reads Ctrl+C item text; `modTiers.ts` matches a plain Ctrl+C paste's mods to `public/data/mod-tiers.json` for their tier and roll range (nothing when unsure; D17); `markup.ts` the game's `[Keyword\|text]` markup; `baseItem.ts` turns a base type into an item; `samples.ts` test items |
 | `src/data/gameData.ts` | Loads `public/data/` on demand; `artUrl()` for pictures |
 | `src/ui/` | `ItemTooltip`, `SkillTooltip`, `Markup` (glossary on hover), `PasteItem`, `Gallery` (`#/gallery`, every tooltip kind on one page) |
 | `public/data/` | Game data built from RePoE (committed): items, gems (one file each), augments, keywords |
-| `tools/data/build-data.mjs` | Rebuilds `public/data/`. The `data.yml` workflow runs it every 6 hours in launch week (to 2026-12-18 UTC), then daily, and opens or updates one PR when the data changed; run it by hand (Actions → Data update → Run) on patch day |
+| `tools/data/build-data.mjs` | Rebuilds `public/data/` (`mods.mjs` builds `mod-tiers.json` in it). The `data.yml` workflow runs it every 6 hours in launch week (to 2026-12-18 UTC), then daily, and opens or updates one PR when the data changed; run it by hand (Actions → Data update → Run) on patch day |
 | `src/ai/` | `openrouter.ts` (connect with PKCE, key storage, models, chat calls), `tools.ts` (what the AI can look up; each tool can return a card), `agent.ts` (system prompt and tool loop; `askJson` for one-shot JSON answers (Loot verdict, Plan) with no tools, low reasoning and one retry; the chat answers as "Exile Companion Helper" and is told the patch and data dates, baked in by `vite.config.ts`, and to use tools rather than its memory for PoE2 facts, and that the wiki copy can lag the game data, with the newest patch notes (`wikiPatch`, the newest "Version x.y.z" page) readable with `read_wiki` `find`; 8 lookup rounds, then a system-message cutoff, and `stripMeta` drops any "I'll answer now…" opener). `lookup_passive` (`src/tree/lookup.ts`) finds tree nodes in the newest tree and says what the patch before removed or changed, `verdict.ts` (Loot keep/sell/equip). Build advice: one recommendation plus how to follow it here; `find_build` lists maxroll's guides that match (current patch first, with maxroll's complexity and other ratings) and `load_guide` loads the one the chat recommends (D13); `follow_guide` makes a maxroll or pobb.in link or PoB code from the player's latest message their Build-tab guide (models can't copy a PoB code, so it reads the message itself), and for a mobalytics/maxroll/poe.ninja page says where that site keeps its PoB export. The chat shows only cards for gems and items the answer mentions (`relevantCards`) |
 | `src/character/store.ts` | The player's character in localStorage, with a React hook |
 | `src/data/prices.ts` | poe.ninja prices via the Worker; current league, else last league (labelled). Each answer links to the item's poe.ninja page (`ninjaUrl`: the Worker passes poe.ninja's league `slug` and item `id`; API categories map to page categories in `CATEGORY_PAGE`) |
@@ -102,8 +102,11 @@ cd overlay && npm install && npm run dev   # the Windows overlay (needs Rust); s
   tooltips at any level, with glossary hovers. The Loot tab has a paste box that shows the tooltip.
   The item samples are written from the known format: add real pastes from guildmates to
   `src/items/samples.ts` (and a test) whenever an item reads wrong.
-- Not built from RePoE yet, on purpose: mod tiers and roll ranges (`mods.json`, 9 MB). Ctrl+Alt+C
-  already shows tiers. Unique stats come from the wiki snapshot instead.
+- Mod tiers (D17, 2026-12-11): plain Ctrl+C pastes of magic and rare items show "T2 · 40–49" after
+  each explicit mod the data can pin down (`tools/data/mods.mjs` → `mod-tiers.json`, loaded on
+  paste; the Loot verdict gets them too). Checked against the game's tiers in real Ctrl+Alt+C pastes
+  (`RARE_BELT_ADVANCED`, `RARE_RING_ADVANCED`). Uniques get no ranges: their stats come from the
+  wiki snapshot.
 - Wiki snapshot: the chat's wiki lookups and unique tooltips read `public/data/wiki/`, a copy the
   `data.yml` workflow refreshes daily with `pnpm wiki`. The live wiki can't be called (bot protection).
 - M1 Loot + Ask: built. Connect your own OpenRouter key (default model
