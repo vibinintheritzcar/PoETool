@@ -77,9 +77,9 @@ import {
   useTreeState,
   type Loadout,
 } from "../tree/store.ts";
-import { AscendancyChoice } from "./AscendancyChoice.tsx";
 import { sendToChat } from "./Chat.tsx";
 import { HelpTip } from "./HelpTip.tsx";
+import { AscendancyChoice } from "./AscendancyChoice.tsx";
 import { HeaderCrest } from "./ItemTooltip.tsx";
 import { Markup } from "./Markup.tsx";
 import { TreeCanvas, type TreeCanvasHandle } from "./TreeCanvas.tsx";
