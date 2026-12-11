@@ -1,9 +1,10 @@
 # Security headers for the app's own files (Cloudflare Workers static assets read this file).
 # The OpenRouter key lives in the browser, so the page may only run its own scripts and only
 # talk to itself, OpenRouter and the desktop overlay's loopback bridge. ipc: and ipc.localhost are
-# how the overlay window (Tauri) calls its own commands.
+# how the overlay window (Tauri) calls its own commands. static.cloudflareinsights.com and
+# cloudflareinsights.com are Cloudflare Web Analytics (cookie-free visit counts), which Cloudflare adds.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://openrouter.ai http://127.0.0.1:41937 ipc: http://ipc.localhost; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://openrouter.ai https://cloudflareinsights.com http://127.0.0.1:41937 ipc: http://ipc.localhost; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()

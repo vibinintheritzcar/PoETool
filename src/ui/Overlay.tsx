@@ -101,7 +101,8 @@ export function Overlay({ connectError }: { connectError?: string }) {
     <div className="overlay">
       <header className="overlay-head">
         <div className="overlay-brand">
-          <span className="brand-name">Exile Companion</span>
+          <img className="brand-mark" src="/mark-64.png" alt="" width="28" height="28" />
+            <span className="brand-name">Exile Companion</span>
           <span className="brand-badge">POE 2</span>
         </div>
         <div className="overlay-close">
