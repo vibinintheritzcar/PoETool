@@ -1,6 +1,6 @@
 [package]
 name = "exile-companion-overlay"
-version = "0.1.1"
+version = "0.2.0"
 description = "Exile Companion overlay: the Loot answer for the item under your cursor"
 edition = "2021"
 publish = false
