@@ -13,7 +13,7 @@ export function stackSize(text: string): number | undefined {
 
 /** The price line under the verdict: per item, with the stack's total when there is one. */
 export function worthText(p: PriceAnswer, stack?: number): string {
-  if (p.name === "Exalted Orb") return `1 ex each: Exalted Orbs are what prices are counted in${stack ? ` · your ${stack} = ${stack} ex` : ""}`;
+  if (p.name === "Exalted Orb") return "1 ex each: prices are counted in Exalted Orbs";
   const each = priceText(p);
   if (!stack) return `Worth ${each}`;
   const total = formatPrice({ divine: p.divine * stack, exalted: p.exalted * stack });

@@ -113,5 +113,5 @@ test("the Loot price line says what one is worth and what the stack comes to", a
   assert.equal(worthText(chaos), "Worth 102 ex");
   assert.equal(worthText(chaos, 7), "Worth 102 ex each · your 7 ≈ 1.3 div");
   const ex = { name: "Exalted Orb", divine: 0.002, exalted: 1, league: "L", lastLeague: false } as never;
-  assert.match(worthText(ex, 12), /what prices are counted in/);
+  assert.equal(worthText(ex, 12), "1 ex each: prices are counted in Exalted Orbs");
 });
