@@ -77,6 +77,11 @@ function normalise(t) {
   const pair = (x, y) => `${x}-${y}`;
   for (const e of t.edges ?? []) if (e.orbit) arcs.set(pair(e.from, e.to), e);
   for (const [id, n] of Object.entries(t.nodes)) for (const c of n.connections ?? []) if (c.orbit) arcs.set(pair(id, c.to), c);
+  // Choices that open other passives: Master at Arms' "Lessons in War" picks one of three skills,
+  // and four notables each need one of them ("unlockConstraint.nodes" names the skill's id, which
+  // isn't a node of its own). Only choices something depends on are kept.
+  const needed = new Set();
+  for (const n of Object.values(t.nodes)) if (n.ascendancyId) for (const x of n.unlockConstraint?.nodes ?? []) if (!t.nodes[x]) needed.add(Number(x));
   const nodes = {};
   for (const [id, n] of Object.entries(t.nodes)) {
     if (!n.name && n.classStartIndex === undefined) continue;
@@ -104,6 +109,15 @@ function normalise(t) {
         .map((i) => t.classes[i]?.name)
         .filter(Boolean),
       ...(lock ? { unlockConstraint: { ascendancy: lock } } : {}),
+      ...(n.ascendancyId && n.unlockConstraint?.nodes?.some((x) => needed.has(Number(x))) ? { needs: n.unlockConstraint.nodes.map(Number) } : {}),
+      ...(n.variantEffects?.some((v) => needed.has(Number(v.effect)))
+        ? {
+            variants: n.variantEffects.map((v) => ({
+              id: Number(v.effect),
+              name: plain(v.grantedSkill?.typeLine ?? v.grantedSkill?.baseType ?? String(v.stats?.[0] ?? v.effect).replace(/^Grants Skill:\s*/i, "")),
+            })),
+          }
+        : {}),
       // The export lists each line once, from the node it leaves ("out"); curved ones carry their
       // circle's centre.
       connections: (n.out ?? []).map((to) => {
@@ -337,6 +351,8 @@ function buildAscendancies(tree, links, prevTree) {
         ...(iconWebp(raw.icon) ? { icon: iconWebp(raw.icon) } : {}),
         stats,
         links: nodeLinks,
+        ...(raw.needs ? { needs: raw.needs } : {}),
+        ...(raw.variants ? { variants: raw.variants } : {}),
         ...(change ? { change } : {}),
         ...(prevStats ? { prevStats } : {}),
       };

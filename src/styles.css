@@ -3799,3 +3799,40 @@ button.row-head {
     white-space: nowrap;
   }
 }
+
+/* A node's choice (Master at Arms' Lessons in War) and what a style notable waits on. */
+.asc-choice {
+  margin-top: 12px;
+}
+
+.asc-choice-label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.asc-choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.asc-choice-options .chip[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.asc-choice-needs {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.asc-choice-needs strong {
+  color: var(--text);
+}
+
+.asc-choice-needs.is-met strong {
+  color: var(--gold);
+}

@@ -7,6 +7,8 @@ import {
   formatPatch,
   groupByClass,
   loadAscendancies,
+  nodeNeeds,
+  pickVariant,
   pointsSpent,
   slugFromHash,
   toggleAscendancyNode,
@@ -16,6 +18,7 @@ import {
 } from "../ascendancies/data.ts";
 import { useCharacter } from "../character/store.ts";
 import { loadTreeArt, type TreeArt } from "../tree/art.ts";
+import { AscendancyChoice } from "./AscendancyChoice.tsx";
 import { sendToChat } from "./Chat.tsx";
 
 const MAX_POINTS = 8;
@@ -55,7 +58,21 @@ function pickDefault(data: AscendancyData, charAsc?: string): string {
   return firstChanged?.name ?? data.ascendancies[0]?.name ?? "";
 }
 
-function NodeInspector({ node, patch, prevPatch }: { node?: AscendancyNode; patch: string; prevPatch?: string }) {
+function NodeInspector({
+  node,
+  patch,
+  prevPatch,
+  tree,
+  allocated,
+  onPick,
+}: {
+  node?: AscendancyNode;
+  patch: string;
+  prevPatch?: string;
+  tree: AscendancyTree;
+  allocated: ReadonlySet<number>;
+  onPick: (nodeId: number, variantId: number | undefined) => void;
+}) {
   if (!node) {
     return (
       <div className="asc-inspector asc-inspector-empty">
@@ -84,6 +101,8 @@ function NodeInspector({ node, patch, prevPatch }: { node?: AscendancyNode; patc
       ) : (
         <p className="muted asc-stats-empty">Ascendancy starting node (free).</p>
       )}
+
+      <AscendancyChoice tree={tree} node={node} allocated={allocated} onPick={(v) => onPick(node.id, v)} />
 
       {node.change === "reworked" && node.prevStats && node.prevStats.length > 0 && (
         <div className="asc-prev">
@@ -370,6 +389,12 @@ export function AscendanciesPanel() {
     setPlans((prev) => ({ ...prev, [activeTree.name]: [...next] }));
   }
 
+  function pickChoice(nodeId: number, variantId: number | undefined) {
+    if (!activeTree) return;
+    const next = pickVariant(activeTree, allocated, nodeId, variantId);
+    setPlans((prev) => ({ ...prev, [activeTree.name]: [...next] }));
+  }
+
   function resetPlan() {
     if (!activeTree) return;
     setPlans((prev) => ({ ...prev, [activeTree.name]: [] }));
@@ -516,7 +541,7 @@ export function AscendanciesPanel() {
           </div>
 
           <div className="pane-body asc-detail-body">
-            <NodeInspector node={inspected} patch={patch} prevPatch={prevPatch} />
+            <NodeInspector node={inspected} patch={patch} prevPatch={prevPatch} tree={activeTree} allocated={allocated} onPick={pickChoice} />
 
             <div className="asc-notable-list">
               {notables.map((n) => {
@@ -537,6 +562,9 @@ export function AscendanciesPanel() {
                         {n.change === "new" && <span className="tag tag-gold">New</span>}
                         {n.change === "reworked" && <span className="tag tag-gold">Reworked</span>}
                         {isOn && <span className="tag">Taken</span>}
+                        {!isOn && n.needs && !nodeNeeds(activeTree, n, allocated)?.met && (
+                          <span className="tag">Needs {nodeNeeds(activeTree, n, allocated)?.names.join(" or ")}</span>
+                        )}
                       </div>
                     </div>
                     <ul className="asc-notable-stats">

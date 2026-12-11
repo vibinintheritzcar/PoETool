@@ -14,6 +14,10 @@ export interface AscendancyNode {
   links: number[];
   change?: "new" | "reworked";
   prevStats?: string[];
+  /** Takeable only once one of these choices is picked (Master at Arms' style notables). */
+  needs?: number[];
+  /** A choice made on this node once taken (Lessons in War's three skills). */
+  variants?: { id: number; name: string }[];
 }
 
 export interface RemovedAscendancyNode {
@@ -132,9 +136,61 @@ export function findAscendancy(trees: AscendancyTree[], query: string): Ascendan
 /** Number of allocated ascendancy points (the start node is free). */
 export function pointsSpent(tree: AscendancyTree, allocated: ReadonlySet<number>): number {
   const startId = tree.nodes.find((n) => n.kind === "x")?.id;
+  const ids = new Set(tree.nodes.map((n) => n.id));
   let count = 0;
-  for (const id of allocated) if (id !== startId) count++;
+  // A picked choice rides in the plan as its id, but it costs no point.
+  for (const id of allocated) if (id !== startId && ids.has(id)) count++;
   return count;
+}
+
+/** The choice picked on a node (its id), if any. Picks are kept in the plan as their ids. */
+export function pickedVariant(node: AscendancyNode, allocated: ReadonlySet<number>): number | undefined {
+  return node.variants?.find((v) => allocated.has(v.id))?.id;
+}
+
+/** The choices a node waits on, by name ("Forge of the Molten One"), and whether one is picked. */
+export function nodeNeeds(tree: AscendancyTree, node: AscendancyNode, allocated: ReadonlySet<number>): { names: string[]; owner?: AscendancyNode; met: boolean } | undefined {
+  if (!node.needs?.length) return undefined;
+  const owner = tree.nodes.find((n) => n.variants?.some((v) => node.needs!.includes(v.id)));
+  const names = node.needs.map((id) => owner?.variants?.find((v) => v.id === id)?.name ?? `choice ${id}`);
+  return { names, owner, met: node.needs.some((id) => allocated.has(id)) };
+}
+
+/** Drops picks whose node isn't taken and nodes whose pick is gone, then anything cut off. */
+function tidy(tree: AscendancyTree, allocated: Set<number>): Set<number> {
+  const byId = new Map(tree.nodes.map((n) => [n.id, n]));
+  const start = tree.nodes.find((n) => n.kind === "x");
+  if (!start) return allocated;
+  for (let changed = true; changed; ) {
+    changed = false;
+    const reachable = new Set<number>([start.id]);
+    const queue = [start.id];
+    while (queue.length) {
+      const cur = queue.shift()!;
+      for (const nb of byId.get(cur)?.links ?? []) {
+        const n = byId.get(nb);
+        if (!allocated.has(nb) || reachable.has(nb) || (n?.needs && !n.needs.some((id) => allocated.has(id)))) continue;
+        reachable.add(nb);
+        queue.push(nb);
+      }
+    }
+    const picks = new Set<number>();
+    for (const id of reachable) for (const v of byId.get(id)?.variants ?? []) if (allocated.has(v.id)) picks.add(v.id);
+    const next = new Set([...reachable, ...picks]);
+    if (next.size !== allocated.size) changed = true;
+    allocated = next;
+  }
+  return allocated;
+}
+
+/** Picks one of a taken node's choices (or clears it with undefined), dropping what needed the old one. */
+export function pickVariant(tree: AscendancyTree, allocated: ReadonlySet<number>, nodeId: number, variantId: number | undefined): Set<number> {
+  const node = tree.nodes.find((n) => n.id === nodeId);
+  if (!node?.variants || !allocated.has(nodeId)) return new Set(allocated);
+  const next = new Set(allocated);
+  for (const v of node.variants) next.delete(v.id);
+  if (variantId !== undefined && node.variants.some((v) => v.id === variantId)) next.add(variantId);
+  return tidy(tree, next);
 }
 
 /**
@@ -158,20 +214,12 @@ export function toggleAscendancyNode(
 
   if (next.has(nodeId)) {
     next.delete(nodeId);
-    // Prune disconnected nodes via BFS from start.
-    const reachable = new Set<number>([start.id]);
-    const queue = [start.id];
-    while (queue.length) {
-      const cur = queue.shift()!;
-      for (const nb of byId.get(cur)?.links ?? []) {
-        if (next.has(nb) && !reachable.has(nb)) {
-          reachable.add(nb);
-          queue.push(nb);
-        }
-      }
-    }
-    return reachable;
+    // Prune disconnected nodes (and picks on refunded nodes).
+    return tidy(tree, next);
   }
+  // A style notable waits for its pick.
+  const target = byId.get(nodeId);
+  if (target?.needs && !target.needs.some((id) => next.has(id))) return new Set(allocated);
 
   // BFS from all currently allocated nodes to find the shortest path to nodeId.
   const parent = new Map<number, number>();
@@ -182,6 +230,9 @@ export function toggleAscendancyNode(
     const cur = queue.shift()!;
     for (const nb of byId.get(cur)?.links ?? []) {
       if (visited.has(nb)) continue;
+      const n = byId.get(nb);
+      // Walk only through nodes that can be taken now.
+      if (nb !== nodeId && n?.needs && !n.needs.some((id) => next.has(id))) continue;
       visited.add(nb);
       parent.set(nb, cur);
       if (nb === nodeId) {
