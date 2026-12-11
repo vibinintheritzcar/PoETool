@@ -2666,7 +2666,7 @@ button.row-head {
 }
 
 .sync-qr {
-  width: 210px;
+  width: 170px;
   max-width: 100%;
   margin: 0 auto;
   padding: 10px;
@@ -2690,9 +2690,28 @@ button.row-head {
 
 .sync-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 10px;
+}
+
+.sync-small {
+  font-size: 12px;
+}
+
+.sync-sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font: 600 14px/1.2 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text);
 }
 
 .sync-changes {
