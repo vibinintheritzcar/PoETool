@@ -2527,6 +2527,39 @@ button.row-head {
   transition: top 180ms ease-out, left 180ms ease-out, width 180ms ease-out, height 180ms ease-out;
 }
 
+.tour-points {
+  margin: 0 0 4px;
+  padding-left: 18px;
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.tour-dots {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 2px;
+}
+
+.tour-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.tour-dot.is-done {
+  background: var(--faint);
+}
+
+.tour-dot.is-on {
+  background: var(--gold);
+  width: 16px;
+  border-radius: 3px;
+}
+
 .tour-card {
   position: fixed;
   z-index: 82;
