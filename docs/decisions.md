@@ -219,8 +219,8 @@ totals, its compare view and the chat's `passive_tree` now count that (`src/tree
 - **Radius sizes** are not in GGG's tree export, RePoE or the wiki. They come from Path of
   Building's PoE2 constants (Small 1000, Medium 1150, Large 1300, Very Large 1500, times the game's
   `PassiveTreeJewelDistanceMultiplier` 1.2), in the export's own units (the same orbit radii), and
-  are measured centre to centre. Three numbers in code, not a data feed: **the owner should confirm
-  this use of PoB as a reference** (docs/data-sources.md lists PoB only for build codes).
+  are measured centre to centre. Three numbers in code, not a data feed; the owner approved
+  using PoB's values on 2026-12-11.
 - **Read from the jewel's text:** its `Radius:` line (Ctrl+C and PoB both have it), `Upgrades Radius
   to …`, else the wiki's size for a known unique (Against the Darkness: Medium).
 - **Worked out:** "Small/Notable Passive Skills in Radius also grant …" (once per taken passive of
