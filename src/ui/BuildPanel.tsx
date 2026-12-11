@@ -137,6 +137,10 @@ export function BuildPanel() {
             </p>
           )}
           <PobPaste label="Guide PoB code or pobb.in link" hint="Paste a PoB code or pobb.in link" onCode={useGuide} />
+          <p className="hint build-find">
+            No guide yet? Build guides on maxroll.gg, mobalytics.gg and poe.ninja/poe2/builds have a "Path of Building" or pobb.in
+            link: copy it and paste it here. You'll get your next gems, passives and gear, stage by stage.
+          </p>
           {changing && (
             <button className="link" onClick={() => setChanging(false)}>
               Keep the current guide
@@ -196,6 +200,12 @@ export function BuildPanel() {
                 Change guide
               </button>
             </p>
+            {character.class && guide.className && character.class.toLowerCase() !== guide.className.toLowerCase() && (
+              <p className="guide-warn" role="note">
+                This guide is for a {guide.className}, and your character is a {character.class}. Its passives start from the {guide.className}'s
+                corner of the tree, so pick a {character.class} guide, or change your class if you're starting this build.
+              </p>
+            )}
           </div>
           <div className="stepper">
             {guide.stages.length > 1 && (
@@ -265,7 +275,7 @@ export function BuildPanel() {
                 <Network aria-hidden="true" />
                 Next passives
               </h2>
-              <span className="pane-sub">{tree ? `${diff.pointsLeft} point${diff.pointsLeft === 1 ? "" : "s"} to spend` : "Loading the tree"}</span>
+              <span className="pane-sub">{tree ? `${diff.pointsLeft} guide point${diff.pointsLeft === 1 ? "" : "s"} you haven't taken` : "Loading the tree"}</span>
             </div>
           </div>
           {!tree ? (

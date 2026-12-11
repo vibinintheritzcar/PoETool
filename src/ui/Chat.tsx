@@ -334,7 +334,7 @@ export function Chat({ onClose }: { onClose?: () => void } = {}) {
           aria-label="Message"
           onChange={(e) => setInput(e.target.value)}
           onPaste={(e) => {
-            const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
+            const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/"));
             if (file) {
               e.preventDefault();
               void attach(file);

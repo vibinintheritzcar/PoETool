@@ -15,7 +15,7 @@ import {
   type AscendancyTree,
 } from "../ascendancies/data.ts";
 import { useCharacter } from "../character/store.ts";
-import { artUrl } from "../data/gameData.ts";
+import { loadTreeArt, type TreeArt } from "../tree/art.ts";
 import { sendToChat } from "./Chat.tsx";
 
 const MAX_POINTS = 8;
@@ -99,6 +99,24 @@ function NodeInspector({ node, patch, prevPatch }: { node?: AscendancyNode; patc
   );
 }
 
+/** A notable's icon cut from the passive tree's atlas (RePoE has no ascendancy icons), as a data URL. */
+const iconCache = new Map<string, string>();
+function notableIcon(art: TreeArt, id: number): string | undefined {
+  const cell = art.map.icons[String(id)];
+  if (cell === undefined) return undefined;
+  const key = `${art.map.version}:${id}`;
+  let url = iconCache.get(key);
+  if (!url) {
+    const size = art.map.cell;
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    c.getContext("2d")!.drawImage(art.lit, (cell % art.map.cols) * size, Math.floor(cell / art.map.cols) * size, size, size, 0, 0, size, size);
+    url = c.toDataURL("image/png");
+    iconCache.set(key, url);
+  }
+  return url;
+}
+
 function TreeCanvas({
   tree,
   allocated,
@@ -113,7 +131,14 @@ function TreeCanvas({
   onClickNode: (id: number) => void;
 }) {
   const byId = useMemo(() => new Map(tree.nodes.map((n) => [n.id, n])), [tree]);
-  const [failedIcons, setFailedIcons] = useState<Set<string>>(() => new Set());
+  const [art, setArt] = useState<TreeArt>();
+  useEffect(() => {
+    let live = true;
+    loadTreeArt().then((a) => live && setArt(a), () => {});
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // Deduplicate undirected edges so each connection renders once.
   const edges = useMemo(() => {
@@ -162,8 +187,8 @@ function TreeCanvas({
             const isOn = isStart || allocated.has(n.id);
             const isSelected = selectedId === n.id;
             const r = isStart ? 30 : isNotable ? 28 : 16;
-            const iconSrc = isNotable ? artUrl(n.icon) : undefined;
-            const showIcon = Boolean(iconSrc && !failedIcons.has(iconSrc));
+            const iconSrc = isNotable && art ? notableIcon(art, n.id) : undefined;
+            const showIcon = Boolean(iconSrc);
 
             return (
               <g
@@ -202,13 +227,6 @@ function TreeCanvas({
                     clipPath="url(#asc-notable-clip)"
                     preserveAspectRatio="xMidYMid slice"
                     className={isOn ? "asc-node-img asc-node-img-on" : "asc-node-img"}
-                    onError={() =>
-                      setFailedIcons((prev) => {
-                        const next = new Set(prev);
-                        next.add(iconSrc!);
-                        return next;
-                      })
-                    }
                   />
                 )}
                 {isNotable && <circle r={r - 3} className="asc-inner-ring" />}

@@ -515,7 +515,7 @@ function JewelBox({ name, onSave, onRemove }: { name?: string; onSave: (text: st
         value={text}
         onChange={(e) => setText(e.target.value)}
         onPaste={(e) => {
-          const t = e.clipboardData.getData("text");
+          const t = e.clipboardData?.getData("text") ?? "";
           if (t.trim()) {
             e.preventDefault();
             setText(t);

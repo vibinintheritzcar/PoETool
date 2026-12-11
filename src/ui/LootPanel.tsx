@@ -58,7 +58,7 @@ function PasteBox({ id, rows, label, onText }: { id: string; rows: number; label
         placeholder="Paste an item here (Ctrl+V)"
         onChange={(e) => onText(e.target.value)}
         onPaste={(e) => {
-          const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
+          const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/"));
           if (file) {
             e.preventDefault();
             onText("", file);
