@@ -1,5 +1,5 @@
-// The game's passive tree art (node icons and frames), from public/data/tree-art/ (built from
-// Path of Building's texture sheets by tools/data/build-tree-art.py). Loaded only by the Tree
+// The game's passive tree art (node icons and frames), from public/data/tree-art/ (cut from
+// GGG's tree export sprite sheets by tools/data/build-tree-art.py). Loaded only by the Tree
 // tab. Icons are cut to circles once, with a dimmed copy for passives not taken, as in game.
 
 export interface ArtMap {

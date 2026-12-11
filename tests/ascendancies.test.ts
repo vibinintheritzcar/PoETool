@@ -54,18 +54,20 @@ test("toggleAscendancyNode allocates shortest path, enforces cap, and prunes dis
   assert.equal(pointsSpent(sampleTree, pruned), 0);
 });
 
-test("committed ascendancies.json loads cleanly with 0.5 trees and 0.4 diff", () => {
+test("committed ascendancies.json loads cleanly with 1.0 trees and 0.5 diff", () => {
   const data = JSON.parse(readFileSync("public/data/ascendancies.json", "utf8")) as AscendancyData;
-  assert.equal(data.version, "0_5");
-  assert.equal(data.prevVersion, "0_4");
+  assert.equal(data.version, "1_0");
+  assert.equal(data.prevVersion, "0_5");
   assert.ok(data.ascendancies.length >= 20);
   const groups = groupByClass(data.ascendancies);
   assert.ok(groups.length >= 8);
   const bloodMage = findAscendancy(data.ascendancies, "blood mage");
   assert.equal(bloodMage?.name, "Blood Mage");
   assert.ok((bloodMage?.changedNotables ?? 0) > 0);
-  const martialArtist = findAscendancy(data.ascendancies, "martial artist");
-  assert.equal(martialArtist?.isNew, true);
+  for (const name of ["Knight", "Master at Arms", "Assassin", "Infiltrator"]) {
+    assert.equal(findAscendancy(data.ascendancies, name)?.isNew, true, `${name} is new in 1.0`);
+  }
+  assert.ok(groups.some((g) => g.className === "Duelist") && groups.some((g) => g.className === "Shadow"));
   assert.equal(ascendancySlug("Smith of Kitava"), "smith-of-kitava");
   assert.equal(findAscendancyBySlug(data.ascendancies, "blood-mage")?.name, "Blood Mage");
   assert.equal(slugFromHash("#/ascendancies/blood-mage"), "blood-mage");

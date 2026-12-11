@@ -102,7 +102,7 @@ pnpm dev          # web app at http://localhost:5173 (proxies /api to local Work
 pnpm worker:dev   # Cloudflare Worker + app together (needed for /api/art and /api/ninja)
 pnpm test         # unit tests (node --test)
 pnpm build        # typecheck (app + worker) and production Vite build
-pnpm data         # rebuild public/data/ from RePoE and Path of Building PoE2
+pnpm data         # rebuild public/data/ from RePoE and GGG's passive tree export
 pnpm wiki         # refresh public/data/wiki/ snapshot from poe2wiki.net
 ```
 

@@ -40,7 +40,7 @@ export interface AscendancyData {
   ascendancies: AscendancyTree[];
 }
 
-const CLASS_ORDER = ["Warrior", "Monk", "Ranger", "Huntress", "Mercenary", "Witch", "Sorceress", "Druid"];
+const CLASS_ORDER = ["Warrior", "Monk", "Ranger", "Huntress", "Mercenary", "Duelist", "Shadow", "Witch", "Sorceress", "Druid"];
 
 let cache: Promise<AscendancyData> | undefined;
 

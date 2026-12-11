@@ -227,7 +227,7 @@ function TreeCanvas({
   );
 }
 
-/** Browse every PoE2 ascendancy tree, inspect 0.4 -> 0.5 reworks, and plan an 8-point path. */
+/** Browse every PoE2 ascendancy tree, inspect what changed since the last patch, and plan an 8-point path. */
 export function AscendanciesPanel() {
   const char = useCharacter();
   const [data, setData] = useState<AscendancyData>();
