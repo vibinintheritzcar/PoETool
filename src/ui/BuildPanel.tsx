@@ -3,15 +3,17 @@ import { useEffect, useMemo, useState } from "react";
 import { diffStage, gemKey, progressFromBuild, type Progress, type Tree } from "../build/compare.ts";
 import { buildFromCode, codeFromPaste, loadTree } from "../build/load.ts";
 import { mainSkill, PobError, stageForLevel, type Build } from "../build/pob.ts";
-import { addTicks, setBuildState, toggleTick, useBuildState } from "../build/store.ts";
+import { setBuildState, tickPassive, toggleTick, untickAllPassives, untickPassive, useBuildState } from "../build/store.ts";
 import { updateCharacter, useCharacter } from "../character/store.ts";
 import { sendToChat } from "./Chat.tsx";
 import { artUrl, findGem, loadGems, type GemSummary } from "../data/gameData.ts";
+import { GemTip } from "./GemTip.tsx";
 import { HelpTip } from "./HelpTip.tsx";
 import { ItemTooltip } from "./ItemTooltip.tsx";
 import { useConnected } from "./useAi.ts";
 import { formatPatch } from "../ascendancies/data.ts";
-import { listMissing, missingPassives } from "../tree/import.ts";
+import { draftsFromBuild, listMissing, missingPassives } from "../tree/import.ts";
+import { GUIDE_SOURCE, showGuideStage, updateTreeState } from "../tree/store.ts";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const RARITY_CLASS: Record<string, string> = { Unique: "unique", Rare: "rare", Magic: "magic" };
@@ -124,7 +126,7 @@ export function BuildPanel() {
 
   async function useGuide(code: string, source?: string) {
     const b = await buildFromCode(code);
-    setBuildState({ guide: { code, source, added: today() }, stage: undefined, ticks: [] });
+    setBuildState({ guide: { code, source, added: today() }, stage: undefined, ticks: [], via: undefined });
     setChanging(false);
     // Fill in the character's class from the guide if they haven't said.
     if (!character.class && b.className) updateCharacter({ class: b.className, ascendancy: character.ascendancy ?? b.ascendancy });
@@ -177,6 +179,18 @@ export function BuildPanel() {
   }
 
   const tickMode = !own;
+  // The stage's passives on the Tree tab, compared with the player's own tree.
+  const showOnTree = () => {
+    if (!tree) return;
+    const draft = draftsFromBuild(guide, tree, "Guide", GUIDE_SOURCE)[stageIndex];
+    if (!draft) return;
+    const { dropped: _d, droppedIds: _i, ...stageLoadout } = draft;
+    const classMatches = character.class && guide.className && character.class.toLowerCase() === guide.className.toLowerCase();
+    updateTreeState((s) =>
+      showGuideStage(s, stageLoadout, classMatches ? { className: guide.className, ascendancy: character.ascendancy ?? guide.ascendancy } : { className: guide.className, ascendancy: guide.ascendancy }),
+    );
+    window.location.hash = "#/tree";
+  };
   const main = guide.mainSkill ?? mainSkill(stage);
   const askAbout = () =>
     sendToChat(
@@ -189,6 +203,12 @@ export function BuildPanel() {
     .map((g) => ({ ...g, have: progress.gems.has(gemKey(g.name)) }))
     .sort((a, b) => Number(a.have) - Number(b.have) || Number(a.support) - Number(b.support));
   const haveGems = stageGems.filter((g) => g.have).length;
+  // Notables and keystones of this stage the player ticked, so a wrong tick can be taken back.
+  const ticked = tickMode && tree
+    ? stage.nodes
+        .filter((id) => progress.nodes.has(id) && tree[id] && (tree[id][1] === "n" || tree[id][1] === "k"))
+        .map((id) => ({ id, name: tree[id][0] }))
+    : [];
   const passives = [
     ...diff.nextPassives.slice(0, 8).map((p) => ({ ...p, tag: `${p.kind}${p.points < 99 ? ` · ${p.points} pt${p.points === 1 ? "" : "s"} away` : ""}` })),
     ...diff.ascendancy.map((p) => ({ ...p, tag: "ascendancy" })),
@@ -301,6 +321,14 @@ export function BuildPanel() {
               </h2>
               <span className="pane-sub">{tree ? `${diff.pointsLeft} guide point${diff.pointsLeft === 1 ? "" : "s"} you haven't taken` : "Loading the tree"}</span>
             </div>
+            {tree && (
+              <div className="pane-tools">
+                <button className="btn btn-sm" onClick={showOnTree} title="Open the Tree tab with this stage's passives next to your tree">
+                  <Network aria-hidden="true" />
+                  See it on the tree
+                </button>
+              </div>
+            )}
           </div>
           {!tree ? (
             <p className="list-empty">Loading the passive tree…</p>
@@ -311,7 +339,7 @@ export function BuildPanel() {
               {passives.map((p, i) => (
                 <li key={p.id} className={`row-card${i === 0 ? " row-card-next" : ""}${tickMode ? "" : " row-plain"}`}>
                   <div className="row-head">
-                    {tickMode && <input type="checkbox" aria-label={`I have ${p.name}`} checked={false} onChange={() => addTicks(p.path.map((id) => `node:${id}`))} />}
+                    {tickMode && <input type="checkbox" aria-label={`I have ${p.name}`} checked={false} onChange={() => tickPassive(p.id, p.path)} />}
                     <span className="row-name">{p.name}</span>
                   </div>
                   <span className={`tag${i === 0 ? " tag-gold" : ""}`}>{p.tag}</span>
@@ -321,6 +349,26 @@ export function BuildPanel() {
             </ol>
           )}
           {tickMode && tree && passives.length > 0 && <p className="list-foot">Ticking one counts the points on the way too.</p>}
+          {ticked.length > 0 && (
+            <details className="ticked">
+              <summary>
+                {ticked.length} ticked off · untick to bring {ticked.length === 1 ? "it" : "one"} back
+              </summary>
+              <ul className="list">
+                {ticked.map((p) => (
+                  <li key={p.id} className="row-card row-card-done">
+                    <label className="row-head">
+                      <input type="checkbox" checked aria-label={`I don't have ${p.name}`} onChange={() => untickPassive(p.id)} />
+                      <span className="row-name">{p.name}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <button className="link link-quiet" onClick={untickAllPassives}>
+                Untick all passives
+              </button>
+            </details>
+          )}
         </section>
 
         <section className="pane" aria-labelledby="build-gems">
@@ -348,7 +396,9 @@ export function BuildPanel() {
                       <Check aria-label="You have it" width={17} height={17} color="var(--green)" />
                     ) : null}
                     <GemIcon name={gem.name} gems={gemData} support={gem.support} />
-                    <span className="row-name">{label}</span>
+                    <GemTip name={gem.name} level={gem.level || 1}>
+                      <span className="row-name">{label}</span>
+                    </GemTip>
                     {level && <span className="gem-level">{level}</span>}
                   </>
                 );

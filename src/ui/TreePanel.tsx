@@ -61,6 +61,7 @@ import { buildName, draftsFromBuild, listMissing, missingPassives, type LoadoutD
 import {
   activeLoadout,
   addLoadout,
+  followCharacter,
   compareLoadout,
   compareLoadoutStats,
   deleteLoadout,
@@ -76,6 +77,7 @@ import {
   updateTreeState,
   useTreeState,
   type Loadout,
+  GUIDE_SOURCE,
 } from "../tree/store.ts";
 import { CampaignPane } from "./CampaignPane.tsx";
 import { sendToChat } from "./Chat.tsx";
@@ -604,6 +606,14 @@ export function TreePanel() {
     }
   }, [graph, state.loadouts.length, char.class, char.ascendancy]);
 
+  // An empty loadout follows the character's class (and ascendancy) until the player picks one here.
+  useEffect(() => {
+    if (!graph) return;
+    const className = matchClass(char.class);
+    const ascendancy = className && ascData?.ascendancies.some((a) => a.className === className && a.name === char.ascendancy) ? char.ascendancy : undefined;
+    updateTreeState((s) => followCharacter(s, { className, ascendancy }));
+  }, [graph, ascData, char.class, char.ascendancy, state.activeId]);
+
   useEffect(() => {
     if (!toast) return;
     const t = window.setTimeout(() => setToast(undefined), Math.max(4000, toast.length * 70));
@@ -784,7 +794,7 @@ export function TreePanel() {
 
   function changeClass(next: string) {
     if (active!.nodes.length && !window.confirm("Changing class clears this loadout's passives. Change it?")) return;
-    save({ className: next || undefined, ascendancy: undefined, nodes: [], ascNodes: [], sets: undefined, attrs: undefined, jewels: undefined });
+    save({ className: next || undefined, pickedClass: true, ascendancy: undefined, nodes: [], ascNodes: [], sets: undefined, attrs: undefined, jewels: undefined });
   }
 
   function changeAscendancy(next: string) {
@@ -794,7 +804,7 @@ export function TreePanel() {
       const nctx = { start, ascendancy: next };
       for (const id of [...nodes]) if (nodes.has(id) && !canTake(graph!, id, nctx)) nodes = refund(graph!, nodes, { start, ascendancy: active!.ascendancy, sets }, id);
     }
-    save({ ascendancy: next || undefined, ascNodes: [], nodes: [...nodes] });
+    save({ ascendancy: next || undefined, pickedClass: true, ascNodes: [], nodes: [...nodes] });
   }
 
   // What the tooltip or the tap card shows.
@@ -1020,6 +1030,15 @@ export function TreePanel() {
           </div>
         )}
 
+        {other?.source === GUIDE_SOURCE && (
+          <p className="tree-guide-note" role="note">
+            <span className="tree-swatch tree-swatch-b" aria-hidden="true" /> Your guide's passives you haven't taken. Click one to take it and the
+            path to it.{" "}
+            <button type="button" className="link" onClick={() => updateTreeState((s) => setCompare(s, undefined))}>
+              Hide the guide
+            </button>
+          </p>
+        )}
         <div className="tree-stage" ref={stageRef}>
           <TreeCanvas
             ref={canvas}
