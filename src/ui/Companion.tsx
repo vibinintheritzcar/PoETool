@@ -1,7 +1,10 @@
 import { Bug, Gem, MessagesSquare, Network, Pencil, Swords, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { describe, useCharacter } from "../character/store.ts";
-import { lastShot, OVERLAY_SHOT_EVENT, readShot, useOverlayApp, type ShotDetail } from "../overlay/app.ts";
+import { invokeOverlay, lastShot, OVERLAY_LEVEL_EVENT, OVERLAY_SHOT_EVENT, readLevel, readShot, useOverlayApp, type LevelDetail, type ShotDetail } from "../overlay/app.ts";
+import { getCharacter, updateCharacter } from "../character/store.ts";
+import { cardChange } from "../tree/levelNudge.ts";
+import { LevelNudge, noteLogLevel } from "./LevelNudge.tsx";
 import { BuildPanel } from "./BuildPanel.tsx";
 import { CharacterCard } from "./CharacterCard.tsx";
 import { attachToChat, Chat } from "./Chat.tsx";
@@ -32,6 +35,29 @@ export function Companion({ connectError }: { connectError?: string }) {
   const [tab, setTab] = useState<CompanionTab>(() => companionTabFromHash(window.location.hash));
   const [reportOpen, setReportOpen] = useState(false);
   const [shotError, setShotError] = useState<string>();
+  // A level-up of another character than the card's (the player is on an alt).
+  const [alt, setAlt] = useState<LevelDetail>();
+
+  // Level-ups from the game's log: the card follows them, and the nudge shows (LevelNudge).
+  useEffect(() => {
+    const seen = (window as { __ecOverlay?: Record<string, LevelDetail> }).__ecOverlay?.[OVERLAY_LEVEL_EVENT];
+    const take = (d: LevelDetail | undefined) => {
+      const up = readLevel(d);
+      if (!up) return;
+      const card = getCharacter();
+      const { change, other } = cardChange(card, up);
+      if (other) return setAlt(up);
+      setAlt(undefined);
+      if (change && (change.level !== card.level || change.name || change.class || change.ascendancy)) {
+        noteLogLevel(up.level);
+        updateCharacter(change);
+      }
+    };
+    take(seen);
+    const on = (e: Event) => take((e as CustomEvent<LevelDetail>).detail);
+    window.addEventListener(OVERLAY_LEVEL_EVENT, on);
+    return () => window.removeEventListener(OVERLAY_LEVEL_EVENT, on);
+  }, []);
 
   // The screenshot hotkey: the picture goes into the chat's box, for the player to ask about.
   useEffect(() => {
@@ -138,6 +164,23 @@ export function Companion({ connectError }: { connectError?: string }) {
                 </p>
               ),
           )}
+          <LevelNudge asker onTree={() => go("tree")} />
+          {alt && (
+            <p className="overlay-saved" role="status">
+              {alt.name} ({alt.class}) reached level {alt.level}. Your card is for {getCharacter().name}.{" "}
+              <button
+                type="button"
+                className="link"
+                onClick={() => {
+                  updateCharacter({ name: alt.name, level: alt.level, class: "", ascendancy: "", ...cardChange({}, alt).change });
+                  setAlt(undefined);
+                }}
+              >
+                Switch the card to {alt.name}
+              </button>
+            </p>
+          )}
+          {app.hasLevels && !app.levelLog && <FindLog />}
           {shotError && (
             <p className="paste-error companion-warn" role="alert">
               {shotError}{" "}
@@ -196,5 +239,34 @@ export function Companion({ connectError }: { connectError?: string }) {
       </footer>
       <ReportBug open={reportOpen} onClose={() => setReportOpen(false)} where="overlay" />
     </div>
+  );
+}
+
+/** Shown only when the overlay couldn't find the game's log on its own: the player names it. */
+function FindLog() {
+  const [path, setPath] = useState("");
+  const [note, setNote] = useState<string>();
+  return (
+    <details className="find-log">
+      <summary>Level-ups: start the game, or tell the overlay where it is</summary>
+      <p>
+        The overlay looks for the game's log (Client.txt) where Steam and the standalone client usually put it, and in the
+        folder of the running game. If it still can't find it, paste where Path of Exile 2 is installed:
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          invokeOverlay("set_log_path", { path })
+            .then((m) => setNote(String(m)))
+            .catch((err: unknown) => setNote(String(err)));
+        }}
+      >
+        <input value={path} onChange={(e) => setPath(e.target.value)} placeholder="D:\SteamLibrary\steamapps\common\Path of Exile 2" aria-label="Where Path of Exile 2 is installed" />
+        <button type="submit" className="btn btn-sm" disabled={!path.trim()}>
+          Use it
+        </button>
+      </form>
+      {note && <p role="status">{note}</p>}
+    </details>
   );
 }

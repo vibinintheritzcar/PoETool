@@ -9,6 +9,7 @@ import { AscendanciesPanel } from "./ui/AscendanciesPanel.tsx";
 import { BuildPanel } from "./ui/BuildPanel.tsx";
 import { CharacterCard } from "./ui/CharacterCard.tsx";
 import { ChatDock } from "./ui/ChatDock.tsx";
+import { LevelNudge } from "./ui/LevelNudge.tsx";
 import { ReportBug } from "./ui/ReportBug.tsx";
 import { Gallery } from "./ui/Gallery.tsx";
 import { LootPanel, OVERLAY_ITEM_EVENT } from "./ui/LootPanel.tsx";
@@ -259,6 +260,7 @@ export function App() {
       ) : (
         <div className={`layout${tab.id === "tree" ? " layout-wide" : ""}`}>
           <main className="main" aria-labelledby="page-title">
+            <LevelNudge onTree={() => (window.location.hash = "#/tree")} />
             <h1 id="page-title" className="sr-only">
               {tab.question}
             </h1>

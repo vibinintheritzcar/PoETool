@@ -10,6 +10,7 @@
 
 mod bridge;
 mod game;
+mod levels;
 mod settings;
 mod shot;
 
@@ -69,6 +70,10 @@ struct State {
     listening_for: Mutex<(Which, String)>,
     /// Saved hotkeys that couldn't be put into effect, and why (shown on the pages).
     failed: Mutex<Vec<(Which, String)>>,
+    /// The game log being read for level-ups, once found.
+    log: Mutex<Option<PathBuf>>,
+    /// The latest level-up, sent again to a companion page that loads after it (`at` says when).
+    last_level: Mutex<Option<serde_json::Value>>,
 }
 
 #[tauri::command]
@@ -121,6 +126,7 @@ fn send_info(window: &WebviewWindow, settings: &Settings) {
             "itemError": why(Which::Item),
             "companionError": why(Which::Companion),
             "shotError": why(Which::Shot),
+            "levelLog": window.app_handle().state::<State>().log.lock().ok().and_then(|l| l.as_ref().map(|p| p.display().to_string())),
         }),
     );
 }
@@ -211,6 +217,12 @@ fn build_window(app: &AppHandle, label: &str, route: &str, width: f64, height: f
             log(&format!("page load {} {:?}: {}", window.label(), payload.event(), payload.url()));
             if payload.event() == PageLoadEvent::Finished {
                 send_info(&window, &current_settings(window.app_handle()));
+                if window.label() == COMPANION {
+                    let last = window.app_handle().state::<State>().last_level.lock().ok().and_then(|l| l.clone());
+                    if let Some(detail) = last {
+                        page_event(&window, "ec-overlay-level", detail);
+                    }
+                }
             }
         })
         .build()
@@ -336,6 +348,84 @@ fn screenshot(app: &AppHandle) {
 
 fn now_ms() -> u128 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0)
+}
+
+/// Reads the game's log for level-ups and hands each to the companion page (built hidden if it
+/// isn't yet: it keeps the character and shows the nudge). Never shows or focuses a window: the
+/// player is playing.
+fn watch_levels(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut follower: Option<levels::Follower> = None;
+        let mut next_search = std::time::Instant::now();
+        loop {
+            std::thread::sleep(levels::EVERY);
+            let saved = current_settings(&app).log_path.map(PathBuf::from);
+            // The player picked another file: follow that one.
+            if let (Some(f), Some(s)) = (&follower, &saved) {
+                if f.path() != s.as_path() {
+                    follower = None;
+                }
+            }
+            if follower.is_none() {
+                if std::time::Instant::now() < next_search {
+                    continue;
+                }
+                next_search = std::time::Instant::now() + std::time::Duration::from_secs(10);
+                let found = saved.filter(|p| p.is_file()).or_else(|| levels::find_log(game::game_exe()));
+                let Some(path) = found else { continue };
+                match levels::Follower::new(path.clone()) {
+                    Ok(f) => {
+                        log(&format!("reading level-ups from {}", path.display()));
+                        follower = Some(f);
+                        if let Ok(mut l) = app.state::<State>().log.lock() {
+                            *l = Some(path.clone());
+                        }
+                        let text = path.display().to_string();
+                        if current_settings(&app).log_path.as_deref() != Some(text.as_str()) {
+                            change(&app, |s| s.log_path = Some(text));
+                        } else {
+                            send_info_everywhere(&app, &current_settings(&app));
+                        }
+                    }
+                    Err(e) => log(&format!("can't read {}: {e}", path.display())),
+                }
+                continue;
+            }
+            let Some(f) = follower.as_mut() else { continue };
+            match f.poll() {
+                Ok(ups) => {
+                    for up in ups {
+                        log(&format!("level-up: {} ({}) {}", up.name, up.class, up.level));
+                        let detail = serde_json::json!({ "name": up.name, "class": up.class, "level": up.level, "at": now_ms() });
+                        if let Ok(mut l) = app.state::<State>().last_level.lock() {
+                            *l = Some(detail.clone());
+                        }
+                        let handle = app.clone();
+                        let _ = app.run_on_main_thread(move || {
+                            if let Some(window) = companion_window(&handle) {
+                                page_event(&window, "ec-overlay-level", detail);
+                            }
+                        });
+                    }
+                }
+                Err(_) => follower = None, // gone (the game moved, a drive was unplugged): look again
+            }
+        }
+    });
+}
+
+/// The page's "Use this file" for the game's log, when it couldn't be found on its own.
+#[tauri::command]
+fn set_log_path(app: AppHandle, path: String) -> Result<String, String> {
+    let p = PathBuf::from(path.trim().trim_matches('"'));
+    let p = if p.is_dir() { p.join("logs").join("Client.txt") } else { p };
+    let p = if p.is_dir() { p.join("Client.txt") } else { p };
+    if p.file_name().and_then(|n| n.to_str()).map(|n| n.eq_ignore_ascii_case("Client.txt")) != Some(true) || !p.is_file() {
+        return Err("That isn't the game's log. It's called Client.txt, in the logs folder where Path of Exile 2 is installed.".into());
+    }
+    let text = p.display().to_string();
+    change(&app, |s| s.log_path = Some(text.clone()));
+    Ok(format!("Reading level-ups from {text}."))
 }
 
 /// The item window's "Open companion" button.
@@ -583,7 +673,7 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![hide_overlay, open_external, listen_for_hotkey, set_hotkey, show_companion])
+        .invoke_handler(tauri::generate_handler![hide_overlay, open_external, listen_for_hotkey, set_hotkey, show_companion, set_log_path])
         .setup(|app| {
             let handle = app.handle().clone();
             let config_dir = app.path().app_config_dir()?;
@@ -599,6 +689,8 @@ pub fn run() {
                 listening: AtomicBool::new(false),
                 listening_for: Mutex::new((Which::Item, WINDOW.into())),
                 failed: Mutex::new(Vec::new()),
+                log: Mutex::new(None),
+                last_level: Mutex::new(None),
             });
 
             let window = build_window(&handle, WINDOW, "#/overlay", WIDTH, HEIGHT)?;
@@ -650,6 +742,7 @@ pub fn run() {
 
             apply_saved_hotkeys(&handle);
             settle_defaults(&handle);
+            watch_levels(handle.clone());
             let (tx, rx) = std::sync::mpsc::channel();
             game::watch_mouse(tx);
             let mouse_app = handle.clone();

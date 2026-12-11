@@ -56,3 +56,12 @@ test("the chat warns only when the chosen model is known not to read pictures", 
   assert.equal(readsImages(models, "unknown"), true);
   assert.equal(readsImages(undefined, "b"), true);
 });
+
+test("level-ups from the overlay: well formed and fresh only", async () => {
+  const { readLevel } = await import("../src/overlay/app.ts");
+  const now = 5_000_000;
+  assert.deepEqual(readLevel({ name: "Brakka", class: "Warrior", level: 12, at: now }, now)?.level, 12);
+  assert.equal(readLevel({ name: "Brakka", class: "Warrior", level: 12, at: now - 3_600_000 }, now), undefined);
+  assert.equal(readLevel({ name: "", class: "Warrior", level: 12 }, now), undefined);
+  assert.equal(readLevel({ name: "Brakka", class: "Warrior", level: 101 }, now), undefined);
+});

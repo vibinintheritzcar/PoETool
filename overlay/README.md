@@ -12,6 +12,11 @@ A tray app with two windows and three hotkeys:
 - **The screenshot** (since 0.4.0). Press the screenshot hotkey (Ctrl+Shift+S until you change it)
   or pick "Send a screenshot to the chat" in the tray menu: the overlay takes a picture of the
   screen the game is on and opens the companion's chat with it attached, ready for your question.
+- **Level-ups** (since 0.5.0). Nothing to press: the overlay reads the game's log, keeps your
+  character card's level up to date, and the companion says what the level gave you ("2 new passive
+  points: take Brutal, then Relentless") and when your guide turns (a new stage, an ascendancy
+  trial, a keystone). If you tick "Ask the chat at turning points", it also asks the chat what to
+  change then.
 
 ## How it works
 - Both windows show the live site (`#/overlay`: `src/ui/Overlay.tsx`; `#/companion`:
@@ -31,6 +36,18 @@ A tray app with two windows and three hotkeys:
   server, and nothing is saved to disk. Like a recording app, it only looks at the screen: it sends
   nothing to the game. An all-black capture (a game the system can't see) isn't sent: the page
   says to use Windowed Fullscreen instead.
+- **Level-ups** (`src-tauri/src/levels.rs`): the game writes `: Name (Class) is now level N` to
+  `logs/Client.txt` in its install folder. The overlay finds that file in this order: the path it
+  saved last time, the running game's own folder (asked from Windows while the game is the active
+  window), Steam's library list (`libraryfolders.vdf`) and the usual Steam and standalone folders on
+  drives C to H. It looks again every 10 seconds until it finds it, and saves it. Only if it can't
+  does the companion ask where the game is installed (`set_log_path`). Once found, it reads only the
+  lines added since, once a second, and only that sentence; a player's chat line can't pass for it.
+  Each level-up goes to the companion page as `ec-overlay-level` (`{ name, class, level, at }`);
+  the companion window is built hidden for it if it isn't yet, and is never shown or focused: the
+  player is playing. The page updates the card (another character than the card's only offers to
+  switch it), and `LevelNudge` shows the nudge there, in the item window and in a linked browser tab
+  (whose card follows through the bridge). Nothing leaves the PC and nothing is sent to the game.
 - **Hotkeys are chosen by pressing them:** "Change" in either window (or "Change item hotkey…" /
   "Change companion hotkey…" in the tray menu) shows "Press your new hotkey", and the page listens
   for the next key combination or mouse button (middle, mouse 4, mouse 5, with or without
@@ -55,10 +72,10 @@ A tray app with two windows and three hotkeys:
   openrouter.ai loads there, and it returns to `poe2.ritzcar.dev/?code=…`, which goes back to the
   companion. Not yet tried end to end in 0.3 (signing in needs the owner); if a sign-in provider
   refuses the embedded window, a pasted key works ("I have an OpenRouter key to paste").
-- The pages may call exactly five commands, `hide_overlay`, `open_external`, `listen_for_hotkey`,
-  `set_hotkey` and `show_companion` (`src-tauri/capabilities/overlay.json`), and only from
+- The pages may call exactly six commands, `hide_overlay`, `open_external`, `listen_for_hotkey`,
+  `set_hotkey`, `show_companion` and `set_log_path` (`src-tauri/capabilities/overlay.json`), and only from
   poe2.ritzcar.dev or localhost.
-- Settings (the three hotkeys, mod tiers) are saved to
+- Settings (the three hotkeys, mod tiers, where the game's log is) are saved to
   `%APPDATA%\dev.ritzcar.poe2.overlay\settings.json`. The companion window is built the first time
   it's opened.
 
@@ -88,6 +105,9 @@ To test without the game: any window whose title starts with "Path of Exile" cou
 Notepad file named `Path of Exile 2 test.txt` holding item text. Select the text and press the
 hotkey (turn mod tiers off in the tray menu: Notepad ignores Ctrl+Alt+C). Scripted key presses
 need real scan codes (`MapVirtualKey`), or the page sees no key code.
+
+To check that the game's log is found on this PC: `cargo test --manifest-path src-tauri/Cargo.toml
+finds_the_log -- --ignored --nocapture`.
 
 To check a real capture on this PC (saves the picture so you can look at it):
 ```
