@@ -43,7 +43,7 @@ The owner and Claude went through every open idea, gap and bug on 2026-12-11 and
 - **Real multi-stage PoB guides:** load 3-4 popular ones and fix how stages pair up (after item 4,
   which touches the same stage logic).
 - **Plan tab with a real model** (only stubbed replies so far).
-- **Jewel radius effects** in the tree totals.
+- ~~**Jewel radius effects** in the tree totals.~~ Done (D16): totals, compare, the chat, and a ring on the canvas.
 - **Mod tiers and roll ranges** on pasted items (RePoE `mods.json`, loaded on demand).
 - **SmartScreen note:** the overlay stays unsigned; the download link explains the blue
   "Windows protected your PC" warning and how to continue.
