@@ -1,7 +1,7 @@
 import { BookOpen, Check, ChevronDown, Gem, Network, ScrollText, Shield } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { diffStage, gemKey, progressFromBuild, type Progress, type Tree } from "../build/compare.ts";
-import { buildFromCode, codeFromPaste, loadTree } from "../build/load.ts";
+import { buildFromCode, codeFromFiles, codeFromPaste, loadTree } from "../build/load.ts";
 import { currentStage, guideVersions, mainSkill, pickVersion, PobError, stagesIn, type Build } from "../build/pob.ts";
 import { setBuildState, tickPassive, toggleTick, untickAllPassives, untickPassive, useBuildState } from "../build/store.ts";
 import { updateCharacter, useCharacter } from "../character/store.ts";
@@ -19,13 +19,35 @@ const today = () => new Date().toISOString().slice(0, 10);
 const RARITY_CLASS: Record<string, string> = { Unique: "unique", Rare: "rare", Magic: "magic" };
 
 /** "maxroll", "pobb.in"…: where a guide came from, for its link. */
-const sourceName = (url: string) => (/maxroll\.gg/.test(url) ? "maxroll" : /pobb\.in/.test(url) ? "pobb.in" : "source");
+const sourceName = (url: string) => (/maxroll\.gg/.test(url) ? "maxroll" : /pobb\.in/.test(url) ? "pobb.in" : /mobalytics\.gg/.test(url) ? "mobalytics" : "source");
 
-/** Paste box that turns a PoB code, pobb.in link or maxroll link into a stored code. */
-function PobPaste({ label, hint, onCode }: { label: string; hint: string; onCode: (code: string, source?: string) => Promise<void> }) {
+/**
+ * Paste box that turns a PoB code, pobb.in link or maxroll link into a stored code. With `files`,
+ * it also takes the game's build planner files (.build, or the zip a guide site gives), dropped or picked.
+ */
+function PobPaste({ label, hint, onCode, files = false }: { label: string; hint: string; onCode: (code: string, source?: string) => Promise<void>; files?: boolean }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [note, setNote] = useState<string>();
+  const [over, setOver] = useState(false);
+  async function readFiles(list: FileList | File[] | null | undefined) {
+    const picked = [...(list ?? [])];
+    if (!picked.length) return;
+    setBusy(true);
+    setError(undefined);
+    setNote(undefined);
+    try {
+      const { code, source, unknown } = await codeFromFiles(picked);
+      await buildFromCode(code);
+      await onCode(code, source);
+      if (unknown) setNote(`${unknown} passive${unknown === 1 ? " isn't" : "s aren't"} on the current tree and ${unknown === 1 ? "was" : "were"} left out.`);
+    } catch (e) {
+      setError(e instanceof PobError ? e.message : "Couldn't read those files.");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function read(value: string) {
     setText(value);
     if (!value.trim()) return setError(undefined);
@@ -43,12 +65,43 @@ function PobPaste({ label, hint, onCode }: { label: string; hint: string; onCode
     }
   }
   return (
-    <div className="pob-paste">
+    <div
+      className={`pob-paste${over ? " is-over" : ""}`}
+      onDragOver={
+        files
+          ? (e) => {
+              e.preventDefault();
+              setOver(true);
+            }
+          : undefined
+      }
+      onDragLeave={files ? () => setOver(false) : undefined}
+      onDrop={
+        files
+          ? (e) => {
+              e.preventDefault();
+              setOver(false);
+              void readFiles(e.dataTransfer.files);
+            }
+          : undefined
+      }
+    >
       <label className="paste-label" htmlFor={`pob-${label}`}>
         {label}
       </label>
       <textarea id={`pob-${label}`} className="paste-box" rows={3} placeholder={hint} value={text} disabled={busy} onChange={(e) => void read(e.target.value)} />
+      {files && (
+        <p className="paste-files">
+          Or the game's build planner files (<code>.build</code>, or the zip a guide site gives you):{" "}
+          <label className="link">
+            choose files
+            <input type="file" multiple accept=".build,.zip" hidden disabled={busy} onChange={(e) => void readFiles(e.target.files)} />
+          </label>{" "}
+          or drop them here.
+        </p>
+      )}
       {busy && <p className="paste-note">Reading the build…</p>}
+      {note && <p className="paste-note">{note}</p>}
       {error && (
         <p className="paste-error" role="alert">
           {error}
@@ -152,7 +205,7 @@ export function BuildPanel() {
             <HelpTip
               align="right"
               label="How Follow a guide works"
-              text="Paste a maxroll guide link, a pobb.in link, or a Path of Building code (mobalytics and poe.ninja have a PoB button). You get each stage's gems, nearest passives, and gear checked against your character."
+              text="Paste a maxroll guide link, a pobb.in link, or a Path of Building code. A guide that comes as files for the game's build planner (.build files, often a zip, as mobalytics offers) can be dropped here as it is. You get each stage's gems, nearest passives, and gear checked against your character."
             />
           </div>
         </div>
@@ -162,10 +215,12 @@ export function BuildPanel() {
               {error}
             </p>
           )}
-          <PobPaste label="Guide: maxroll link, pobb.in link or PoB code" hint="Paste a maxroll guide link, a pobb.in link or a PoB code" onCode={useGuide} />
+          <PobPaste files label="Guide: maxroll link, pobb.in link or PoB code" hint="Paste a maxroll guide link, a pobb.in link or a PoB code" onCode={useGuide} />
           <p className="hint build-find">
             No guide yet? Paste the link of any maxroll.gg build guide. Guides on mobalytics.gg and poe.ninja/poe2/builds have a "Path of
-            Building" or pobb.in button: copy that and paste it here. You'll get your next gems, passives and gear, stage by stage.
+            Building" or pobb.in button: copy that and paste it here. A mobalytics guide with only build planner files works too: drop the
+            zip here, or pick the .build files from Documents\My Games\Path of Exile 2\BuildPlanner. You'll get your next gems, passives
+            and gear, stage by stage.
           </p>
           {changing && (
             <button className="link" onClick={() => setChanging(false)}>

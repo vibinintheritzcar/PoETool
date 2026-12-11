@@ -4341,3 +4341,19 @@ a.price-name:hover {
   flex: 1;
   min-width: 0;
 }
+
+/* ---- Build planner files on the guide box (D20) ---- */
+.paste-files {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.paste-files label.link {
+  cursor: pointer;
+}
+
+.pob-paste.is-over .paste-box {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}

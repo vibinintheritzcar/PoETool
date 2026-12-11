@@ -1,6 +1,8 @@
 // Gets a build from what a player pastes (a PoB code or a pobb.in link), and loads the passive tree.
 import type { Tree } from "./compare.ts";
 import { codeFromMaxroll, maxrollLink } from "./maxroll.ts";
+import { codeFromPlannerFiles, type TreeIds } from "./planner.ts";
+import { readZip } from "./zip.ts";
 import { decodePobCode, parseBuild, pobbId, PobError, type Build } from "./pob.ts";
 
 /** A PoB code from a pasted code or pobb.in link (fetched through our Worker: pobb.in allows no browser calls). */
@@ -61,4 +63,33 @@ function gemNames(): Promise<GemIds> {
       throw e;
     });
   return gemIdsP;
+}
+
+let treeIdsP: Promise<TreeIds> | undefined;
+/** The game's passive names -> tree numbers (public/data/tree-ids.json), for build planner files. */
+function treeIds(): Promise<TreeIds> {
+  treeIdsP ??= fetch("/data/tree-ids.json")
+    .then((r) => (r.ok ? (r.json() as Promise<TreeIds>) : Promise.reject(new Error(`tree-ids ${r.status}`))))
+    .catch((e) => {
+      treeIdsP = undefined;
+      throw e;
+    });
+  return treeIdsP;
+}
+
+/** A PoB code from the game's build planner files (.build), or a zip of them, that the player dropped or picked (D20). */
+export async function codeFromFiles(files: File[]): Promise<{ code: string; source: string; title: string; unknown: number }> {
+  const texts: { name: string; text: string }[] = [];
+  for (const f of files) {
+    if (/\.zip$/i.test(f.name) || f.type === "application/zip" || f.type === "application/x-zip-compressed") {
+      let entries;
+      try {
+        entries = await readZip(await f.arrayBuffer(), (n) => /\.build$/i.test(n));
+      } catch {
+        throw new PobError(`${f.name} isn't a zip that can be opened.`);
+      }
+      texts.push(...entries);
+    } else if (f.size < 2_000_000) texts.push({ name: f.name, text: await f.text() });
+  }
+  return codeFromPlannerFiles(texts, { ids: treeIds, tree: () => loadTree(), gemNames });
 }
