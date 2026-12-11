@@ -5,7 +5,12 @@
 // A planner has profiles (Campaign, Mapping, Endgame…), each with its passives in the order the
 // guide takes them and its gems step by step (Act 1, Act 2…). A campaign profile with steps becomes
 // one stage per step, its passives cut where the points run out at that act; other profiles become
-// one stage each.
+// one stage each. Maxroll calls every profile a "build variant", but most are steps of one build
+// (Level 1-22, then the Shield Wall swap, then Endgame). Real alternatives become versions (the
+// Build tab's Version switch): a profile's passive trees for the same level ("Thrillsteel Endgame" |
+// "Constricting Command Endgame"), or neighbouring profiles that are the same step of different
+// builds (Witch Hunter / Gemling Legionnaire). Stage levels are fixed up so they climb: "Level 1-22"
+// ends at 22, so the next stage starts there. Both ride in the XML as ec* attributes PoB ignores.
 import type { Tree } from "./compare.ts";
 import { levelFromTitle, PobError } from "./pob.ts";
 
@@ -20,9 +25,15 @@ export interface Planner {
     level?: number;
     passives: PassiveOp[];
     attributes?: Record<string, number>;
+    /** The profile's passive trees when it has more than one; passives and attributes are the active one's. */
+    variants?: { name: string; passives: PassiveOp[]; attributes?: Record<string, number> }[];
+    active?: number;
     steps: { name: string; groups: { id: string; level: number; quality: number }[][] }[];
   }[];
 }
+
+type Profile = Planner["profiles"][number];
+type Groups = Profile["steps"][number]["groups"];
 
 /** The game's ascendancy ids (GGG's tree export) -> class and ascendancy names. */
 const ASCENDANCY: Record<string, [string, string]> = {
@@ -106,8 +117,79 @@ export function replayPassives(ops: PassiveOp[], tree: Tree, limit = Infinity): 
   return { nodes: [...nodes], sets };
 }
 
+/** Words that say when in a build a tree is for, not which build it is. */
+const PROGRESS_WORDS = new Set(
+  "early mid late campaign act acts level lvl leveling levelling maps map mapping endgame end game min max aspirational set tree variant start red white yellow high low budget interlude interludes full general the and of with build guide version".split(" "),
+);
+/** A respec or a swap is the next step of the same build, never an alternative. */
+const PROGRESSION = /\b(?:respec|swap|continued?|progression|step)\b/i;
+const GENERIC_STEP = /^(?:set|tree|variant|step)?\s*\d*$/i;
+const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const firstWord = (s: string) => {
+  const w = words(s)[0];
+  return w && !PROGRESS_WORDS.has(w) && !/^\d/.test(w) ? w : undefined;
+};
+
+/** The level a range in a title ends at: "Level 1-22" -> 22, "22-35" -> 35. Not act ranges ("Act 5-7"). */
+export function rangeEnd(title: string): number | undefined {
+  if (/\bacts?\s*\d/i.test(title)) return undefined;
+  const m = /(\d{1,3})\s*(?:-|–|to)\s*(\d{1,3})\b/i.exec(title);
+  if (!m) return undefined;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  return b > a && b <= 100 ? b : undefined;
+}
+
+/**
+ * A profile's passive trees are alternatives (Thrillsteel / Constricting Command Endgame) when each is
+ * for the same level and none is a respec or swap. Otherwise they're steps (Campaign | Campaign respec,
+ * Maps | Red Maps) and only the active one is read, as before.
+ */
+export function variantsAreAlternatives(profile: Profile): boolean {
+  const v = profile.variants ?? [];
+  if (v.length < 2 || v.some((x) => PROGRESSION.test(x.name))) return false;
+  // A profile named only "Variant 1" says nothing about its level.
+  const own = GENERIC_STEP.test(profile.name.trim()) ? undefined : levelFromTitle(profile.name);
+  const levels = v.map((x) => levelFromTitle(x.name) ?? own);
+  return levels.every((l) => l !== undefined && l === levels[0]);
+}
+
+/**
+ * Two neighbouring profiles are alternatives when they have the same gem steps (Witch Hunter and
+ * Gemling Legionnaire, both "General Mapping"), or start with the same build word and are for the same
+ * level (Hybrid Voltaxic / Hybrid Phys). "Tactician Campaign" / "Tactician Endgame" are steps.
+ */
+export function profilesAreAlternatives(a: Profile, b: Profile): boolean {
+  if (PROGRESSION.test(a.name) || PROGRESSION.test(b.name)) return false;
+  const steps = (p: Profile) => p.steps.map((s) => s.name.trim().toLowerCase()).join(" / ");
+  if (steps(a) && steps(a) === steps(b) && !a.steps.every((s) => GENERIC_STEP.test(s.name.trim()))) return true;
+  if (levelFromTitle(a.name) !== levelFromTitle(b.name)) return false;
+  const same = (x: string | undefined, y: string | undefined) => !!x && x === y;
+  return same(firstWord(a.name), firstWord(b.name)) || same(firstWord(a.steps.at(-1)?.name ?? ""), firstWord(b.steps.at(-1)?.name ?? ""));
+}
+
+/** Maps start about here: stage levels are only fixed up below it. */
+const MAPS_LEVEL = 65;
+
 /** Passive points at a level: one a level after the first, plus about two quest points an act. */
 const pointsAt = (level: number, actsDone: number) => Math.max(0, level - 1) + 2 * actsDone;
+
+type Draft = {
+  title: string;
+  ops: PassiveOp[];
+  attributes?: Record<string, number>;
+  groups: Groups;
+  /** For a campaign step: its index, so its passives can be cut at the next step's level. */
+  step?: number;
+  level?: number;
+};
+
+/** A profile's stages: one per step for a campaign profile, else one (named `title` if given). */
+function expand(profile: Profile, ops: PassiveOp[], attributes: Record<string, number> | undefined, title?: string): Draft[] {
+  if (/campaign|level/i.test(profile.name) && profile.steps.length > 1)
+    return profile.steps.map((step, i) => ({ title: step.name || `${profile.name} ${i + 1}`, ops, attributes, groups: step.groups, step: i }));
+  const step = title && profile.steps.find((s) => s.name.trim().toLowerCase() === title.toLowerCase());
+  return [{ title: title ?? profile.name, ops, attributes, groups: (step || profile.steps.at(-1))?.groups ?? [] }];
+}
 
 /** The planner as PoB XML. `gemNames` maps the game's gem ids to names; `tree` tells ascendancy nodes apart. */
 export function plannerToXml(
@@ -117,45 +199,108 @@ export function plannerToXml(
   treeVersion: string,
   source: string,
   utility: ReadonlySet<string> = new Set(),
+  /** The guide page's title, to pick the version it's named after. */
+  guideTitle?: string,
 ): string {
+  // Units in build order: most have one option; the first set of alternatives has one per version.
+  type Option = { version?: string; drafts: Draft[] };
+  const units: { options: Option[]; first?: number }[] = [];
+  let versioned = false;
+  for (let i = 0; i < p.profiles.length; i++) {
+    const profile = p.profiles[i];
+    let j = i;
+    while (!versioned && j + 1 < p.profiles.length && profilesAreAlternatives(p.profiles[j], p.profiles[j + 1])) j++;
+    if (j > i) {
+      versioned = true;
+      units.push({ options: p.profiles.slice(i, j + 1).map((x) => ({ version: x.name, drafts: expand(x, x.passives, x.attributes) })) });
+      i = j;
+    } else if (!versioned && variantsAreAlternatives(profile)) {
+      versioned = true;
+      const variants = profile.variants ?? [];
+      units.push({ options: variants.map((v) => ({ version: v.name, drafts: expand(profile, v.passives, v.attributes, v.name) })) });
+    } else units.push({ options: [{ drafts: expand(profile, profile.passives, profile.attributes) }] });
+  }
+  const alternatives = units.find((u) => u.options.length > 1);
+  if (alternatives) {
+    // Unique version names, and the default: the one the guide is named after, else the first.
+    const seen = new Map<string, number>();
+    for (const o of alternatives.options) {
+      const n = (seen.get(o.version!) ?? 0) + 1;
+      seen.set(o.version!, n);
+      if (n > 1) o.version = `${o.version} (${n})`;
+    }
+    const titleWords = new Set(words(guideTitle ?? p.name));
+    const named = alternatives.options.findIndex((o) => {
+      const w = words(o.version!).filter((x) => x.length > 2 && !PROGRESS_WORDS.has(x));
+      return w.length > 0 && w.every((x) => titleWords.has(x));
+    });
+    alternatives.first = Math.max(named, 0);
+  }
+  const defaultVersion = alternatives?.options[alternatives.first ?? 0].version;
+
+  // Levels climb through the campaign: a stage with none, or one lower than the stage before
+  // ("Shield Wall Campaign" -> 1 after "Level 1-22"), starts where the one before ends. Not past the
+  // campaign: a planner that starts over after an endgame tree keeps its own levels. Each version
+  // starts from the same place, and versions of one stage share its level.
+  let prev: { level?: number; end?: number } = {};
+  for (const unit of units) {
+    let after = prev;
+    unit.options.forEach((o, k) => {
+      let at = prev;
+      for (const d of o.drafts) {
+        const raw = levelFromTitle(d.title);
+        const floor = at.end ?? at.level;
+        const behind = raw !== undefined && floor !== undefined && raw < floor && floor < MAPS_LEVEL;
+        d.level = raw === undefined ? at.end : behind ? Math.max(floor, (at.level ?? 0) + 1) : raw;
+        at = { level: d.level ?? at.level, end: rangeEnd(d.title) };
+      }
+      if (k === 0) after = at;
+    });
+    if (unit.options.length > 1 && unit.options.every((o) => o.drafts.length === 1)) {
+      const level = unit.options.map((o) => o.drafts[0].level).find((l) => l !== undefined);
+      for (const o of unit.options) o.drafts[0].level = level;
+    }
+    prev = after;
+  }
+
   type Stage = {
     title: string;
+    level?: number;
+    version?: string;
     nodes: number[];
     sets: Record<number, 1 | 2>;
     attributes?: Record<string, number>;
-    groups: Planner["profiles"][number]["steps"][number]["groups"];
+    groups: Groups;
   };
   const stages: Stage[] = [];
-  const asc = ascendancyOf(p.profiles.find((x) => x.ascendancy)?.ascendancy);
-  for (const profile of p.profiles) {
-    const campaign = /campaign|level/i.test(profile.name) && profile.steps.length > 1;
-    if (campaign) {
-      profile.steps.forEach((step, i) => {
-        const next = profile.steps[i + 1];
-        const limit = next ? pointsAt(levelFromTitle(next.name) ?? 99, i + 1) : Infinity;
-        const { nodes, sets } = replayPassives(profile.passives, tree, limit);
-        stages.push({ title: step.name || `${profile.name} ${i + 1}`, nodes, sets, attributes: profile.attributes, groups: step.groups });
+  for (const unit of units)
+    for (const o of unit.options)
+      o.drafts.forEach((d, i) => {
+        // A campaign step's passives stop where the points run out at the next step's level.
+        const next = d.step !== undefined ? o.drafts[i + 1] : undefined;
+        const limit = next?.step !== undefined ? pointsAt(next.level ?? 99, d.step! + 1) : Infinity;
+        const { nodes, sets } = replayPassives(d.ops, tree, limit);
+        stages.push({ title: d.title, level: d.level, version: o.version, nodes, sets, attributes: d.attributes, groups: d.groups });
       });
-    } else {
-      const last = profile.steps.at(-1);
-      const { nodes, sets } = replayPassives(profile.passives, tree);
-      stages.push({ title: profile.name, nodes, sets, attributes: profile.attributes, groups: last?.groups ?? [] });
-    }
-  }
   if (!stages.length) throw new PobError("That maxroll planner has no build in it.");
-  // Titles must be unique: PoB pairs trees and skill sets by title.
+  // Titles must be unique: PoB pairs trees and skill sets by title. Versions' stages get a {n} tag
+  // instead, which PoB also pairs by and our reader drops, so both versions can have an "Act 1".
   const seen = new Map<string, number>();
-  for (const s of stages) {
+  stages.forEach((s, i) => {
+    if (s.version) {
+      s.title = `${s.title} {${i + 1}}`;
+      return;
+    }
     const n = (seen.get(s.title) ?? 0) + 1;
     seen.set(s.title, n);
     if (n > 1) s.title = `${s.title} (${n})`;
-  }
+  });
 
   const gemXml = (g: { id: string; level: number; quality: number }) => {
     const name = gemNames[gemKey(g.id)];
     return name ? `<Gem nameSpec="${esc(name)}" gemId="${esc(g.id)}" level="${g.level}" quality="${g.quality}" enabled="true"/>` : "";
   };
-  const groupXml = (groups: Planner["profiles"][number]["steps"][number]["groups"]) =>
+  const groupXml = (groups: Groups) =>
     groups
       .map((g) => g.map(gemXml).join(""))
       .filter(Boolean)
@@ -175,19 +320,26 @@ export function plannerToXml(
     ),
   ].join("\n");
   const level = p.profiles[0]?.level ?? 1;
-  // The main skill comes from the last stage that lists gems (an endgame tree may list none).
-  const lastWithGems = Math.max(0, stages.findLastIndex((s) => s.groups.some((g) => g.some((x) => gemNames[gemKey(x.id)]))));
+  // The main skill comes from the last stage (of the default version) that lists gems (an endgame tree may list none).
+  const lastWithGems = Math.max(
+    0,
+    stages.findLastIndex((s) => (!s.version || s.version === defaultVersion) && s.groups.some((g) => g.some((x) => gemNames[gemKey(x.id)]))),
+  );
   const main = mainGroup(p, stages[lastWithGems]?.groups ?? [], gemNames, utility);
+  const asc = ascendancyOf(p.profiles.find((x) => x.ascendancy)?.ascendancy);
   return `<PathOfBuilding2>
 <Build className="${esc(asc.className ?? "")}" ascendClassName="${esc(asc.ascendancy ?? "None")}" level="${level}" mainSocketGroup="${main + 1}"/>
-<Tree activeSpec="1" ordered="true">${stages.map((s) => specXml(s, treeVersion)).join("")}</Tree>
+<Tree activeSpec="1" ordered="true"${defaultVersion ? ` ecVersion="${esc(defaultVersion)}"` : ""}>${stages.map((s) => specXml(s, treeVersion)).join("")}</Tree>
 <Skills activeSkillSet="${lastWithGems + 1}">${stages.map((s, i) => `<SkillSet id="${i + 1}" title="${esc(s.title)}">${groupXml(s.groups)}</SkillSet>`).join("")}</Skills>
 <Items/>
 <Notes>${esc(notes)}</Notes>
 </PathOfBuilding2>`;
 }
 
-function specXml(s: { title: string; nodes: number[]; sets: Record<number, 1 | 2>; attributes?: Record<string, number> }, treeVersion: string): string {
+function specXml(
+  s: { title: string; level?: number; version?: string; nodes: number[]; sets: Record<number, 1 | 2>; attributes?: Record<string, number> },
+  treeVersion: string,
+): string {
   const inSet = (n: 1 | 2) =>
     Object.entries(s.sets)
       .filter(([, v]) => v === n)
@@ -199,7 +351,8 @@ function specXml(s: { title: string; nodes: number[]; sets: Record<number, 1 | 2
       .join(",");
   const sets = ([1, 2] as const).map((n) => (inSet(n).length ? `<WeaponSet${n} nodes="${inSet(n).join(",")}"/>` : "")).join("");
   const over = s.attributes && Object.keys(s.attributes).length ? `<Overrides><AttributeOverride strNodes="${attr(0)}" dexNodes="${attr(1)}" intNodes="${attr(2)}"/></Overrides>` : "";
-  return `<Spec title="${esc(s.title)}" treeVersion="${treeVersion}" nodes="${s.nodes.join(",")}">${sets}${over}</Spec>`;
+  const ec = `${s.level !== undefined ? ` ecLevel="${s.level}"` : ""}${s.version ? ` ecVersion="${esc(s.version)}"` : ""}`;
+  return `<Spec title="${esc(s.title)}" treeVersion="${treeVersion}" nodes="${s.nodes.join(",")}"${ec}>${sets}${over}</Spec>`;
 }
 
 /**
@@ -208,7 +361,7 @@ function specXml(s: { title: string; nodes: number[]; sets: Record<number, 1 | 2
  */
 function mainGroup(
   p: Planner,
-  groups: Planner["profiles"][number]["steps"][number]["groups"],
+  groups: Groups,
   gemNames: Record<string, string>,
   utility: ReadonlySet<string>,
 ): number {
@@ -252,15 +405,17 @@ export async function codeFromMaxroll(
 ): Promise<{ code: string; source: string }> {
   let id: string;
   let source: string;
+  let title: string | undefined;
   if ("guide" in link) {
     const g = await getJson<{ title: string; planners: string[] }>(`/api/maxroll/guide/${link.guide}`, "guide");
     if (!g.planners.length) throw new PobError("That maxroll guide has no planner to import. Open its planner and paste that link.");
     id = g.planners[0];
+    title = g.title;
     source = `https://maxroll.gg/poe2/build-guides/${link.guide}`;
   } else {
     id = link.planner;
     source = `https://maxroll.gg/poe2/planner/${id}`;
   }
   const [planner, tree, gems] = await Promise.all([getJson<Planner>(`/api/maxroll/planner/${id}`, "planner"), load.tree(), load.gemNames()]);
-  return { code: await encodePobCode(plannerToXml(planner, gems.ids, tree.nodes, tree.version, source, new Set(gems.utility ?? []))), source };
+  return { code: await encodePobCode(plannerToXml(planner, gems.ids, tree.nodes, tree.version, source, new Set(gems.utility ?? []), title)), source };
 }

@@ -5,7 +5,7 @@ import { formatPrice, marketList, type PriceList } from "../data/prices.ts";
 import { askJson } from "../ai/agent.ts";
 import { getBuildState } from "../build/store.ts";
 import { buildFromCode } from "../build/load.ts";
-import { mainSkill, stageForLevel } from "../build/pob.ts";
+import { currentStage, mainSkill } from "../build/pob.ts";
 
 export type StepKind = "run" | "sell" | "buy" | "craft" | "do";
 
@@ -109,7 +109,7 @@ async function guideLine(level: number | undefined): Promise<string> {
   if (!state.guide) return "";
   const guide = await buildFromCode(state.guide.code).catch(() => undefined);
   if (!guide) return "";
-  const stage = guide.stages[Math.min(state.stage ?? stageForLevel(guide, level), guide.stages.length - 1)];
+  const stage = guide.stages[currentStage(guide, state, level)];
   return `They follow a ${[guide.ascendancy, guide.className].filter(Boolean).join(" ")} guide (main skill ${guide.mainSkill ?? mainSkill(stage) ?? "unknown"}), now at its "${stage.title}" stage.`;
 }
 

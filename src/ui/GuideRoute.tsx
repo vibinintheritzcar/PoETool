@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Tree } from "../build/compare.ts";
 import { buildFromCode } from "../build/load.ts";
-import type { Build } from "../build/pob.ts";
+import { versionView, type Build } from "../build/pob.ts";
 import { useBuildState } from "../build/store.ts";
 import type { TreeGraph } from "../tree/graph.ts";
 import { draftsFromBuild } from "../tree/import.ts";
@@ -24,9 +24,10 @@ export interface GuideRouteProps {
   onHide: () => void;
 }
 
-/** The Build tab's guide, decoded. */
+/** The Build tab's guide, decoded: only the version the player follows (Build tab's Version switch). */
 export function useGuideBuild(): Build | undefined {
-  const code = useBuildState().guide?.code;
+  const { guide, version } = useBuildState();
+  const code = guide?.code;
   const [build, setBuild] = useState<{ code: string; build: Build }>();
   useEffect(() => {
     if (!code) return;
@@ -38,7 +39,7 @@ export function useGuideBuild(): Build | undefined {
       live = false;
     };
   }, [code]);
-  return build && build.code === code ? build.build : undefined;
+  return useMemo(() => (build && build.code === code ? versionView(build.build, version) : undefined), [build, code, version]);
 }
 
 export function GuideRoute({ graph, raw, guide, mine, level: charLevel, onNext, onPick, onHide }: GuideRouteProps) {

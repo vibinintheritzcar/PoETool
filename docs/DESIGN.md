@@ -307,6 +307,7 @@ Soft but firm corners: 8px for panes, tiles, row cards, gear slots and the compo
 - **`.row-card`:** sunk, 1px rule, 8px corners, 12px 14px padding. `.row-card-next` gets a gold border and `gold-soft` fill (the next step to take). `.row-card-done` drops to 60% opacity and strikes the name in Tonight.
 - **`.gear-slot`:** a sunk button row (slot label, rarity-coloured name, chevron). Open: gold border, chevron flips, the tooltip shows below.
 - **Build stepper (`.step`):** 40px squares with Oswald numbers. Past steps are gold at 75%, the current one is solid gold with the halo.
+- **Guide versions (`.guide-versions`):** only for guides with alternative builds. A "Version" caps label and a segmented control like the Tree tab's Patch switch (the picked one gold on `raise` with a 2px gold underline), above the stepper; it wraps to full-width rows on a phone.
 
 ### Chat
 - `.msg-user` is a `raise` bubble on the right (max 88%); `.msg-assistant` is a sunk bubble full width; `.msg-error` has a red border and text. 10px corners. Lookup results render as cards inside the assistant message.

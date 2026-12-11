@@ -5,7 +5,7 @@ import { describe, getCharacter, updateCharacter, type Character } from "../char
 import { findGem, loadAugments, loadGem, loadGems, loadItems } from "../data/gameData.ts";
 import { diffStage, progressFromBuild } from "../build/compare.ts";
 import { buildFromCode, codeFromPaste, loadTree } from "../build/load.ts";
-import { mainSkill, stageForLevel } from "../build/pob.ts";
+import { currentStage, guideVersions, mainSkill, pickVersion, stagesIn } from "../build/pob.ts";
 import { getBuildState, setBuildState } from "../build/store.ts";
 import { buildGraph, type TreeData } from "../tree/graph.ts";
 import { describeTree } from "../tree/describe.ts";
@@ -61,14 +61,18 @@ async function saveGuide(found: string): Promise<{ ok: boolean; text: string }> 
   try {
     const { code, source } = await codeFromPaste(found);
     const build = await buildFromCode(code);
-    setBuildState({ guide: { code, source, added: new Date().toISOString().slice(0, 10) }, stage: undefined, ticks: [], via: undefined });
+    setBuildState({ guide: { code, source, added: new Date().toISOString().slice(0, 10) }, stage: undefined, version: undefined, ticks: [], via: undefined });
     const c = getCharacter();
+    const versions = guideVersions(build);
+    const shown = stagesIn(build, pickVersion(build));
     if (!c.class && build.className) updateCharacter({ class: build.className, ascendancy: c.ascendancy ?? build.ascendancy });
     return {
       ok: true,
       text: `Saved as the player's guide on the Build tab: ${[build.ascendancy, build.className].filter(Boolean).join(" ")}${
         build.mainSkill ? `, main skill ${build.mainSkill}` : ""
-      }, ${build.stages.length} stage${build.stages.length === 1 ? "" : "s"} (${build.stages.map((s) => s.title).join(", ")}). Tell them the Build tab now shows their next gems, passives and gear, and "See it on the tree" shows the passives on the Tree tab. Call guide_step if they want to know what to do next.`,
+      }, ${shown.length} stage${shown.length === 1 ? "" : "s"} (${shown.map((i) => build.stages[i].title).join(", ")}).${
+        versions.length ? ` The guide offers ${versions.length} versions (${versions.join(", ")}); the Build tab shows "${pickVersion(build)}" and has a Version switch.` : ""
+      } Tell them the Build tab now shows their next gems, passives and gear, and "See it on the tree" shows the passives on the Tree tab. Call guide_step if they want to know what to do next.`,
     };
   } catch (e) {
     return { ok: false, text: `Couldn't read that build (${e instanceof Error ? e.message : "unknown error"}). Nothing was saved.` };
@@ -323,8 +327,10 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
     const tree = await loadTree()
       .then((t) => t.nodes)
       .catch(() => undefined);
-    const i = Math.min(state.stage ?? stageForLevel(guide, getCharacter().level ?? own?.level), guide.stages.length - 1);
+    const i = currentStage(guide, state, getCharacter().level ?? own?.level);
     const stage = guide.stages[i];
+    const versions = guideVersions(guide);
+    const version = pickVersion(guide, state.version);
     const progress = own
       ? progressFromBuild(own)
       : {
@@ -333,7 +339,12 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
         };
     const d = diffStage(stage, progress, tree);
     const lines = [
-      `Guide: ${[guide.ascendancy, guide.className].filter(Boolean).join(" ")}, main skill ${guide.mainSkill ?? mainSkill(stage) ?? "unknown"}. Stages: ${guide.stages.map((s) => s.title).join(", ")}.`,
+      `Guide: ${[guide.ascendancy, guide.className].filter(Boolean).join(" ")}, main skill ${guide.mainSkill ?? mainSkill(stage) ?? "unknown"}. Stages${version ? ` of the "${version}" version` : ""}: ${stagesIn(guide, version)
+        .map((n) => guide.stages[n].title)
+        .join(", ")}.`,
+      versions.length
+        ? `The guide offers alternative versions side by side: ${versions.join(", ")}. The player follows "${version}"; they can switch with the Version switch on the Build tab.`
+        : "",
       `Current stage: "${stage.title}". ${own ? `Compared with the player's own PoB (level ${own.level}).` : "Compared with what the player ticked off (may be incomplete)."}`,
       `Skill groups: ${stage.skills
         .filter((g) => g.enabled && g.gems.length)

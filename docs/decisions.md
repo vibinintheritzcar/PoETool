@@ -167,6 +167,17 @@ owner allowed reading the guide page a player links, and nothing wider.
 - A campaign profile with act steps becomes one stage per act. Its passives come from maxroll's own
   allocation order, cut where the points run out (level at the next act plus about two quest
   points an act). Gear isn't imported: maxroll stores items as raw stat ids.
+- **Versions** (2026-12-11, roadmap item 4). Maxroll's page calls every planner profile a "build
+  variant", but most are steps of one build. The owner first asked for Shield Wall Warbringer's
+  profiles as versions, from a wrong reading: the guide says to swap to Shield Wall at level 22, so
+  they're stages. What the owner wants is the right stage for the level, and a switch where a guide
+  really offers alternatives. So: profiles stay stages, and their levels climb ("Level 1-22" ends at
+  22, a stage that reads lower catches up, only below maps level). A Version switch on the Build tab
+  is for real alternatives: a profile's passive trees for the same level (the Worker now keeps every
+  one, not only the active one), or neighbouring profiles with the same gem steps or the same build
+  word (Witch Hunter / Gemling Legionnaire, Hybrid Voltaxic / Hybrid Phys). Respecs and swaps are
+  never versions. Default: the version the guide's title names, else the first. Checked against
+  all 51 maxroll PoE2 guides; 19 get a switch.
 - **Mobalytics doesn't.** It answers automated requests with a bot check (Cloudflare "Just a
   moment…"), and we don't get round bot checks. The chat tells players where its PoB button is.
 - **poe.ninja builds aren't used.** The owner allowed them for build recommendations, but poe.ninja

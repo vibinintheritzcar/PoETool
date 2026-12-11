@@ -183,7 +183,7 @@ async function applyField(key: string, value: unknown, remote: BridgeState, firs
       if (!remote.b && typeof value === "string" && /pobb\.in\//i.test(value) && getBuildState().guide?.source !== value) {
         try {
           const { code, source } = await codeFromPaste(value);
-          setBuildState({ guide: { code, source, added: new Date().toISOString().slice(0, 10) }, stage: undefined, ticks: [] });
+          setBuildState({ guide: { code, source, added: new Date().toISOString().slice(0, 10) }, stage: undefined, version: undefined, ticks: [] });
         } catch {
           // Best-effort guide sync.
         }

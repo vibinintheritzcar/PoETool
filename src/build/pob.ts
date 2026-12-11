@@ -33,6 +33,11 @@ export interface BuildStage {
   title: string;
   /** The character level this stage is for, when the title says (Level 30, Act 3, Endgame…). */
   level?: number;
+  /**
+   * The version this stage belongs to, when the guide offers alternatives side by side (a maxroll
+   * planner's "Thrillsteel Endgame" and "Constricting Command Endgame"). Stages without one are in every version.
+   */
+  version?: string;
   nodes: number[];
   /** Passives taken for one weapon set only: node id -> 1 or 2. */
   weaponSets?: Record<number, 1 | 2>;
@@ -53,6 +58,8 @@ export interface Build {
   stages: BuildStage[];
   /** Index into stages of the one the build was saved on. */
   activeStage: number;
+  /** The version shown until the player picks one (see BuildStage.version). */
+  defaultVersion?: string;
   /** Each stage lists its passives in the order the guide takes them (maxroll planners; PoB doesn't keep an order). */
   ordered?: boolean;
   /** The skill PoB shows as the build's main skill, if set. */
@@ -159,6 +166,9 @@ export function parseBuild(xml: string): Build {
     return {
       title: s.attrs.title || (i === 0 ? "Default" : `Tree ${i + 1}`),
       version: s.attrs.treeVersion,
+      // Written by our maxroll import only (src/build/maxroll.ts); PoB ignores them.
+      ecLevel: Number(s.attrs.ecLevel) || undefined,
+      ecVersion: s.attrs.ecVersion || undefined,
       nodes: idList(s.attrs.nodes),
       weaponSets: some(weaponSets),
       attributes: some(attributes),
@@ -201,7 +211,8 @@ export function parseBuild(xml: string): Build {
     const title = plainTitle(spec.title) || spec.title;
     return {
       title,
-      level: levelFromTitle(title),
+      level: ("ecLevel" in spec ? spec.ecLevel : undefined) ?? levelFromTitle(title),
+      ...("ecVersion" in spec && spec.ecVersion ? { version: spec.ecVersion } : {}),
       nodes: spec.nodes,
       ...("weaponSets" in spec ? { weaponSets: spec.weaponSets, attributes: spec.attributes, jewels: spec.jewels } : {}),
       skills: pair(skillSets, spec.title, i)?.groups ?? [],
@@ -218,20 +229,56 @@ export function parseBuild(xml: string): Build {
     treeVersion: specs[activeSpec - 1]?.version ?? specs[0]?.version,
     stages,
     activeStage: Math.min(Math.max(activeSpec - 1, 0), stages.length - 1),
+    defaultVersion: child(root, "Tree")?.attrs.ecVersion || undefined,
     ...(child(root, "Tree")?.attrs.ordered === "true" ? { ordered: true } : {}),
     mainSkill: mainGroup?.gems.find((g) => !g.support)?.name,
     notes: (child(root, "Notes")?.text ?? "").replace(/\^x[0-9A-Fa-f]{6}|\^\d/g, "").trim(),
   };
 }
 
-/** The stage for a character level: the last one whose level is at or below it. */
-export function stageForLevel(build: Build, level: number | undefined): number {
-  if (!level) return build.activeStage;
+/** The guide's versions, in order: empty for a guide without alternatives (every PoB code, most maxroll guides). */
+export function guideVersions(build: Build): string[] {
+  return [...new Set(build.stages.flatMap((s) => (s.version ? [s.version] : [])))];
+}
+
+/** The version to show: the player's pick if the guide has it, else the guide's default, else its first. */
+export function pickVersion(build: Build, picked?: string): string | undefined {
+  const all = guideVersions(build);
+  if (!all.length) return undefined;
+  return [picked, build.defaultVersion].find((v) => v && all.includes(v)) ?? all[0];
+}
+
+/** Indexes into build.stages of the stages in a version (all of them for a guide without versions). */
+export function stagesIn(build: Build, version: string | undefined): number[] {
+  return build.stages.flatMap((s, i) => (!s.version || !version || s.version === version ? [i] : []));
+}
+
+/** The stage for a character level: the last one (in the version) whose level is at or below it. */
+export function stageForLevel(build: Build, level: number | undefined, version?: string): number {
+  const shown = stagesIn(build, pickVersion(build, version));
+  const fallback = shown.includes(build.activeStage) ? build.activeStage : (shown[0] ?? 0);
+  if (!level) return fallback;
   let best = -1;
-  build.stages.forEach((s, i) => {
+  for (const i of shown) {
+    const s = build.stages[i];
     if (s.level !== undefined && s.level <= level && (best < 0 || (build.stages[best].level ?? 0) <= s.level)) best = i;
-  });
-  return best >= 0 ? best : build.stages.findIndex((s) => s.level !== undefined) >= 0 ? 0 : build.activeStage;
+  }
+  return best >= 0 ? best : shown.some((i) => build.stages[i].level !== undefined) ? shown[0] : fallback;
+}
+
+/** The build with only one version's stages (the whole build for a guide without versions), for the Tree tab's route. */
+export function versionView(build: Build, picked?: string): Build {
+  const shown = stagesIn(build, pickVersion(build, picked));
+  if (shown.length === build.stages.length) return build;
+  const active = shown.indexOf(build.activeStage);
+  return { ...build, stages: shown.map((i) => build.stages[i]), activeStage: active >= 0 ? active : 0 };
+}
+
+/** The stage the Build tab shows: the one the player picked (if it's in their version), else the one for their level. */
+export function currentStage(build: Build, picked: { stage?: number; version?: string }, level: number | undefined): number {
+  const shown = stagesIn(build, pickVersion(build, picked.version));
+  if (picked.stage !== undefined && shown.includes(picked.stage)) return picked.stage;
+  return Math.min(stageForLevel(build, level, picked.version), build.stages.length - 1);
 }
 
 /** The main skill: the enabled group with the most supports, first gem not a support. */
