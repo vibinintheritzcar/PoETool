@@ -96,3 +96,94 @@ test("the Worker trims a planner and reads a guide page", async () => {
     globalThis.fetch = realFetch;
   }
 });
+
+test("find_build lists matching guides with ratings, newest patch first; load_guide saves one", async () => {
+  const realFetch = globalThis.fetch;
+  const map = new Map<string, string>();
+  (globalThis as { localStorage?: unknown }).localStorage ??= { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v) };
+  (globalThis as { window?: unknown }).window ??= { dispatchEvent: () => true };
+  const list = [
+    { slug: "old-titan", title: "Old Titan Build Guide", ascendancy: "Titan", patch: "0.5.5 The Forbidden Rites", tags: ["Leveling"] },
+    { slug: "boneshatter-titan", title: "Boneshatter Titan Build Guide", ascendancy: "Titan", patch: "Conquerors of Wraeclast 1.0", tags: ["League Starter"] },
+    { slug: "arc-stormweaver", title: "Arc Stormweaver Build Guide", ascendancy: "Stormweaver", patch: "Conquerors of Wraeclast 1.0", tags: [] },
+  ];
+  const file = (u: string) => new Response(readFileSync(`public${u.split("?")[0]}`, "utf8"));
+  globalThis.fetch = (async (input: string) => {
+    const u = String(input);
+    if (u === "/api/maxroll/guides") return Response.json(list);
+    if (u.startsWith("/api/maxroll/guide/")) return Response.json({ title: "x", planners: [u.endsWith("boneshatter-titan") ? "bone1234" : "other123"] });
+    if (u.startsWith("/api/maxroll/planner/"))
+      return Response.json({
+        id: "bone1234",
+        name: "Boneshatter Titan Leveling",
+        rating: { complexity: 2, defence: 4 },
+        profiles: [{ name: "Endgame", ascendancy: "Warrior1", passives: [3936, 46325], steps: [{ name: "", groups: [[{ id: "Metadata/Items/Gems/SkillGemBoneshatter", level: 20, quality: 0 }]] }] }],
+      });
+    if (u.startsWith("/data/")) return file(u);
+    return new Response("", { status: 404 });
+  }) as typeof fetch;
+  try {
+    const { runTool } = await import("../src/ai/tools.ts");
+    const found = await runTool("find_build", JSON.stringify({ query: "warrior" }));
+    const lines = found.text.split("\n").filter((l) => l.startsWith("- "));
+    assert.equal(lines.length, 2, "the Stormweaver doesn't match 'warrior' (Titan's class)");
+    assert.match(lines[0], /Boneshatter Titan.*current patch.*complexity 2\/5.*slug: boneshatter-titan/, "1.0 guides before 0.5 ones");
+    assert.match(lines[1], /OLDER PATCH: 0\.5\.5/);
+
+    const loaded = await runTool("load_guide", JSON.stringify({ slug: "boneshatter-titan" }));
+    assert.match(loaded.text, /Saved as the player's guide.*Titan Warrior.*Boneshatter/);
+    assert.deepEqual(loaded.cards, [{ kind: "link", url: "https://maxroll.gg/poe2/build-guides/boneshatter-titan", label: "Open the guide on maxroll" }]);
+    const { getBuildState } = await import("../src/build/store.ts");
+    assert.equal(getBuildState().guide?.source, "https://maxroll.gg/poe2/build-guides/boneshatter-titan");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("the Worker reads maxroll's guide list rows", async () => {
+  const { guideList } = await import("../worker/maxroll.ts");
+  const realFetch = globalThis.fetch;
+  const row = (slug: string, title: string, asc: string, spans: string) =>
+    `<div role="row" ><img src="b.webp"/><a href="/poe2/build-guides/${slug}" aria-label="${title}"></a><div role="cell" ><img src="https://assets-ng.maxroll.gg/images/poe2/ascendancy/${asc}.webp"/><span><span>${title}</span></span></div><div role="cell" ></div><div role="cell" >${spans}</div><div role="cell" ><span>Updated </span>Dec 11, 2026</div></div>`;
+  globalThis.fetch = (async () =>
+    new Response(
+      row("thorns-ritualist", "Thorns Ritualist Build Guide", "ritualist", "<span>Conquerors of Wraeclast 1.0</span><span>League Starter</span>") +
+        row("dov-plant", "Disciple of Varashta Plant Build Guide", "disciple-of-varashta", "<span>0.5.5 The Forbidden Rites</span><span>Endgame</span>"),
+    )) as typeof fetch;
+  try {
+    assert.deepEqual(await guideList(), [
+      { slug: "thorns-ritualist", title: "Thorns Ritualist Build Guide", ascendancy: "Ritualist", patch: "Conquerors of Wraeclast 1.0", tags: ["League Starter"], updated: "Dec 11, 2026" },
+      { slug: "dov-plant", title: "Disciple of Varashta Plant Build Guide", ascendancy: "Disciple of Varashta", patch: "0.5.5 The Forbidden Rites", tags: ["Endgame"], updated: "Dec 11, 2026" },
+    ]);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("the main skill is never a buff, even with the most supports", async () => {
+  const utility = new Set(JSON.parse(readFileSync("public/data/gem-ids.json", "utf8")).utility as string[]);
+  const gem = (id: string) => ({ id, level: 1, quality: 0 });
+  const p: Planner = {
+    id: "dag12345",
+    name: "The Dagger Shadow Leveling Guide",
+    profiles: [
+      {
+        name: "Endgame",
+        ascendancy: "Shadow1",
+        passives: [],
+        steps: [
+          {
+            name: "",
+            groups: [
+              [gem("Metadata/Items/Gems/SkillGemBoneshatter"), gem("Metadata/Items/Gems/SupportGemConcentratedEffect")],
+              [gem("Metadata/Items/Gems/SkillGemGhostDance"), gem("Metadata/Items/Gems/SupportGemConcentratedEffect"), gem("Metadata/Items/Gems/SupportGemMartialTempo")],
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  assert.ok(gemNames.SkillGemGhostDance, "Ghost Dance has a game id");
+  const b = parseBuild(await decodePobCode(await encodePobCode(plannerToXml(p, gemNames, tree.nodes, tree.version, "x", utility))));
+  assert.equal(b.mainSkill, "Boneshatter");
+});

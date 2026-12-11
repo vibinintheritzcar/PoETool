@@ -5,6 +5,7 @@
 
 const UA = { "User-Agent": "Exile Companion (https://poe2.ritzcar.dev)" };
 export const MAXROLL_TTL = 60 * 60 * 24;
+export const GUIDES_TTL = 60 * 60 * 6;
 export const PLANNER_ID = /^[a-z0-9]{6,12}$/i;
 export const GUIDE_SLUG = /^[a-z0-9][a-z0-9-]{2,100}$/;
 
@@ -39,6 +40,8 @@ function passiveOp(v: unknown): PassiveOp | undefined {
 export interface Planner {
   id: string;
   name: string;
+  /** Maxroll's 1-5 ratings: complexity, gearing, clearspeed, bossing, defence. Unrated guides have all 0s: dropped. */
+  rating?: Record<string, number>;
   profiles: {
     name: string;
     ascendancy?: string;
@@ -56,11 +59,17 @@ export async function planner(id: string): Promise<Planner | undefined> {
   if (res.status === 404) return undefined;
   if (!res.ok || !(res.headers.get("Content-Type") ?? "").includes("json")) throw new Error(`maxroll ${res.status}`);
   const raw = (await res.json()) as { id: string; name?: string; data?: string };
-  const data = JSON.parse(raw.data ?? "{}") as { profiles?: RawProfile[] };
+  const data = JSON.parse(raw.data ?? "{}") as { profiles?: RawProfile[]; buildRating?: { ratings?: Record<string, unknown> } };
+  const rating = Object.fromEntries(
+    Object.entries(data.buildRating?.ratings ?? {})
+      .filter(([k, v]) => /^[a-z]{3,20}$/.test(k) && typeof v === "number" && v >= 1 && v <= 10)
+      .slice(0, 8),
+  ) as Record<string, number>;
   const num = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? n : undefined);
   return {
     id: raw.id,
     name: String(raw.name ?? "Maxroll build").slice(0, 120),
+    ...(Object.keys(rating).length ? { rating } : {}),
     profiles: (data.profiles ?? []).slice(0, 12).map((p) => {
       const variants = p.passives?.variants ?? [];
       const variant = variants[num(p.passives?.active) ?? 0] ?? variants[0];
@@ -101,4 +110,55 @@ export async function guide(slug: string): Promise<{ title: string; planners: st
     .replace(/\s*[-|–]\s*Maxroll.*$/i, "")
     .trim();
   return { title, planners };
+}
+
+export interface GuideListing {
+  slug: string;
+  title: string;
+  /** From the row's ascendancy picture: "titan" -> "Titan". */
+  ascendancy?: string;
+  /** "Conquerors of Wraeclast 1.0" or "0.5.5 The Forbidden Rites". */
+  patch?: string;
+  /** "Leveling", "League Starter"… */
+  tags: string[];
+  updated?: string;
+}
+
+const text = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** "0.5.5 The Forbidden Rites", "Conquerors of Wraeclast 1.0": a patch label, not a tag. */
+const isPatch = (s: string) => /\b\d+\.\d+(\.\d+)?\b/.test(s);
+
+/** Maxroll's list of PoE2 build guides (one table row per guide). */
+export async function guideList(): Promise<GuideListing[]> {
+  const res = await fetch("https://maxroll.gg/poe2/build-guides/", { headers: UA });
+  if (!res.ok) throw new Error(`maxroll ${res.status}`);
+  const html = await res.text();
+  const out: GuideListing[] = [];
+  const seen = new Set<string>();
+  for (const row of html.split('<div role="row"').slice(1)) {
+    const link = /href="\/poe2\/build-guides\/([a-z0-9][a-z0-9-]{2,100})"\s+aria-label="([^"]{1,200})"/.exec(row);
+    if (!link || seen.has(link[1])) continue;
+    seen.add(link[1]);
+    const cells = row.split('role="cell"').slice(1).map((c) => c.slice(c.indexOf(">") + 1));
+    const asc = /images\/poe2\/ascendancy\/([a-z-]+)\.webp/.exec(row)?.[1];
+    // Third cell: the patch, then tags, each in its own <span>.
+    const spans = [...(cells[2] ?? "").matchAll(/<span[^>]*>([^<]{1,80})<\/span>/g)].map((m) => text(m[1])).filter(Boolean);
+    out.push({
+      slug: link[1],
+      title: text(link[2]).slice(0, 160),
+      ascendancy: asc ? asc.split("-").map((w) => (w === "of" ? w : w[0].toUpperCase() + w.slice(1))).join(" ") : undefined,
+      patch: spans.find(isPatch),
+      tags: spans.filter((s) => !isPatch(s)).slice(0, 6),
+      updated: text((cells[3] ?? "").split("</div>")[0]).replace(/^Updated\s*/, "").slice(0, 40) || undefined,
+    });
+    if (out.length >= 200) break;
+  }
+  return out;
 }

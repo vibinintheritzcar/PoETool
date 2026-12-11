@@ -50,12 +50,12 @@ export async function loadTree(version?: string): Promise<TreeFile> {
   return fetchTree(`tree-${version}.json`);
 }
 
-let gemIdsP: Promise<Record<string, string>> | undefined;
-/** The game's gem ids -> gem names (public/data/gem-ids.json), for maxroll planners. */
-function gemNames(): Promise<Record<string, string>> {
+type GemIds = { ids: Record<string, string>; utility?: string[] };
+let gemIdsP: Promise<GemIds> | undefined;
+/** The game's gem ids -> gem names, and which gems are buffs or auras (public/data/gem-ids.json), for maxroll planners. */
+function gemNames(): Promise<GemIds> {
   gemIdsP ??= fetch("/data/gem-ids.json")
-    .then((r) => (r.ok ? (r.json() as Promise<{ ids: Record<string, string> }>) : Promise.reject(new Error(`gem-ids ${r.status}`))))
-    .then((d) => d.ids)
+    .then((r) => (r.ok ? (r.json() as Promise<GemIds>) : Promise.reject(new Error(`gem-ids ${r.status}`))))
     .catch((e) => {
       gemIdsP = undefined;
       throw e;

@@ -68,6 +68,7 @@ export function CardView({ card }: { card: Card }) {
         </div>
       );
     case "trade":
+    case "link":
       return (
         <a className="btn btn-sm" href={card.url} target="_blank" rel="noreferrer">
           {card.label}
