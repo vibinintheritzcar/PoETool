@@ -18,7 +18,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatPatch, loadAscendancies, nodeNeeds, pickVariant, pointsSpent, toggleAscendancyNode, type AscendancyData, type AscendancyNode } from "../ascendancies/data.ts";
 import type { Tree } from "../build/compare.ts";
 import { buildFromCode, codeFromPaste, loadTree } from "../build/load.ts";
@@ -81,6 +81,7 @@ import {
 import { CampaignPane } from "./CampaignPane.tsx";
 import { sendToChat } from "./Chat.tsx";
 import { HelpTip } from "./HelpTip.tsx";
+import { GuideRoute } from "./GuideRoute.tsx";
 import { AscendancyChoice } from "./AscendancyChoice.tsx";
 import { HeaderCrest } from "./ItemTooltip.tsx";
 import { Markup } from "./Markup.tsx";
@@ -574,6 +575,8 @@ export function TreePanel() {
   const [toast, setToast] = useState<string>();
   const [art, setArt] = useState<TreeArt>();
   const [refundUndo, setRefundUndo] = useState<{ before: Loadout; updated: string }>();
+  const [routeNext, setRouteNext] = useState<ReadonlyMap<number, number>>(new Map());
+  const onRouteNext = useCallback((next: ReadonlyMap<number, number>) => setRouteNext(next), []);
 
   // Which patch's tree: the newest unless the player switched to the one before.
   const [versions, setVersions] = useState<{ newest: string; all: string[] }>();
@@ -665,8 +668,9 @@ export function TreePanel() {
   const compare = useMemo(() => {
     if (!graph || !active || !other) return undefined;
     const c = compareSets(graph, active.nodes, other.nodes, attrsOf(active), attrsOf(other));
-    return { onlyA: new Set(c.onlyA), onlyB: new Set(c.onlyB), both: new Set(c.both) };
-  }, [graph, active, other]);
+    const next = other.source === GUIDE_SOURCE && routeNext.size ? routeNext : undefined;
+    return { onlyA: new Set(c.onlyA), onlyB: new Set(c.onlyB), both: new Set(c.both), next };
+  }, [graph, active, other, routeNext]);
 
   if (error) {
     return (
@@ -1036,14 +1040,20 @@ export function TreePanel() {
           </div>
         )}
 
-        {other?.source === GUIDE_SOURCE && (
-          <p className="tree-guide-note" role="note">
-            <span className="tree-swatch tree-swatch-b" aria-hidden="true" /> Your guide's passives you haven't taken. Click one to take it and the
-            path to it.{" "}
-            <button type="button" className="link" onClick={() => updateTreeState((s) => setCompare(s, undefined))}>
-              Hide the guide
-            </button>
-          </p>
+        {other?.source === GUIDE_SOURCE && raw && (
+          <GuideRoute
+            graph={graph}
+            raw={raw}
+            guide={other}
+            mine={allocated}
+            level={char.level}
+            onNext={onRouteNext}
+            onPick={(id) => {
+              setPicked(id);
+              canvas.current?.focus(id);
+            }}
+            onHide={() => updateTreeState((s) => setCompare(s, undefined))}
+          />
         )}
         <div className="tree-stage" ref={stageRef}>
           <TreeCanvas

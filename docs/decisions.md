@@ -211,6 +211,20 @@ thumbnails. Added the same day: a screenshot hotkey in the overlay (second, afte
 auto-ask at level-ups that change the build's direction (with the nudge). Watching the screen for
 good drops is a later trial. Account import, a Discord bot and code signing are out for now.
 
+### D15a. How the passive route works (2026-12-12)
+- **Order:** maxroll codes carry `ordered="true"` on PoB's `<Tree>` (PoB ignores it), so the node
+  list keeps the author's order. PoB guides get a worked-out order: shortest paths through the
+  guide's own passives, one notable, keystone or socket at a time, nearest first. "Let the AI order
+  the goals" (a button, never automatic, since it costs) ranks those goals once per guide, cached in
+  `ec.route.goals`. Maxroll guides loaded before this change have no flag and get the worked-out order.
+- **Points at a level:** level - 1, plus quest points ramping from 0 to 24 by about level 65.
+  Ascendancy points: two per trial, at about 22, 35, 55 and 70. Labelled "about".
+- **Refunds:** a passive an earlier stage took and the current stage drops is left out from that
+  stage on.
+- **One guide loadout:** "See it on the tree" and the slider reuse one `Guide · level N` loadout.
+- **Next steps:** travel passives fold into the notable they lead to ("Brutal · level 5 · via 5
+  passives"); every passive of a step carries the step's number on the canvas.
+
 ## D16. Jewel radius effects count in the tree totals (2026-12-11)
 On the roadmap (D15). A jewel in a taken socket changes the passives around it, and the Tree tab's
 totals, its compare view and the chat's `passive_tree` now count that (`src/tree/jewels.ts`,
