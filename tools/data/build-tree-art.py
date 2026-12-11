@@ -4,7 +4,10 @@ Grinding Gear Games' official tree export (github.com/grindinggear/poe2-skilltre
 the tree art as WebP sprite sheets with a JSON map each, at half the game's size (one pixel per
 tree unit). This cuts out what the Tree tab needs and writes two atlases and a map:
 
-    python tools/data/build-tree-art.py [tag]      (pnpm data runs it after build-tree.mjs)
+    python tools/data/build-tree-art.py      (pnpm data runs it after build-tree.mjs)
+
+It builds the newest patch into tree-art/ and the patch before into tree-art-<version>/ (e.g.
+tree-art-0_5/), matching tree.json and tree-<version>.json.
 
 Needs Python 3 and Pillow with WebP. Output, all committed:
     public/data/tree-art/icons.webp   every node's icon, 64x64 cells
@@ -41,15 +44,28 @@ def get(url: str) -> bytes:
         return res.read()
 
 
-def newest_tag() -> str:
+def short(tag: str) -> str:
+    return "_".join(tag.split(".")[:2])
+
+
+def release_tags() -> list[str]:
+    """The newest release and the last release of the patch before, e.g. ["1.0.0", "0.5.5"]."""
     releases = json.loads(get(f"https://api.github.com/repos/{REPO}/releases?per_page=50"))
     tags = [r["tag_name"] for r in releases if not r["draft"] and not r["prerelease"]]
-    tags = [t for t in tags if all(p.isdigit() for p in t.split("."))]
-    return max(tags, key=lambda t: [int(p) for p in t.split(".")])
+    tags = sorted((t for t in tags if all(p.isdigit() for p in t.split("."))), key=lambda t: [int(p) for p in t.split(".")])
+    newest = tags[-1]
+    older = [t for t in tags if short(t) != short(newest)]
+    return [newest] + older[-1:]
 
 
 def main():
-    tag = sys.argv[1] if len(sys.argv) > 1 else newest_tag()
+    tags = sys.argv[1:] or release_tags()
+    for i, tag in enumerate(tags):
+        build(tag, OUT if i == 0 else OUT.with_name(f"tree-art-{short(tag)}"))
+
+
+def build(tag: str, out: Path):
+    print(f"{tag} -> {out.name}/")
     base = f"https://raw.githubusercontent.com/{REPO}/{tag}/"
     tree = json.loads(get(base + "data.json"))
     sheets: dict[str, tuple[Image.Image, dict]] = {}
@@ -116,8 +132,8 @@ def main():
         if img.size != (CELL, CELL):
             img = img.resize((CELL, CELL), Image.LANCZOS)
         atlas.paste(img, ((i % COLS) * CELL, (i // COLS) * CELL))
-    OUT.mkdir(parents=True, exist_ok=True)
-    atlas.save(OUT / "icons.webp", "WEBP", quality=82, method=6)
+    out.mkdir(parents=True, exist_ok=True)
+    atlas.save(out / "icons.webp", "WEBP", quality=82, method=6)
 
     # ---- Frames: the main kinds, ascendancy small/notable/choice, the class start ring. ----
     states = ("Unallocated", "CanAllocate", "Allocated")
@@ -168,11 +184,11 @@ def main():
     for key, img in sprites:
         px, py, _, _ = placed[key]
         sheet_img.paste(img, (px, py))
-    sheet_img.save(OUT / "frames.webp", "WEBP", quality=88, method=6)
+    sheet_img.save(out / "frames.webp", "WEBP", quality=88, method=6)
     print(f"frames: {len(placed)}")
 
-    version = "_".join(tag.split(".")[:2])
-    (OUT / "art.json").write_text(
+    version = short(tag)
+    (out / "art.json").write_text(
         json.dumps(
             {
                 "source": f"https://github.com/{REPO}",
@@ -190,7 +206,7 @@ def main():
         encoding="utf-8",
     )
     for f in ("icons.webp", "frames.webp", "art.json"):
-        print(f"{f}: {(OUT / f).stat().st_size // 1024} KB")
+        print(f"{f}: {(out / f).stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":

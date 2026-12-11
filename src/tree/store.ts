@@ -41,6 +41,8 @@ export interface TreeState {
   mode?: AllocMode;
   /** What new Attribute nodes give (until changed on the node). */
   attrPick?: Attribute;
+  /** Which patch's tree to show ("0_5"); unset means the newest. */
+  treeVersion?: string;
 }
 
 const KEY = "ec.tree";
@@ -121,6 +123,7 @@ export function readTreeState(storage: Storage | undefined = globalThis.localSto
     questPoints: Number.isFinite(q) ? Math.min(Math.max(Math.round(q), 0), QUEST_POINTS) : QUEST_POINTS,
     ...(raw.mode === 1 || raw.mode === 2 ? { mode: raw.mode } : {}),
     ...(raw.attrPick === 1 || raw.attrPick === 2 || raw.attrPick === 3 ? { attrPick: raw.attrPick } : {}),
+    ...(typeof raw.treeVersion === "string" && /^\d+_\d+$/.test(raw.treeVersion) ? { treeVersion: raw.treeVersion } : {}),
   };
 }
 

@@ -84,17 +84,23 @@ function dimmed(lit: HTMLCanvasElement): HTMLCanvasElement {
   return c;
 }
 
-let cache: Promise<TreeArt> | undefined;
+const cache = new Map<string, Promise<TreeArt>>();
 
-export function loadTreeArt(): Promise<TreeArt> {
-  cache ??= (async () => {
-    const res = await fetch("/data/tree-art/art.json");
-    if (!res.ok) throw new Error(`tree art ${res.status}`);
-    const map = (await res.json()) as ArtMap;
-    const [icons, frames] = await Promise.all([image("/data/tree-art/icons.webp"), image("/data/tree-art/frames.webp")]);
-    const lit = circles(icons, map);
-    return { map, lit, dim: dimmed(lit), frames };
-  })();
-  cache.catch(() => (cache = undefined));
-  return cache;
+/** The newest patch's art (tree-art/), or an older patch's (tree-art-0_5/) when `older` names it. */
+export function loadTreeArt(older?: string): Promise<TreeArt> {
+  const dir = older ? `/data/tree-art-${older}` : "/data/tree-art";
+  let p = cache.get(dir);
+  if (!p) {
+    p = (async () => {
+      const res = await fetch(`${dir}/art.json`);
+      if (!res.ok) throw new Error(`tree art ${res.status}`);
+      const map = (await res.json()) as ArtMap;
+      const [icons, frames] = await Promise.all([image(`${dir}/icons.webp`), image(`${dir}/frames.webp`)]);
+      const lit = circles(icons, map);
+      return { map, lit, dim: dimmed(lit), frames };
+    })();
+    cache.set(dir, p);
+    p.catch(() => cache.delete(dir));
+  }
+  return p;
 }

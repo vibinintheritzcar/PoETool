@@ -276,9 +276,13 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
   },
 
   async passive_tree(args) {
-    const [tree, asc] = await Promise.all([loadTree(), loadAscendancies()]);
-    const text = describeTree(buildGraph(tree as unknown as TreeData), asc.ascendancies, getTreeState(), getCharacter().level, s(args.compare_with) || undefined);
-    return { text };
+    // The patch the player has the Tree tab on.
+    const state = getTreeState();
+    const tree = await loadTree(state.treeVersion);
+    const newest = await loadTree();
+    const asc = await loadAscendancies(tree.version === newest.version ? undefined : tree.version);
+    const text = describeTree(buildGraph(tree as unknown as TreeData), asc.ascendancies, state, getCharacter().level, s(args.compare_with) || undefined);
+    return { text: `Patch ${formatPatch(tree.version)} tree.\n${text}` };
   },
 
   async lookup_ascendancy(args) {

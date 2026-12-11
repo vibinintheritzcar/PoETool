@@ -16,8 +16,9 @@ const RADIUS: Record<string, number> = { s: 46, a: 46, n: 70, j: 70, k: 100, c: 
 const ART_SCALE = 2;
 /** How much of its frame a node's icon fills, as in game. */
 const ICON_FRAC: Record<string, number> = { s: 0.66, a: 0.66, n: 0.7, j: 0.62, k: 0.64 };
-/** Below this many pixels across, a node is a plain dot: art would only be noise. */
-const ART_MIN_PX = 9;
+/** Below this many pixels across, a node is a plain dot. Kept low so the game art shows from a
+ * medium zoom: at 9 the tree looked like plain rings until zoomed far in. */
+const ART_MIN_PX = 5;
 const MIN_PX: Record<string, number> = { s: 1.1, a: 1.1, n: 2.4, j: 2.6, k: 4, c: 6 };
 const ASC_R: Record<string, number> = { x: 66, n: 58, s: 34 };
 

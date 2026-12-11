@@ -25,9 +25,24 @@ export function buildFromCode(code: string): Promise<Build> {
   return b;
 }
 
-let tree: Promise<{ version: string; nodes: Tree }> | undefined;
-export function loadTree() {
-  tree ??= fetch("/data/tree.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error(`tree ${r.status}`))));
-  tree.catch(() => (tree = undefined));
-  return tree;
+type TreeFile = { version: string; versions?: string[]; nodes: Tree };
+const trees = new Map<string, Promise<TreeFile>>();
+function fetchTree(file: string): Promise<TreeFile> {
+  let p = trees.get(file);
+  if (!p) {
+    p = fetch(`/data/${file}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`tree ${r.status}`))));
+    trees.set(file, p);
+    p.catch(() => trees.delete(file));
+  }
+  return p;
+}
+
+/**
+ * The passive tree: the newest patch's (tree.json), or an older one the data still carries
+ * (tree-0_5.json) when `version` names it. An unknown version gives the newest.
+ */
+export async function loadTree(version?: string): Promise<TreeFile> {
+  const newest = await fetchTree("tree.json");
+  if (!version || version === newest.version || !newest.versions?.includes(version)) return newest;
+  return fetchTree(`tree-${version}.json`);
 }

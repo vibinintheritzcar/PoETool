@@ -43,8 +43,25 @@ export interface AscendancyData {
 const CLASS_ORDER = ["Warrior", "Monk", "Ranger", "Huntress", "Mercenary", "Duelist", "Shadow", "Witch", "Sorceress", "Druid"];
 
 let cache: Promise<AscendancyData> | undefined;
+const older = new Map<string, Promise<AscendancyData>>();
 
-export function loadAscendancies(): Promise<AscendancyData> {
+/** The newest patch's ascendancies, or an older patch's ("0_5", from ascendancies-0_5.json). */
+export function loadAscendancies(version?: string): Promise<AscendancyData> {
+  if (version) {
+    return loadAscendancies().then((newest) => {
+      if (version === newest.version) return newest;
+      let p = older.get(version);
+      if (!p) {
+        p = fetch(`/data/ascendancies-${version}.json`).then((res) => {
+          if (!res.ok) throw new Error(`Couldn't load ascendancies (${res.status})`);
+          return res.json() as Promise<AscendancyData>;
+        });
+        older.set(version, p);
+        p.catch(() => older.delete(version));
+      }
+      return p;
+    });
+  }
   if (!cache) {
     cache = fetch("/data/ascendancies.json").then((res) => {
       if (!res.ok) throw new Error(`Couldn't load ascendancies (${res.status})`);

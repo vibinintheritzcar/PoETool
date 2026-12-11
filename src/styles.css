@@ -3014,6 +3014,20 @@ button.row-head {
 }
 
 /* Main tree / weapon set I / II: where clicks spend points. */
+.tree-group-label {
+  font: 500 12px/1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.tree-patch,
+.tree-spend {
+  align-items: center;
+  gap: 8px;
+}
+
 .tree-modes {
   gap: 0;
   border: 1px solid var(--line-strong);
