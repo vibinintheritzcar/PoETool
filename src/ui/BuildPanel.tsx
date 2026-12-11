@@ -137,6 +137,10 @@ export function BuildPanel() {
             </p>
           )}
           <PobPaste label="Guide PoB code or pobb.in link" hint="Paste a PoB code or pobb.in link" onCode={useGuide} />
+          <p className="hint build-find">
+            No guide yet? Build guides on maxroll.gg, mobalytics.gg and poe.ninja/poe2/builds have a "Path of Building" or pobb.in
+            link: copy it and paste it here. You'll get your next gems, passives and gear, stage by stage.
+          </p>
           {changing && (
             <button className="link" onClick={() => setChanging(false)}>
               Keep the current guide

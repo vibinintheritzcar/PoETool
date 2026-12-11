@@ -3637,3 +3637,8 @@ button.row-head {
 .overlay-change:hover {
   background: var(--raise);
 }
+
+.build-find {
+  margin-top: 10px;
+  max-width: 64ch;
+}
