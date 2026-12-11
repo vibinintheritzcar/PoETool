@@ -103,3 +103,15 @@ test("groupModels curates 5 free, fast paid, and 2 premium models while filterin
     ["anthropic/claude-sonnet-5.5", "anthropic/claude-opus-5.5"],
   );
 });
+
+test("the Loot price line says what one is worth and what the stack comes to", async () => {
+  const { stackSize, worthText } = await import("../src/items/worth.ts");
+  assert.equal(stackSize("Item Class: Stackable Currency\nRarity: Currency\nChaos Orb\n--------\nStack Size: 7/20\n"), 7);
+  assert.equal(stackSize("Stack Size: 1/20"), undefined);
+  assert.equal(stackSize("Rarity: Rare\nGale Stinger"), undefined);
+  const chaos = { name: "Chaos Orb", divine: 0.19, exalted: 102, league: "L", lastLeague: false } as never;
+  assert.equal(worthText(chaos), "Worth 102 ex");
+  assert.equal(worthText(chaos, 7), "Worth 102 ex each · your 7 ≈ 1.3 div");
+  const ex = { name: "Exalted Orb", divine: 0.002, exalted: 1, league: "L", lastLeague: false } as never;
+  assert.match(worthText(ex, 12), /what prices are counted in/);
+});
