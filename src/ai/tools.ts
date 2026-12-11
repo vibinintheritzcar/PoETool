@@ -367,7 +367,7 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
           const page = (await (await fetch(`/api/maxroll/guide/${g.slug}`)).json()) as { planners?: string[] };
           if (!page.planners?.length) return undefined;
           // "?r=1": a cache key of its own, so planners cached before ratings were kept don't hide them.
-          const p = (await (await fetch(`/api/maxroll/planner/${page.planners[0]}?r=1`)).json()) as { rating?: Record<string, number> };
+          const p = (await (await fetch(`/api/maxroll/planner/${page.planners[0]}?r=2`)).json()) as { rating?: Record<string, number> };
           return p.rating;
         } catch {
           return undefined;
@@ -378,10 +378,10 @@ const handlers: Record<string, (args: Args) => Promise<ToolResult>> = {
       const r = ratings[i];
       return `- ${g.title} | ${[g.ascendancy, classOf(g.ascendancy) !== g.ascendancy ? classOf(g.ascendancy) : ""].filter(Boolean).join(", ")} | ${
         current(g) ? `current patch (${g.patch})` : `OLDER PATCH: ${g.patch ?? "unknown"}`
-      } | ${g.tags.join(", ") || "no tags"}${r ? ` | ratings: ${Object.entries(r).map(([k, v]) => `${k} ${v}/5`).join(", ")}` : ""} | slug: ${g.slug}`;
+      } | ${g.tags.join(", ") || "no tags"}${r ? ` | ratings: ${Object.entries(r).map(([k, v]) => `${k} ${v}/5`).join(", ")}` : " | not rated by maxroll"} | slug: ${g.slug}`;
     });
     return {
-      text: `Maxroll build guides${words.length ? ` matching "${s(args.query)}"` : ""} (${ranked.length} found, best ${top.length} shown):\n${lines.join("\n")}\nPrefer current-patch guides. For "simple" or "don't want to think", pick the lowest complexity. Recommend ONE and call load_guide with its slug.`,
+      text: `Maxroll build guides${words.length ? ` matching "${s(args.query)}"` : ""} (${ranked.length} found, best ${top.length} shown):\n${lines.join("\n")}\nPrefer current-patch guides. For "simple" or "don't want to think", pick the lowest complexity among rated guides; never invent a rating for one that's not rated. Recommend ONE and call load_guide with its slug.`,
     };
   },
 

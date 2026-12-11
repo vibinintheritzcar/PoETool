@@ -40,7 +40,7 @@ function passiveOp(v: unknown): PassiveOp | undefined {
 export interface Planner {
   id: string;
   name: string;
-  /** Maxroll's 1-5 ratings: complexity, gearing, clearspeed, bossing, defence. */
+  /** Maxroll's 1-5 ratings: complexity, gearing, clearspeed, bossing, defence. Unrated guides have all 0s: dropped. */
   rating?: Record<string, number>;
   profiles: {
     name: string;
@@ -62,7 +62,7 @@ export async function planner(id: string): Promise<Planner | undefined> {
   const data = JSON.parse(raw.data ?? "{}") as { profiles?: RawProfile[]; buildRating?: { ratings?: Record<string, unknown> } };
   const rating = Object.fromEntries(
     Object.entries(data.buildRating?.ratings ?? {})
-      .filter(([k, v]) => /^[a-z]{3,20}$/.test(k) && typeof v === "number" && v >= 0 && v <= 10)
+      .filter(([k, v]) => /^[a-z]{3,20}$/.test(k) && typeof v === "number" && v >= 1 && v <= 10)
       .slice(0, 8),
   ) as Record<string, number>;
   const num = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? n : undefined);
