@@ -385,6 +385,18 @@ function buildAscendancies(tree, links, prevTree) {
   return ascendancies;
 }
 
+/**
+ * tree-ids.json: the game's own passive names (`projectiles18`) and ascendancy ids (`Mercenary1`)
+ * for the newest tree, so the game's build planner files (`.build`, D20) can be read.
+ */
+function buildIds(tree) {
+  const passives = {};
+  for (const [skill, n] of Object.entries(tree.nodes ?? {})) if (n && typeof n.id === "string" && n.id) passives[n.id] = Number(skill);
+  const ascendancies = {};
+  for (const c of tree.classes ?? []) for (const a of c.ascendancies ?? []) if (a.id) ascendancies[a.id] = [c.name, a.name];
+  return { passives, ascendancies };
+}
+
 const built = new Date().toISOString().slice(0, 10);
 const count = (nodes, k) => Object.values(nodes).filter((n) => n[1] === k).length;
 // The newest patch is tree.json; the one before stays as tree-<version>.json so players can switch
@@ -413,4 +425,10 @@ for (const o of outputs) {
   );
   const changedAscs = ascendancies.filter((a) => a.isNew || a.changedNotables > 0).length;
   console.log(`${o.ascFile} ${o.version}${o.prev ? ` (vs ${prevVersion})` : ""}: ${ascendancies.length} trees (${changedAscs} new or reworked)`);
+}
+
+{
+  const ids = buildIds(raw);
+  writeFileSync(join(ROOT, "public", "data", "tree-ids.json"), JSON.stringify({ source: SOURCE, export: tag, version, built, ...ids }));
+  console.log(`tree-ids.json ${version}: ${Object.keys(ids.passives).length} passives, ${Object.keys(ids.ascendancies).length} ascendancies`);
 }

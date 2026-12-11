@@ -40,7 +40,10 @@ export function setLastUserText(text: string) {
 
 /** Where a guide site keeps its Path of Building export, for players who link the page. */
 const GUIDE_SITES: [RegExp, string][] = [
-  [/mobalytics\.gg/i, "On the Mobalytics guide page, open the build's variant (Leveling, Endgame…), then use the \"PoB\" or \"Path of Building\" button near the top and copy the code."],
+  [
+    /mobalytics\.gg/i,
+    "On the Mobalytics guide page, open the build's variant (Leveling, Endgame…), then use the \"PoB\" or \"Path of Building\" button near the top and copy the code. If the guide has no PoB button but offers files for the game's build planner (a zip of .build files), download them and drop the zip on the Build tab's guide box as it is (or pick the .build files from Documents\\My Games\\Path of Exile 2\\BuildPlanner).",
+  ],
   [/maxroll\.gg/i, "That maxroll link isn't a build guide or planner. Link a page under maxroll.gg/poe2/build-guides/ or maxroll.gg/poe2/planner/."],
   [/poe\.ninja/i, "On the poe.ninja character page, use \"Path of Building\" (the PoB export button) and copy the code."],
   [/youtube\.com|youtu\.be/i, "Video guides usually put a pobb.in link or a PoB code in the description: copy that."],

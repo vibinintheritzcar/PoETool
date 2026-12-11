@@ -306,3 +306,22 @@ it be simple to set up and light on the PC).
   the player plays.
 - Not built: a screenshot with the auto-ask, and a nudge without the overlay (the browser alone
   can't read the log).
+
+## D20. Guides from the game's build planner files (2026-12-11)
+The owner's go-ahead ("Yes, build it"), after a mobalytics guide came with no PoB code, only files
+for the game's build planner (new in 1.0; `Documents\My Games\Path of Exile 2\BuildPlanner`).
+
+- A `.build` file is JSON: the stage's name, author, link, ascendancy (`Mercenary1`), passives by
+  the game's own names, skills with supports by gem id, and gear per slot as base plus mod lines.
+  Guide sites give one file per stage, often in a zip.
+- The Build tab's guide box takes them dropped or picked, the zip as it is. They become a PoB code
+  (`src/build/planner.ts`) like a maxroll planner, so the Build and Tree tabs, the route and the
+  level-up nudge read them as any guide. Nothing is fetched: the files come from the player.
+- Passive names come from GGG's tree export (`tree-ids.json`, built with the tree). Stages are
+  ordered by the level in their names. The files list passives about in the order they're taken;
+  one listed before the passive leading to it waits for it, and the order is kept unless more than
+  a few can't be reached (a file can list a passive nothing leads to). Attribute passives appear
+  twice in the files (again at the end): the first counts; which attribute they give isn't in the
+  file.
+- Checked with a real 6-stage mobalytics guide (Mercenary Tactician, levels 5 to 52): every
+  passive found, gems and gear in each stage. Not yet: the chat taking the files.
