@@ -807,17 +807,17 @@ select {
   font-size: clamp(28px, 3vw, 40px);
 }
 
-.v-price {
-  font: 600 clamp(36px, 4vw, 54px)/0.95 var(--display);
-  color: var(--gold);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 
 .v-meaning {
   margin: -4px 0 0;
   color: var(--muted);
   font-size: 15px;
+}
+
+.v-connect {
+  margin: 4px 0 14px;
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .v-worth {
@@ -3552,9 +3552,6 @@ button.row-head {
   font-size: 32px !important;
 }
 
-.overlay-v-price {
-  font-size: 28px !important;
-}
 
 .overlay .v-actions {
   grid-template-columns: 1fr 1fr;

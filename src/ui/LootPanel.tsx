@@ -14,6 +14,7 @@ import { noteLastItem } from "../report/send.ts";
 import { HelpTip } from "./HelpTip.tsx";
 import { ItemTooltip } from "./ItemTooltip.tsx";
 import { useConnected } from "./useAi.ts";
+import { openChat } from "./ChatDock.tsx";
 
 /** The overlay app (overlay/) sends copied items to its page with this event. */
 export const OVERLAY_ITEM_EVENT = "ec-overlay-item";
@@ -377,6 +378,14 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
           </div>
           {verdict && <p className="v-meaning">{VERDICT_MEANING[verdict.verdict]}</p>}
           {worth && <p className="v-worth">{worth}</p>}
+          {!connected && (
+            <p className="v-connect">
+              Want Equip, Keep, Sell or Salvage advice for your character?{" "}
+              <button type="button" className="link" onClick={openChat}>
+                Turn on the free AI helper
+              </button>
+            </p>
+          )}
 
           {verdict && (
             <>
