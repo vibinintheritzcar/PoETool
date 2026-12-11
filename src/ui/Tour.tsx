@@ -4,36 +4,62 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 const DONE_KEY = "ec.tour.done";
 
 interface TourStep {
-  selector: string;
+  /** What to light up; tried in order. None: the card sits in the middle. */
+  selector?: string;
   title: string;
   body: string;
+  /** Short lines under the body, one per thing. */
+  points?: string[];
 }
 
+// Plain words, one idea per step, what to do before why. Written for a player who has never seen
+// the site: no "verdict", "overlay" or "PoB" without saying what it is.
 const STEPS: TourStep[] = [
   {
-    selector: "#paste-item, a.tab[href='#/loot']",
-    title: "Check any item: copy, then paste",
-    body: "In game, hover an item and press Ctrl+C. Paste it here to see the tooltip, price and trade link. The web app works on its own.",
+    title: "Welcome, exile",
+    body: "Exile Companion tells you what your loot is worth, helps you follow a build guide and plans your play session. Here's the one-minute tour.",
+    points: ["No account: everything stays in this browser.", "Skip any time with Esc, or replay it from the ? at the top."],
   },
   {
-    selector: ".overlay-link, a.tab[href='#/loot']",
-    title: "Optional: the desktop companion",
-    body: "A small Windows app for while you play. Hover an item and press its one hotkey (Ctrl+Shift+D unless you change it): it copies the item for you and shows the answer in a little window over the game, so you don't alt-tab or paste. Skip it if copy and paste is enough.",
+    selector: "#paste-item, a.tab[href='#/loot']",
+    title: "1. Check any item",
+    body: "In the game, point at an item and press Ctrl+C. Then click this box and press Ctrl+V.",
+    points: ["You see the item, what it sells for, and a button to search the trade site.", "No game open? Press Try currency or Try unique to see an example."],
   },
   {
     selector: ".char",
-    title: "Your character",
-    body: "Click any box to enter your class, level, or skills — or just tell chat — so verdicts and plans fit your build.",
+    title: "2. Say who you play",
+    body: "Click a box to fill in your class, level and main skill. It takes ten seconds, and every answer after that fits your character.",
   },
   {
     selector: ".chat-launcher",
-    title: "Ask anything & free AI",
-    body: "The chat button in the corner opens Ask anything. Connect OpenRouter there (free models available, no credit card needed) to unlock item verdicts, wiki/price chat, and session plans.",
+    title: "3. Turn on the AI helper (free)",
+    body: "Open the chat with this button and press Connect with OpenRouter. Free models work, and no credit card is needed.",
+    points: [
+      "Items get advice: Equip, Keep, Sell, Salvage or Vendor, and why.",
+      "Ask anything about the game; it looks up the wiki and prices.",
+      "Tell it about your character and it fills in step 2 for you.",
+    ],
   },
   {
     selector: ".tabs",
-    title: "Build · Ascendancies · Plan",
-    body: "Switch tabs anytime to follow a PoB guide, browse ascendancy reworks, or generate a farming plan.",
+    title: "4. The other tabs",
+    body: "Up here, whenever you want them:",
+    points: [
+      "Build: paste a build guide's Path of Building code; see your next gems and passives.",
+      "Tree: plan your passive tree and save versions to compare.",
+      "Ascendancies: every ascendancy, and what changed this patch.",
+      "Plan: say how long you'll play; get a checklist for the session.",
+    ],
+  },
+  {
+    selector: ".overlay-link, a.tab[href='#/loot']",
+    title: "5. Optional: the Windows app",
+    body: "If you'd rather not alt-tab, the free desktop companion copies the item and shows the answer right over the game with one hotkey. Copy and paste works fine without it.",
+  },
+  {
+    title: "You're set",
+    body: "Start by pasting an item from your stash. Replay this tour any time from the ? at the top.",
   },
 ];
 
@@ -60,7 +86,7 @@ function markTourDone() {
   }
 }
 
-/** Lightweight 4-step spotlight tour shown once on first visit and replayable from the top bar "?" button. */
+/** A short spotlight tour, shown once on the first visit and replayable from the top bar's "?" button. */
 export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<Rect>();
@@ -81,7 +107,7 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
     const step = STEPS[stepIndex];
     // Selectors are tried in order, so a step can fall back (the Loot pane, else the Loot tab).
     const find = () => {
-      for (const sel of step.selector.split(",")) {
+      for (const sel of step.selector?.split(",") ?? []) {
         const el = document.querySelector(sel.trim());
         if (el && el.getClientRects().length) return el;
       }
@@ -97,7 +123,8 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
     // Measured every frame while the tour is open: fonts loading, the league list filling in or a
     // pane growing all move things without a resize or scroll event.
     let frame = 0;
-    let last = "";
+    // Not "": a step with nothing to light up must still clear the last step's spotlight.
+    let last = "-";
     const measure = () => {
       const el = find();
       const r = el?.getBoundingClientRect();
@@ -140,7 +167,7 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
   const isLast = stepIndex === STEPS.length - 1;
 
   // Position the popover card cleanly near the spotlight without overflowing the viewport.
-  const cardWidth = Math.min(340, window.innerWidth - 32);
+  const cardWidth = Math.min(step.points ? 380 : 340, window.innerWidth - 32);
   let cardStyle: React.CSSProperties;
   if (rect) {
     // Below the target, else above, else beside it (left, then right), else over its lower edge.
@@ -187,6 +214,18 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
           {step.title}
         </h3>
         <p className="tour-body">{step.body}</p>
+        {step.points && (
+          <ul className="tour-points">
+            {step.points.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        )}
+        <div className="tour-dots" aria-hidden="true">
+          {STEPS.map((_, i) => (
+            <span key={i} className={`tour-dot${i === stepIndex ? " is-on" : i < stepIndex ? " is-done" : ""}`} />
+          ))}
+        </div>
         <div className="tour-actions">
           <button type="button" className="link link-quiet" onClick={finish}>
             Skip
@@ -202,7 +241,7 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
               className="btn btn-sm btn-primary"
               onClick={() => (isLast ? finish() : setStepIndex((i) => i + 1))}
             >
-              {isLast ? "Done" : "Next"}
+              {stepIndex === 0 ? "Show me" : isLast ? "Done" : "Next"}
             </button>
           </div>
         </div>
