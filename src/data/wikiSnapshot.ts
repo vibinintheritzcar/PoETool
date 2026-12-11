@@ -62,6 +62,7 @@ function load<T>(path: string): Promise<T> {
 }
 
 const loadIndex = () => load<Index>("index.json");
+export const wikiSnapshotDate = () => loadIndex().then((index) => index.built);
 export const loadWikiUniques = () => load<{ built: string; uniques: Record<string, WikiUnique> }>("uniques.json").then((d) => d.uniques);
 
 export const queryTerms = (q: string) =>
