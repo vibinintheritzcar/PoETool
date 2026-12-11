@@ -49,7 +49,8 @@ export interface TreeState {
   campaign?: string[];
 }
 
-const KEY = "ec.tree";
+export const TREE_KEY = "ec.tree";
+const KEY = TREE_KEY;
 const EVENT = "ec-tree";
 const QUEST_POINTS = 24;
 

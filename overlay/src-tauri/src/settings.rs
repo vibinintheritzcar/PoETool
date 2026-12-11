@@ -1,11 +1,41 @@
-// The player's overlay settings, saved as JSON in the app's config folder. The hotkey is whatever
-// the player presses when the overlay asks (#/overlay listens, check_hotkey decides): a key
-// combination or a mouse button.
+// The player's overlay settings, saved as JSON in the app's config folder. Each hotkey is whatever
+// the player presses when the overlay asks (#/overlay or #/companion listens, check_hotkey
+// decides): a key combination or a mouse button.
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// Ctrl+D is Exiled Exchange 2's default, so ours starts elsewhere.
 pub const DEFAULT_HOTKEY: &str = "Ctrl+Shift+D";
+/// Opens the companion window (chat, build, tree, loot). A second choice if the first is taken.
+pub const DEFAULT_COMPANION: &str = "Ctrl+Shift+E";
+const SPARE_COMPANION: &str = "Ctrl+Shift+F";
+/// Tried in turn when the default companion hotkey is held by another program on this PC.
+pub const COMPANION_SPARES: [&str; 5] = [SPARE_COMPANION, "Ctrl+Shift+Q", "Ctrl+Shift+Backquote", "Alt+Backquote", "Ctrl+Alt+E"];
+
+/// Which of the two hotkeys: the item copy, or the companion window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Which {
+    Item,
+    Companion,
+}
+
+impl Which {
+    /// The page names them "item" and "companion"; anything else (an older page) means the item.
+    pub fn from_page(name: Option<&str>) -> Self {
+        if name == Some("companion") {
+            Which::Companion
+        } else {
+            Which::Item
+        }
+    }
+
+    pub fn other(self) -> Self {
+        match self {
+            Which::Item => Which::Companion,
+            Which::Companion => Which::Item,
+        }
+    }
+}
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
@@ -14,11 +44,13 @@ pub struct Settings {
     pub hotkey: String,
     /// Copy with Ctrl+Alt+C, which adds mod tiers and affix names.
     pub mod_tiers: bool,
+    /// Shows or hides the companion window. Never the same as `hotkey`.
+    pub companion_hotkey: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { hotkey: DEFAULT_HOTKEY.into(), mod_tiers: true }
+        Self { hotkey: DEFAULT_HOTKEY.into(), mod_tiers: true, companion_hotkey: DEFAULT_COMPANION.into() }
     }
 }
 
@@ -124,11 +156,31 @@ impl Settings {
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default();
-        match check_hotkey(&s.hotkey) {
-            Ok(hotkey) => s.hotkey = hotkey,
-            Err(_) => s.hotkey = DEFAULT_HOTKEY.into(),
-        }
+        s.tidy();
         s
+    }
+
+    /// Puts hotkeys that can't be used back to their defaults, and keeps the two apart.
+    fn tidy(&mut self) {
+        self.hotkey = check_hotkey(&self.hotkey).unwrap_or_else(|_| DEFAULT_HOTKEY.into());
+        self.companion_hotkey = check_hotkey(&self.companion_hotkey).unwrap_or_else(|_| DEFAULT_COMPANION.into());
+        if self.companion_hotkey == self.hotkey {
+            self.companion_hotkey = if self.hotkey == DEFAULT_COMPANION { SPARE_COMPANION } else { DEFAULT_COMPANION }.into();
+        }
+    }
+
+    pub fn get(&self, which: Which) -> &str {
+        match which {
+            Which::Item => &self.hotkey,
+            Which::Companion => &self.companion_hotkey,
+        }
+    }
+
+    pub fn set(&mut self, which: Which, hotkey: String) {
+        match which {
+            Which::Item => self.hotkey = hotkey,
+            Which::Companion => self.companion_hotkey = hotkey,
+        }
     }
 
     pub fn save(&self, path: &PathBuf) {
@@ -147,6 +199,27 @@ mod tests {
     fn missing_fields_take_defaults() {
         let s: Settings = serde_json::from_str(r#"{"mod_tiers": false}"#).unwrap();
         assert_eq!(s, Settings { mod_tiers: false, ..Settings::default() });
+    }
+
+    #[test]
+    fn the_two_hotkeys_never_match() {
+        let mut s: Settings = serde_json::from_str(r#"{"hotkey": "Ctrl+Shift+E"}"#).unwrap();
+        s.tidy();
+        assert_eq!(s.hotkey, "Ctrl+Shift+E");
+        assert_eq!(s.companion_hotkey, "Ctrl+Shift+F");
+        let mut s: Settings = serde_json::from_str(r#"{"hotkey": "Ctrl+Backquote", "mod_tiers": true}"#).unwrap();
+        s.tidy();
+        assert_eq!(s.companion_hotkey, DEFAULT_COMPANION);
+        assert_eq!(Which::from_page(Some("companion")), Which::Companion);
+        assert_eq!(Which::from_page(None), Which::Item);
+    }
+
+    #[test]
+    fn spare_companion_hotkeys_are_allowed() {
+        for spare in COMPANION_SPARES {
+            assert_eq!(check_hotkey(spare).as_deref(), Ok(spare));
+            assert_ne!(spare, DEFAULT_HOTKEY);
+        }
     }
 
     #[test]

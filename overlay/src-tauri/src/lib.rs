@@ -1,13 +1,18 @@
-// Exile Companion overlay: a tray app. Press the hotkey (keys or a mouse button) over an item in
-// Path of Exile 2, and a small always-on-top window shows the Loot answer for it: the live site's
-// #/overlay page, so the web app does all the work and updates without a reinstall.
+// Exile Companion overlay: a tray app with two hotkeys (keys or a mouse button).
+//
+// - The item hotkey, over an item in Path of Exile 2: a small always-on-top window shows the Loot
+//   answer for it (the live site's #/overlay page) next to the cursor.
+// - The companion hotkey: a compact "full app in a window" (#/companion: chat, build, tree, loot)
+//   that stays open beside the game until the hotkey or Esc hides it.
+//
+// Both windows load the live site, so the web app does all the work and updates without a reinstall.
 
 mod bridge;
 mod game;
 mod settings;
 
 use bridge::Bridge;
-use settings::{check_hotkey, parse_mouse, Mods, Settings};
+use settings::{check_hotkey, parse_mouse, Mods, Settings, Which, COMPANION_SPARES, DEFAULT_COMPANION};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -18,20 +23,27 @@ use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, Web
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
 
-const SITE: &str = "https://poe2.ritzcar.dev/#/overlay";
+const SITE: &str = "https://poe2.ritzcar.dev/";
 // Opening the full app from the tray links that browser tab to the overlay (see src/sync/bridge.ts).
 const FULL_APP: &str = "https://poe2.ritzcar.dev/#link-overlay";
 const WINDOW: &str = "overlay";
+const COMPANION: &str = "companion";
 const TRAY: &str = "tray";
 const WIDTH: f64 = 440.0;
 const HEIGHT: f64 = 640.0;
+const COMPANION_WIDTH: f64 = 460.0;
+const COMPANION_HEIGHT: f64 = 820.0;
 
-// Runs in the overlay page: Esc hides the window, and links that leave the site open in the
-// player's browser instead of inside the overlay.
+// Runs in both windows' pages: Esc hides the window, and links that leave the site open in the
+// player's browser instead of inside the window. Only on the app's own pages: while the player
+// connects OpenRouter (openrouter.ai and its sign-in pages load in the window), links there must
+// work as they do in a browser, or the sign-in would land in another browser and never come back.
 const INIT_SCRIPT: &str = r#"
 (() => {
+  const own = location.origin === "https://poe2.ritzcar.dev" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  if (!own) return;
   const invoke = (cmd, args) => window.__TAURI_INTERNALS__?.invoke(cmd, args).catch(() => {});
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") invoke("hide_overlay"); }, true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented) invoke("hide_overlay"); });
   document.addEventListener("click", (e) => {
     const a = e.target.closest && e.target.closest("a[href]");
     if (!a) return;
@@ -51,6 +63,10 @@ struct State {
     busy: AtomicBool,
     /// The page is waiting for the player to press a new hotkey.
     listening: AtomicBool,
+    /// Which hotkey is being recorded, and in which window.
+    listening_for: Mutex<(Which, String)>,
+    /// Saved hotkeys that couldn't be put into effect, and why (shown on the pages).
+    failed: Mutex<Vec<(Which, String)>>,
 }
 
 #[tauri::command]
@@ -73,24 +89,50 @@ fn log(msg: &str) {
     }
 }
 
-fn site_url() -> String {
-    // For development: EC_OVERLAY_URL=http://localhost:8787/#/overlay
-    std::env::var("EC_OVERLAY_URL").unwrap_or_else(|_| SITE.into())
+/// The site both windows load, with the page's route (`#/overlay` or `#/companion`).
+fn site_url(route: &str) -> String {
+    // For development: EC_OVERLAY_URL=http://localhost:5173/
+    let base = std::env::var("EC_OVERLAY_URL").unwrap_or_else(|_| SITE.into());
+    let base = base.split('#').next().unwrap_or(SITE).to_string();
+    format!("{base}{route}")
 }
 
 fn js_string(s: &str) -> String {
     serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into())
 }
 
-/// Tells the page what the hotkey is.
+fn current_settings(app: &AppHandle) -> Settings {
+    app.state::<State>().settings.lock().map(|s| s.clone()).unwrap_or_default()
+}
+
+/// Tells a page what the hotkeys are, and which of them don't work (another program has it).
 fn send_info(window: &WebviewWindow, settings: &Settings) {
-    page_event(window, "ec-overlay-info", serde_json::json!({ "hotkey": settings.hotkey }));
+    let failed = window.app_handle().state::<State>().failed.lock().map(|f| f.clone()).unwrap_or_default();
+    let why = |which: Which| failed.iter().find(|(w, _)| *w == which).map(|(_, why)| why.clone());
+    page_event(
+        window,
+        "ec-overlay-info",
+        serde_json::json!({
+            "hotkey": settings.hotkey,
+            "companionHotkey": settings.companion_hotkey,
+            "itemError": why(Which::Item),
+            "companionError": why(Which::Companion),
+        }),
+    );
+}
+
+fn send_info_everywhere(app: &AppHandle, settings: &Settings) {
+    for label in [WINDOW, COMPANION] {
+        if let Some(window) = app.get_webview_window(label) {
+            send_info(&window, settings);
+        }
+    }
 }
 
 /// Dispatches a CustomEvent on the page with a JSON detail. The latest detail of each event is
 /// also kept in `window.__ecOverlay`, for a page that starts listening after it was sent.
 fn page_event(window: &WebviewWindow, name: &str, detail: serde_json::Value) {
-    log(&format!("page event {name}"));
+    log(&format!("page event {name} -> {}", window.label()));
     let name = js_string(name);
     let _ = window.eval(format!(
         "(window.__ecOverlay ??= {{}})[{name}] = {detail}; window.dispatchEvent(new CustomEvent({name}, {{ detail: {detail} }}))"
@@ -116,7 +158,7 @@ fn place_near_cursor(app: &AppHandle, window: &WebviewWindow) {
     let _ = window.set_position(PhysicalPosition::new(px, py));
 }
 
-/// The hotkey or mouse button was pressed: copy the item and show its answer.
+/// The item hotkey or its mouse button was pressed: copy the item and show its answer.
 fn trigger(app: &AppHandle) {
     let state = app.state::<State>();
     if state.busy.swap(true, Ordering::SeqCst) {
@@ -145,24 +187,190 @@ fn trigger(app: &AppHandle) {
     });
 }
 
-/// Puts a hotkey into effect: a key combination goes to Windows' global shortcuts, a mouse button
-/// to the mouse hook. Fails if it isn't either, or another program already has the combination.
-fn apply_hotkey(app: &AppHandle, hotkey: &str) -> Result<(), String> {
-    let shortcuts = app.global_shortcut();
-    let _ = shortcuts.unregister_all();
-    if let Some((mods, button)) = parse_mouse(hotkey) {
-        game::set_mouse_hotkey(button, mods);
-        return Ok(());
-    }
-    game::set_mouse_hotkey(0, Mods::default());
-    let shortcut = hotkey.parse::<Shortcut>().map_err(|e| format!("{hotkey} isn't a key combination ({e})"))?;
-    shortcuts.register(shortcut).map_err(|_| format!("Another program already uses {hotkey}. Pick another."))
+/// Builds a window that loads the site at `route`, hidden. `label` is also told to the page as
+/// `window.__ecWindow`, so it knows which window it is in even after its address changes.
+fn build_window(app: &AppHandle, label: &str, route: &str, width: f64, height: f64) -> tauri::Result<WebviewWindow> {
+    let url = site_url(route).parse().unwrap_or_else(|e| {
+        log(&format!("bad EC_OVERLAY_URL ({e}), using the live site"));
+        format!("{SITE}{route}").parse().expect("the live site's address")
+    });
+    let script = format!("window.__ecWindow = {};\nwindow.__ecBridgePort = {};\n{INIT_SCRIPT}", js_string(label), bridge::port());
+    WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
+        .title("Exile Companion")
+        .inner_size(width, height)
+        .min_inner_size(360.0, 360.0)
+        .visible(false)
+        .always_on_top(true)
+        .skip_taskbar(label == WINDOW)
+        .initialization_script(&script)
+        .on_page_load(|window, payload| {
+            log(&format!("page load {} {:?}: {}", window.label(), payload.event(), payload.url()));
+            if payload.event() == PageLoadEvent::Finished {
+                send_info(&window, &current_settings(window.app_handle()));
+            }
+        })
+        .build()
 }
 
-/// Takes the hotkey out of effect (while the page listens for a new one).
-fn pause_hotkey(app: &AppHandle) {
+/// The companion window, built the first time it's needed (a webview costs memory, and many
+/// players only use the item hotkey).
+fn companion_window(app: &AppHandle) -> Option<WebviewWindow> {
+    if let Some(window) = app.get_webview_window(COMPANION) {
+        return Some(window);
+    }
+    let window = build_window(app, COMPANION, "#/companion", COMPANION_WIDTH, COMPANION_HEIGHT)
+        .map_err(|e| log(&format!("companion window: {e}")))
+        .ok()?;
+    fit_on_screen(&window);
+    let to_hide = window.clone();
+    let focus_app = app.clone();
+    window.on_window_event(move |event| match event {
+        // Unlike the item window, it stays open when the player clicks back into the game; it only
+        // stops recording a hotkey.
+        WindowEvent::Focused(false) => {
+            if listening_in(&focus_app, COMPANION) {
+                end_listening(&focus_app, None);
+            }
+        }
+        WindowEvent::CloseRequested { api, .. } => {
+            api.prevent_close();
+            let _ = to_hide.hide();
+        }
+        _ => {}
+    });
+    Some(window)
+}
+
+/// Centres a new companion window on its monitor, no taller than the monitor's work area (a
+/// laptop screen is often shorter than the window), with the title bar on screen.
+fn fit_on_screen(window: &WebviewWindow) {
+    let Ok(Some(m)) = window.current_monitor() else {
+        let _ = window.center();
+        return;
+    };
+    let area = m.work_area();
+    let scale = m.scale_factor();
+    let (ax, ay) = (area.position.x, area.position.y);
+    let (aw, ah) = (area.size.width as i32, area.size.height as i32);
+    let w = ((COMPANION_WIDTH * scale) as i32).min(aw);
+    let h = ((COMPANION_HEIGHT * scale) as i32).min(ah - (40.0 * scale) as i32).max((360.0 * scale) as i32);
+    let _ = window.set_size(tauri::PhysicalSize::new(w as u32, h as u32));
+    let x = ax + (aw - w) / 2;
+    let y = (ay + (ah - h) / 2).max(ay);
+    let _ = window.set_position(PhysicalPosition::new(x, y));
+}
+
+/// Shows the companion window, or hides it if it's already in front.
+fn toggle_companion(app: &AppHandle) {
+    let handle = app.clone();
+    // Windows are built and shown on the main thread (a window built inside a command or the mouse
+    // thread can deadlock on Windows).
+    let _ = app.run_on_main_thread(move || {
+        let Some(window) = companion_window(&handle) else { return };
+        let visible = window.is_visible().unwrap_or(false);
+        let focused = window.is_focused().unwrap_or(false);
+        if visible && focused {
+            let _ = window.hide();
+        } else {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    });
+}
+
+fn show_companion_window(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(window) = companion_window(&handle) {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    });
+}
+
+/// The item window's "Open companion" button.
+#[tauri::command]
+fn show_companion(app: AppHandle) {
+    show_companion_window(&app);
+}
+
+/// Puts both hotkeys into effect: a key combination goes to Windows' global shortcuts, a mouse
+/// button to the mouse hook. Returns the ones that failed, each with why.
+fn apply_hotkeys(app: &AppHandle, settings: &Settings) -> Vec<(Which, String)> {
+    let shortcuts = app.global_shortcut();
+    let _ = shortcuts.unregister_all();
+    let mut failed = Vec::new();
+    for which in [Which::Item, Which::Companion] {
+        let hotkey = settings.get(which);
+        if let Some((mods, button)) = parse_mouse(hotkey) {
+            game::set_mouse_hotkey(which, button, mods);
+            continue;
+        }
+        game::set_mouse_hotkey(which, 0, Mods::default());
+        let result = hotkey
+            .parse::<Shortcut>()
+            .map_err(|e| format!("{hotkey} isn't a key combination ({e})"))
+            .and_then(|s| shortcuts.register(s).map_err(|_| format!("Another program already uses {hotkey}. Pick another.")));
+        if let Err(why) = result {
+            failed.push((which, why));
+        }
+    }
+    failed
+}
+
+fn apply_saved_hotkeys(app: &AppHandle) {
+    let failed = apply_hotkeys(app, &current_settings(app));
+    for (_, why) in &failed {
+        log(why);
+    }
+    if let Ok(mut f) = app.state::<State>().failed.lock() {
+        *f = failed;
+    }
+}
+
+/// At start: if the default companion hotkey is held by another program on this PC, take the
+/// first spare that's free (and save it), so the companion works without a trip to the settings.
+fn settle_companion_default(app: &AppHandle) {
+    let settings = current_settings(app);
+    let taken = app.state::<State>().failed.lock().is_ok_and(|f| f.iter().any(|(w, _)| *w == Which::Companion));
+    if !taken || settings.companion_hotkey != DEFAULT_COMPANION {
+        return;
+    }
+    for spare in COMPANION_SPARES {
+        if spare == settings.hotkey {
+            continue;
+        }
+        let mut next = settings.clone();
+        next.companion_hotkey = spare.into();
+        if !apply_hotkeys(app, &next).iter().any(|(w, _)| *w == Which::Companion) {
+            log(&format!("{DEFAULT_COMPANION} is taken; the companion uses {spare}"));
+            change(app, |s| s.companion_hotkey = spare.into());
+            return;
+        }
+    }
+    apply_saved_hotkeys(app);
+}
+
+/// Takes both hotkeys out of effect (while a page listens for a new one).
+fn pause_hotkeys(app: &AppHandle) {
     let _ = app.global_shortcut().unregister_all();
-    game::set_mouse_hotkey(0, Mods::default());
+    game::set_mouse_hotkey(Which::Item, 0, Mods::default());
+    game::set_mouse_hotkey(Which::Companion, 0, Mods::default());
+}
+
+/// A global shortcut fired: which hotkey is it?
+fn shortcut_is(app: &AppHandle, shortcut: &Shortcut, which: Which) -> bool {
+    let settings = current_settings(app);
+    settings.get(which).parse::<Shortcut>().is_ok_and(|s| s.id() == shortcut.id())
+}
+
+fn on_hotkey(app: &AppHandle, which: Which) {
+    match which {
+        Which::Item => trigger(app),
+        Which::Companion => toggle_companion(app),
+    }
 }
 
 fn build_menu(app: &AppHandle, s: &Settings) -> tauri::Result<Menu<Wry>> {
@@ -171,47 +379,72 @@ fn build_menu(app: &AppHandle, s: &Settings) -> tauri::Result<Menu<Wry>> {
         &[
             &MenuItem::with_id(app, "title", "Exile Companion Overlay", false, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "show", "Show window", true, None::<&str>)?,
-            &MenuItem::with_id(app, "capture", format!("Change hotkey ({})…", s.hotkey), true, None::<&str>)?,
+            &MenuItem::with_id(app, "companion", format!("Open the companion ({})", s.companion_hotkey), true, None::<&str>)?,
+            &MenuItem::with_id(app, "show", "Show the item window", true, None::<&str>)?,
+            &PredefinedMenuItem::separator(app)?,
+            &MenuItem::with_id(app, "capture", format!("Change item hotkey ({})…", s.hotkey), true, None::<&str>)?,
+            &MenuItem::with_id(app, "capture_companion", format!("Change companion hotkey ({})…", s.companion_hotkey), true, None::<&str>)?,
             &CheckMenuItem::with_id(app, "tiers", "Show mod tiers (copy with Ctrl+Alt+C)", true, s.mod_tiers, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "full", "Open the full app", true, None::<&str>)?,
+            &MenuItem::with_id(app, "full", "Open the full app in the browser", true, None::<&str>)?,
             &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?,
         ],
     )
 }
 
-/// Opens the window asking for a new hotkey. The page listens for the press (so no system-wide
-/// keyboard hook is needed) and sends it with set_hotkey.
-fn begin_listening(app: &AppHandle) {
-    // The current hotkey would otherwise fire instead of being recorded.
-    pause_hotkey(app);
-    app.state::<State>().listening.store(true, Ordering::SeqCst);
-    if let Some(window) = app.get_webview_window(WINDOW) {
-        page_event(&window, "ec-overlay-capture", serde_json::json!({ "listening": true }));
-        let _ = window.center();
+fn listening_in(app: &AppHandle, label: &str) -> bool {
+    let state = app.state::<State>();
+    state.listening.load(Ordering::SeqCst) && state.listening_for.lock().is_ok_and(|l| l.1 == label)
+}
+
+/// Asks a window for a new hotkey. The page listens for the press (so no system-wide keyboard
+/// hook is needed) and sends it with set_hotkey.
+fn begin_listening(app: &AppHandle, which: Which, label: &str) {
+    let state = app.state::<State>();
+    // Another window was listening: tell it to stop.
+    if state.listening.load(Ordering::SeqCst) {
+        let before = state.listening_for.lock().map(|l| l.1.clone()).unwrap_or_default();
+        if before != label {
+            if let Some(window) = app.get_webview_window(&before) {
+                page_event(&window, "ec-overlay-capture", serde_json::json!({ "listening": false }));
+            }
+        }
+    }
+    // The current hotkeys would otherwise fire instead of being recorded.
+    pause_hotkeys(app);
+    if let Ok(mut l) = state.listening_for.lock() {
+        *l = (which, label.to_string());
+    }
+    state.listening.store(true, Ordering::SeqCst);
+    let name = if which == Which::Companion { "companion" } else { "item" };
+    let window = if label == COMPANION { companion_window(app) } else { app.get_webview_window(label) };
+    if let Some(window) = window {
+        page_event(&window, "ec-overlay-capture", serde_json::json!({ "listening": true, "which": name }));
+        if label == WINDOW {
+            let _ = window.center();
+        }
         let _ = window.show();
         let _ = window.set_focus();
     }
 }
 
-/// Stops listening and puts the saved hotkey back into effect. `message` is shown on the page.
+/// Stops listening and puts the saved hotkeys back into effect. `message` is shown on the page.
 fn end_listening(app: &AppHandle, message: Option<String>) {
-    app.state::<State>().listening.store(false, Ordering::SeqCst);
-    let hotkey = app.state::<State>().settings.lock().map(|s| s.hotkey.clone()).unwrap_or_default();
-    if let Err(why) = apply_hotkey(app, &hotkey) {
-        log(&why);
-    }
-    if let Some(window) = app.get_webview_window(WINDOW) {
+    let state = app.state::<State>();
+    state.listening.store(false, Ordering::SeqCst);
+    apply_saved_hotkeys(app);
+    let label = state.listening_for.lock().map(|l| l.1.clone()).unwrap_or_else(|_| WINDOW.into());
+    if let Some(window) = app.get_webview_window(&label) {
         page_event(&window, "ec-overlay-capture", serde_json::json!({ "listening": false, "message": message }));
     }
 }
 
-/// The page's Change (true) and Cancel (false) buttons.
+/// The page's Change (true) and Cancel (false) buttons. `which` is "item" (also when missing, from
+/// an older page) or "companion".
 #[tauri::command]
-fn listen_for_hotkey(app: AppHandle, listen: bool) {
+fn listen_for_hotkey(app: AppHandle, window: WebviewWindow, listen: bool, which: Option<String>) {
     if listen {
-        begin_listening(&app);
+        begin_listening(&app, Which::from_page(which.as_deref()), window.label());
     } else {
         end_listening(&app, None);
     }
@@ -220,16 +453,29 @@ fn listen_for_hotkey(app: AppHandle, listen: bool) {
 /// The hotkey the player pressed while the page listened. Saves it, or says what's wrong with it
 /// (the page then keeps listening).
 #[tauri::command]
-fn set_hotkey(app: AppHandle, hotkey: String) -> Result<String, String> {
-    log(&format!("set_hotkey {hotkey}"));
+fn set_hotkey(app: AppHandle, hotkey: String, which: Option<String>) -> Result<String, String> {
+    let which = match which {
+        Some(name) => Which::from_page(Some(&name)),
+        None => app.state::<State>().listening_for.lock().map(|l| l.0).unwrap_or(Which::Item),
+    };
+    log(&format!("set_hotkey {which:?} {hotkey}"));
     let hotkey = check_hotkey(&hotkey)?;
-    if let Err(why) = apply_hotkey(&app, &hotkey) {
-        pause_hotkey(&app);
+    let mut next = current_settings(&app);
+    if next.get(which.other()) == hotkey {
+        let other = if which == Which::Item { "the companion window" } else { "the item window" };
+        return Err(format!("{hotkey} already opens {other}. Pick another."));
+    }
+    next.set(which, hotkey.clone());
+    if let Some((_, why)) = apply_hotkeys(&app, &next).into_iter().find(|(w, _)| *w == which) {
+        pause_hotkeys(&app);
         return Err(why);
     }
     app.state::<State>().listening.store(false, Ordering::SeqCst);
-    change(&app, |s| s.hotkey = hotkey.clone());
-    let done = format!("{hotkey} now opens the overlay in game.");
+    change(&app, |s| s.set(which, hotkey.clone()));
+    let done = match which {
+        Which::Item => format!("{hotkey} now shows the item under your cursor in game."),
+        Which::Companion => format!("{hotkey} now opens and hides the companion."),
+    };
     end_listening(&app, Some(done.clone()));
     Ok(done)
 }
@@ -244,22 +490,22 @@ fn change(app: &AppHandle, f: impl FnOnce(&mut Settings)) {
         s.clone()
     };
     if !state.listening.load(Ordering::SeqCst) {
-        let _ = apply_hotkey(app, &settings.hotkey);
+        apply_saved_hotkeys(app);
     }
     if let (Some(tray), Ok(menu)) = (app.tray_by_id(TRAY), build_menu(app, &settings)) {
         let _ = tray.set_menu(Some(menu));
-        let _ = tray.set_tooltip(Some(format!("Exile Companion Overlay ({})", settings.hotkey)));
+        let _ = tray.set_tooltip(Some(tooltip(&settings)));
     }
-    if let Some(window) = app.get_webview_window(WINDOW) {
-        send_info(&window, &settings);
-    }
+    send_info_everywhere(app, &settings);
+}
+
+fn tooltip(s: &Settings) -> String {
+    format!("Exile Companion Overlay (item {}, companion {})", s.hotkey, s.companion_hotkey)
 }
 
 fn show_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(WINDOW) {
-        if let Ok(settings) = app.state::<State>().settings.lock() {
-            send_info(&window, &settings);
-        }
+        send_info(&window, &current_settings(app));
         let _ = window.show();
         let _ = window.set_focus();
     }
@@ -267,18 +513,19 @@ fn show_window(app: &AppHandle) {
 
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| show_window(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| show_companion_window(app)))
         .plugin(tauri_plugin_opener::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, _shortcut, event| {
+                .with_handler(|app, shortcut, event| {
                     if event.state() == ShortcutState::Pressed {
-                        trigger(app);
+                        let which = if shortcut_is(app, shortcut, Which::Companion) { Which::Companion } else { Which::Item };
+                        on_hotkey(app, which);
                     }
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![hide_overlay, open_external, listen_for_hotkey, set_hotkey])
+        .invoke_handler(tauri::generate_handler![hide_overlay, open_external, listen_for_hotkey, set_hotkey, show_companion])
         .setup(|app| {
             let handle = app.handle().clone();
             let config_dir = app.path().app_config_dir()?;
@@ -286,32 +533,23 @@ pub fn run() {
             let settings = Settings::load(&path);
             let bridge = Bridge::new(config_dir.join("sync.json"));
             bridge.start();
-            app.manage(State { settings: Mutex::new(settings.clone()), path, bridge, busy: AtomicBool::new(false), listening: AtomicBool::new(false) });
+            app.manage(State {
+                settings: Mutex::new(settings.clone()),
+                path,
+                bridge,
+                busy: AtomicBool::new(false),
+                listening: AtomicBool::new(false),
+                listening_for: Mutex::new((Which::Item, WINDOW.into())),
+                failed: Mutex::new(Vec::new()),
+            });
 
-            let url = site_url().parse().map_err(|e| format!("bad overlay URL: {e}"))?;
-            let info_settings = settings.clone();
-            let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::External(url))
-                .title("Exile Companion")
-                .inner_size(WIDTH, HEIGHT)
-                .min_inner_size(360.0, 360.0)
-                .visible(false)
-                .always_on_top(true)
-                .skip_taskbar(true)
-                .initialization_script(INIT_SCRIPT)
-                .on_page_load(move |window, payload| {
-                    log(&format!("page load {:?}: {}", payload.event(), payload.url()));
-                    if payload.event() == PageLoadEvent::Finished {
-                        let current = window.app_handle().state::<State>().settings.lock().map(|s| s.clone()).unwrap_or_else(|_| info_settings.clone());
-                        send_info(&window, &current);
-                    }
-                })
-                .build()?;
+            let window = build_window(&handle, WINDOW, "#/overlay", WIDTH, HEIGHT)?;
             let to_hide = window.clone();
             let focus_app = handle.clone();
             window.on_window_event(move |event| match event {
-                // Click back into the game and the overlay gets out of the way (and stops recording).
+                // Click back into the game and the item window gets out of the way (and stops recording).
                 WindowEvent::Focused(false) => {
-                    if focus_app.state::<State>().listening.load(Ordering::SeqCst) {
+                    if listening_in(&focus_app, WINDOW) {
                         end_listening(&focus_app, None);
                     }
                     let _ = to_hide.hide();
@@ -325,15 +563,17 @@ pub fn run() {
 
             TrayIconBuilder::with_id(TRAY)
                 .icon(app.default_window_icon().cloned().ok_or("no icon")?)
-                .tooltip(format!("Exile Companion Overlay ({})", settings.hotkey))
+                .tooltip(tooltip(&settings))
                 .menu(&build_menu(&handle, &settings)?)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| {
                     let id = event.id().as_ref();
                     match id {
-                        "capture" => begin_listening(app),
+                        "capture" => begin_listening(app, Which::Item, WINDOW),
+                        "capture_companion" => begin_listening(app, Which::Companion, COMPANION),
                         "tiers" => change(app, |s| s.mod_tiers = !s.mod_tiers),
                         "show" => show_window(app),
+                        "companion" => show_companion_window(app),
                         "full" => {
                             let _ = app.opener().open_url(FULL_APP, None::<&str>);
                         }
@@ -343,20 +583,19 @@ pub fn run() {
                 })
                 .on_tray_icon_event(|tray, event| {
                     if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
-                        show_window(tray.app_handle());
+                        show_companion_window(tray.app_handle());
                     }
                 })
                 .build(app)?;
 
-            if let Err(why) = apply_hotkey(&handle, &settings.hotkey) {
-                log(&why);
-            }
+            apply_saved_hotkeys(&handle);
+            settle_companion_default(&handle);
             let (tx, rx) = std::sync::mpsc::channel();
             game::watch_mouse(tx);
             let mouse_app = handle.clone();
             std::thread::spawn(move || {
-                for () in rx {
-                    trigger(&mouse_app);
+                for which in rx {
+                    on_hotkey(&mouse_app, which);
                 }
             });
             Ok(())

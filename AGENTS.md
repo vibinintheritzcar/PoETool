@@ -11,7 +11,9 @@ three tabs that share one character and one AI chat:
 - **Tonight:** a session plan from current prices and your character.
 - **Ask anything:** a chat on every tab that looks things up (wiki, prices, items).
 
-A Windows overlay (Tauri, clipboard hotkey) comes last and reuses the Loot view.
+A Windows overlay (Tauri tray app) has two hotkeys: one copies the hovered item and shows the Loot
+view at the cursor, the other opens the companion, a narrow window with chat, build, tree and loot
+(D14).
 
 This project was restarted on 2026-12-09. The old PoB-in-the-browser toolbox is archived at the
 tag `v0-archive` and the branch `archive/poetool-v0`. Don't bring its parts back without the
@@ -64,8 +66,11 @@ owner's say-so.
 | `src/data/wikiSnapshot.ts` | Search and read the wiki snapshot in the browser; unique item stats |
 | `public/data/wiki/` | The wiki snapshot (committed): `index.json` for search, `pages/<n>.json` text shards, `uniques.json` |
 | `tools/data/build-wiki.mjs` | Rebuilds the wiki snapshot (`pnpm wiki`), weekly and on patch day. `wikitext.mjs` turns wikitext into plain text; `build-campaign.mjs` (run by `pnpm wiki`) reads the wiki's "List of quest rewards" into `wiki/campaign.json` |
-| `src/ui/Overlay.tsx` | `#/overlay`: the compact Loot view the overlay window shows; items arrive as `ec-overlay-item` events. Also where players change the hotkey (`src/overlay/hotkey.ts` names the press) |
-| `overlay/` | M4 Windows overlay (Tauri 2 tray app, Rust): hotkey (keys or a mouse button) → Ctrl+C in game → shows `#/overlay`. See `overlay/README.md` |
+| `src/ui/Overlay.tsx` | `#/overlay`: the compact Loot view the overlay's item window shows; items arrive as `ec-overlay-item` events. Also where players change the hotkeys (`src/overlay/hotkey.ts` names the press) |
+| `src/ui/Companion.tsx`, `src/ui/companionRoute.ts` | `#/companion/<tab>`: the overlay's companion window (D14): Ask, Build, Tree and Loot tabs in a narrow window. In it, links to `#/loot`, `#/build`, `#/tree` stay in the companion; other tabs open in the browser |
+| `src/overlay/app.ts` | Talking to the overlay app from its windows: `useOverlayApp()` (both hotkeys, recording a new one), `invokeOverlay`, `overlayWindow()` (which window the page is in, from `window.__ecWindow`) |
+| `src/sync/bridge.ts`, `src/sync/merge.ts` | The loopback bridge client: character, league, build, tree loadouts, ascendancy plans and chat, merged per field by last change (`merge.ts`, tested). Never the OpenRouter key |
+| `overlay/` | M4 Windows overlay (Tauri 2 tray app, Rust): item hotkey (keys or a mouse button) → Ctrl+C in game → shows `#/overlay`; companion hotkey → shows/hides the `#/companion` window. See `overlay/README.md` |
 | `tests/` | `node --test` unit tests, written in TypeScript |
 | `wrangler.jsonc` | Cloudflare config: Worker `poetool`, domain poe2.ritzcar.dev |
 | `public/_headers` | Security headers for the app's files: a Content-Security-Policy that lets the page talk only to itself, OpenRouter and the overlay bridge. Add any new outside host the browser must reach here, or it will be blocked |
@@ -113,6 +118,13 @@ cd overlay && npm install && npm run dev   # the Windows overlay (needs Rust); s
   they want; the AI plans the session from the character, the guide's stage and a poe.ninja summary,
   as a checklist with minutes, things to sell and buy (priced) and a tip. Checked with stubbed AI
   replies only.
+- Overlay 0.3 companion (D14, 2026-12-11, after guild feedback that loot-only "feels like a waste"):
+  a second hotkey (Ctrl+Shift+E, or the first free spare such as Ctrl+Shift+F when another program
+  holds it; the tray menu and a tray click open it too) shows `#/companion`, with chat, Build, Tree
+  and Loot. The bridge now syncs build, tree and chat with per-field timestamps; bodies up to 4 MB.
+  Each window connects OpenRouter itself (the two overlay windows share one WebView2 profile).
+  `EC_BRIDGE_PORT` and a separate `--config` identifier let a dev build run beside an installed
+  overlay. Tested with a Notepad stand-in and scripted key presses, not in the real game.
 - M4 Overlay: built (D5, before guild feedback too). Tray app with one hotkey the player sets by
   pressing it (keys or a mouse button; Ctrl+Shift+D until changed); shows `#/overlay` from the live
   site next to the cursor. Tested on Windows 11 with a Notepad stand-in titled "Path of Exile 2 …"

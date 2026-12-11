@@ -3831,6 +3831,150 @@ button.row-head {
   background: var(--raise);
 }
 
+/* ---- Companion (the tray app's second window, #/companion): the app in a narrow window ---- */
+.companion {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.companion-head {
+  padding: 8px 12px;
+}
+
+.companion-head .brand-name {
+  font-size: 17px;
+}
+
+.companion-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.companion-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 4px 9px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font: 500 14px/1 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.companion-tab:hover {
+  color: var(--text);
+}
+
+.companion-tab[aria-current="page"] {
+  color: var(--gold);
+  border-bottom-color: var(--gold);
+}
+
+.companion-tab:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.companion-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
+.companion-body > [hidden] {
+  display: none;
+}
+
+/* The chat and the tree fill the window; the rest scrolls. */
+.companion-chat,
+.companion-tree {
+  overflow: hidden;
+}
+
+.companion-chat {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.companion-chat > .pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.companion-chat > .connect > .pane-body {
+  overflow-y: auto;
+}
+
+.companion-tree {
+  padding: 0;
+}
+
+.companion-tree .tree-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 0 0 12px;
+}
+
+.companion-tree .tree-page > * {
+  flex-shrink: 0;
+}
+
+.companion-tree .tree-pane {
+  border-radius: 0;
+  border-inline: 0;
+  border-top: 0;
+}
+
+.companion-tree .tree-stage {
+  height: max(360px, calc(100vh - 290px));
+}
+
+.companion-warn {
+  margin: 0;
+  font-size: 13px;
+}
+
+.companion-char {
+  padding: 2px 2px 0;
+}
+
+.companion-foot {
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 6px 10px;
+  flex-wrap: wrap;
+}
+
+.companion-foot .overlay-keys {
+  gap: 6px;
+  font-size: 12px;
+}
+
+.companion-foot .overlay-report {
+  margin-left: auto;
+}
+
 @media (max-width: 520px) {
   /* Phones: the three weapon buttons stay on one line. */
   .tree-spend .tree-group-label {

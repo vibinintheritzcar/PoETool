@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "overlay",
-  "description": "The overlay page (the live site, or the local dev server) may hide the window, open links in the browser, and listen for and save a new hotkey. Nothing else.",
-  "windows": ["overlay"],
+  "description": "The item window and the companion window (the live site, or the local dev server) may hide their window, open links in the browser, listen for and save a new hotkey, and open the companion. Nothing else.",
+  "windows": ["overlay", "companion"],
   "remote": { "urls": ["https://poe2.ritzcar.dev/*", "http://localhost:*/*"] },
-  "permissions": ["allow-hide-overlay", "allow-open-external", "allow-listen-for-hotkey", "allow-set-hotkey"]
+  "permissions": ["allow-hide-overlay", "allow-open-external", "allow-listen-for-hotkey", "allow-set-hotkey", "allow-show-companion"]
 }

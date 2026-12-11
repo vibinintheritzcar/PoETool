@@ -4,6 +4,7 @@ import { ask, HELPER_NAME, relevantCards } from "../ai/agent.ts";
 import { CreditError, forgetKey, FREE_ALLOWANCE, getModel, groupModels, isFreeOnly, loadModels, pickFreeModel, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
 import type { Card } from "../ai/tools.ts";
 import { CardList } from "./Cards.tsx";
+import { CHAT_SAVED_EVENT, CHAT_STORE, CHAT_SYNC_EVENT } from "../ai/chatStore.ts";
 
 interface Entry {
   role: "user" | "assistant";
@@ -15,7 +16,7 @@ interface Entry {
   creditError?: boolean;
 }
 
-const STORE = "ec.chat";
+const STORE = CHAT_STORE;
 const KEEP = 40;
 const HISTORY = 12;
 export const SUGGESTIONS = ["What should I do next?", "Where do I get more Spirit?", "What do my resistances need to be for the next act?"];
@@ -160,9 +161,30 @@ export function Chat({ onClose }: { onClose?: () => void } = {}) {
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    localStorage.setItem(STORE, JSON.stringify(entries.slice(-KEEP)));
+    const json = JSON.stringify(entries.slice(-KEEP));
+    if (localStorage.getItem(STORE) !== json) {
+      localStorage.setItem(STORE, json);
+      window.dispatchEvent(new Event(CHAT_SAVED_EVENT));
+    }
     end.current?.scrollIntoView({ block: "nearest" });
   }, [entries, busy]);
+
+  // Another window (the overlay's companion, or a linked tab) changed the chat: show it, unless
+  // an answer is on its way here (then this window's chat is saved over it when it lands).
+  useEffect(() => {
+    if (busy) return;
+    const reload = (e: Event) => {
+      if (e instanceof StorageEvent && e.key !== STORE) return;
+      const next = loadEntries();
+      setEntries((now) => (JSON.stringify(now.slice(-KEEP)) === JSON.stringify(next) ? now : next));
+    };
+    window.addEventListener(CHAT_SYNC_EVENT, reload);
+    window.addEventListener("storage", reload);
+    return () => {
+      window.removeEventListener(CHAT_SYNC_EVENT, reload);
+      window.removeEventListener("storage", reload);
+    };
+  }, [busy]);
 
   async function send(text: string, img?: string) {
     const prompt = text.trim() || (img ? "What can you tell from this screenshot? Save anything about my character." : "");
