@@ -46,7 +46,7 @@ function Requirements({ item }: { item: ParsedItem }) {
 }
 
 /** Ornate side filigree crest for the item header, tinted via currentColor (--tt-accent). */
-function HeaderCrest({ side }: { side: "l" | "r" }) {
+export function HeaderCrest({ side }: { side: "l" | "r" }) {
   return (
     <svg className={`tt-crest tt-crest-${side}`} viewBox="0 0 36 52" fill="none" aria-hidden="true">
       <path

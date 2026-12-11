@@ -105,6 +105,11 @@
   --unique: #c8763a;
   --rare: #e7c94b;
   --magic: #8888ff;
+  /* Compare only: the second loadout's passives on the Tree tab (the first is gold). */
+  --compare-b: #c9d4ff;
+  /* Weapon set passives on the Tree tab (set I warm, set II cool). */
+  --set-1: #e8835f;
+  --set-2: #6fc2a4;
   --radius: 8px;
   --radius-sm: 6px;
   --display: "Oswald", "Arial Narrow", sans-serif;
@@ -2704,6 +2709,533 @@ button.row-head {
   box-shadow: 0 10px 28px rgb(0 0 0 / 65%);
 }
 
+/* ---- Tree: the whole passive tree on one canvas, loadouts and compare ---- */
+.tree-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.tree-pane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tree-pane .pane-title {
+  white-space: nowrap;
+}
+
+.tree-points {
+  margin-top: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.tree-over {
+  color: var(--red);
+}
+
+.tree-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tree-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tree-group .tree-select + .tree-select {
+  margin-left: 4px;
+}
+
+.tree-select {
+  height: 34px;
+  max-width: 220px;
+  padding: 0 28px 0 10px;
+  background: var(--sunk);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: 500 14px/1 var(--body);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.tree-select:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+
+.tree-select:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.tree-select-main {
+  min-width: 150px;
+  font-weight: 600;
+}
+
+.tree-select-sm {
+  height: 28px;
+  padding: 0 22px 0 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tree-rename {
+  height: 34px;
+  width: 200px;
+  padding: 0 10px;
+}
+
+.tree-search {
+  position: relative;
+  flex: 1 1 220px;
+  margin-left: auto;
+  max-width: 340px;
+}
+
+.tree-search .field {
+  height: 34px;
+  padding: 0 40px 0 34px;
+}
+
+.tree-search-icon {
+  position: absolute;
+  left: 11px;
+  width: 15px;
+  height: 15px;
+  color: var(--faint);
+  pointer-events: none;
+}
+
+.tree-search-count {
+  position: absolute;
+  right: 10px;
+  font: 600 12px/1 var(--body);
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.tree-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tree-matches {
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+  max-height: 96px;
+  overflow-y: auto;
+}
+
+.tree-matches .chip {
+  padding: 5px 11px;
+}
+
+.chip-on {
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--line));
+  color: var(--gold);
+}
+
+.tree-chip-n {
+  margin-left: 4px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.tree-import {
+  display: grid;
+  gap: 10px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--sunk);
+}
+
+.tree-import-row {
+  display: flex;
+  gap: 8px;
+}
+
+.tree-import-row .field {
+  flex: 1;
+  min-width: 0;
+  font-family: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  font-size: 13px;
+}
+
+.tree-import-q,
+.tree-import-from {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.tree-import .paste-error {
+  margin: 0;
+}
+
+.tree-stage {
+  position: relative;
+  height: clamp(460px, calc(100vh - 300px), 860px);
+  background: var(--bg);
+}
+
+.tree-canvas-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.tree-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tree-canvas:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.tree-zoom {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  gap: 2px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.tree-tip {
+  position: absolute;
+  z-index: 3;
+  width: 340px;
+  pointer-events: none;
+}
+
+.tree-tip .tt,
+.tree-card .tt {
+  width: 100%;
+}
+
+.tree-card {
+  position: absolute;
+  z-index: 4;
+  left: 12px;
+  bottom: 12px;
+  width: min(360px, calc(100% - 24px));
+  display: grid;
+  gap: 10px;
+}
+
+.tree-card-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  color: var(--faint);
+}
+
+.tree-toast {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 120px);
+  padding: 9px 14px;
+  background: var(--raise);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 55%);
+}
+
+.tree-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tree-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tree-legend-quest {
+  margin-left: auto;
+}
+
+.tree-swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.tree-swatch-b { background: var(--compare-b); }
+.tree-swatch-both { background: var(--text); }
+.tree-swatch-path { background: transparent; border: 2px dashed var(--gold); }
+.tree-swatch-refund { background: var(--red); }
+.tree-swatch-set1 { background: var(--set-1); }
+.tree-swatch-set2 { background: var(--set-2); }
+
+.tree-legend-quest + .tree-legend-quest {
+  margin-left: 0;
+}
+
+/* Main tree / weapon set I / II: where clicks spend points. */
+.tree-modes {
+  gap: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.tree-mode {
+  height: 32px;
+  padding: 0 12px;
+  background: var(--sunk);
+  color: var(--muted);
+  border: 0;
+  font: 500 13px/1 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tree-mode + .tree-mode {
+  border-left: 1px solid var(--line-strong);
+}
+
+.tree-mode:hover {
+  color: var(--text);
+}
+
+.tree-mode:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.tree-mode.is-on {
+  background: var(--raise);
+  color: var(--gold);
+}
+
+.tree-mode-1.is-on { color: var(--set-1); box-shadow: inset 0 -2px 0 var(--set-1); }
+.tree-mode-2.is-on { color: var(--set-2); box-shadow: inset 0 -2px 0 var(--set-2); }
+.tree-mode-0.is-on { box-shadow: inset 0 -2px 0 var(--gold); }
+
+/* The tap card's Attribute pick and jewel paste box. */
+.tree-attr {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tree-attr .chip {
+  justify-content: center;
+}
+
+.tree-jewel {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.tree-jewel-text {
+  width: 100%;
+  min-height: 52px;
+  resize: vertical;
+  font-size: 13px;
+}
+
+.tree-set-totals {
+  margin-top: 14px;
+}
+
+.tree-set-totals .tree-mini-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tree-lower {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.tree-empty,
+.tree-note {
+  margin: 0;
+  font-size: 14px;
+}
+
+.tree-note {
+  margin-top: 10px;
+}
+
+.tree-cmp-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.tree-cmp-legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}
+
+.tree-cmp-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree-cmp-legend b {
+  margin-left: auto;
+  font: 600 16px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.tree-cmp-notables {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.tree-mini-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 8px;
+  font: 600 11px/1.2 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tree-cmp-notables .tree-mini-title {
+  margin-top: 0;
+}
+
+.tree-name-list,
+.tree-stat-diff,
+.tree-total-list,
+.tree-keystones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+.tree-name-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.tree-stat-diff li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.tree-stat-diff li:last-child {
+  border-bottom: 0;
+}
+
+.tree-ab {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tree-a { color: var(--gold); }
+.tree-b { color: var(--compare-b); }
+.tree-slash { margin: 0 3px; color: var(--faint); font-weight: 400; }
+
+.tree-more {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.tree-totals .pane-body {
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.tree-keystones {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.tree-keystones li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+}
+
+.tree-keystones b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tree-total-list li {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tree-total-list li:last-child {
+  border-bottom: 0;
+}
+
 /* ---- Narrower screens: half a second monitor, tablets, phones ---- */
 @media (max-width: 1320px) {
   .build-cols {
@@ -2712,6 +3244,14 @@ button.row-head {
 }
 
 @media (max-width: 1180px) {
+  /* Five tabs still fit beside the brand and the league picker. */
+  .top-inner {
+    gap: 14px;
+  }
+  .tab {
+    padding: 0 10px;
+    font-size: 17px;
+  }
   .loot {
     grid-template-columns: 1fr;
   }
@@ -2721,6 +3261,17 @@ button.row-head {
 }
 
 @media (max-width: 1040px) {
+  .brand-badge {
+    display: none;
+  }
+  .league-select {
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tree-lower {
+    grid-template-columns: 1fr;
+  }
   .layout {
     grid-template-columns: 1fr;
   }
@@ -2733,9 +3284,42 @@ button.row-head {
   }
 }
 
+@media (max-width: 960px) {
+  /* Five tabs, the league picker and the top-bar buttons no longer fit in one row: the tabs move
+     to a second row. */
+  .top-inner {
+    grid-template-columns: auto minmax(0, 1fr);
+    height: auto;
+    padding: 12px 20px 0;
+    row-gap: 4px;
+  }
+  .tabs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .tab {
+    flex: 1 1 auto;
+    justify-content: center;
+    height: 46px;
+  }
+  .top-right {
+    justify-self: stretch;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  .status {
+    min-width: 0;
+  }
+  .league-select {
+    min-width: 0;
+  }
+}
+
 @media (max-width: 760px) {
   .top-inner {
-    grid-template-columns: 1fr auto;
+    /* The brand keeps its width; the league picker gives way (it overlapped the brand at 375px
+       once "Report a bug" joined the top bar). */
+    grid-template-columns: auto minmax(0, 1fr);
     height: auto;
     padding: 12px 16px 0;
     row-gap: 4px;
@@ -2765,10 +3349,16 @@ button.row-head {
     display: none;
   }
   .top-right {
+    justify-self: stretch;
+    justify-content: flex-end;
     gap: 4px;
     min-width: 0;
   }
+  .status {
+    min-width: 0;
+  }
   .league-select {
+    min-width: 0;
     max-width: 136px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2816,6 +3406,32 @@ button.row-head {
     gap: 16px;
   }
   .build-cols {
+    grid-template-columns: 1fr;
+  }
+  .tree-bar {
+    padding: 10px 12px;
+  }
+  .tree-loadouts {
+    flex: 1 1 100%;
+  }
+  .tree-select-main {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+  }
+  .tree-search {
+    flex: 1 1 100%;
+    max-width: none;
+    margin-left: 0;
+  }
+  .tree-stage {
+    height: min(72vh, 620px);
+  }
+  .tree-legend {
+    padding: 10px 12px;
+    gap: 6px 14px;
+  }
+  .tree-cmp-notables {
     grid-template-columns: 1fr;
   }
   .stepper {

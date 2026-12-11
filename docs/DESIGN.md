@@ -242,9 +242,10 @@ A cold near-black neutral ramp with warm off-white text, one hot gold, and the g
 
 ### Responsive
 - **1320px:** Build columns go from 3 to 2.
-- **1180px:** Loot stacks: tooltip above verdict.
-- **1040px:** the side column drops below the main column and stops being sticky; the chat gets a fixed 560px height; Tonight stacks.
-- **760px:** the top bar wraps: brand and short status on row one, three equal tabs (46px tall) on row two. Gutter 16px, gaps 16px, Build one column, verdict actions stack, the Tonight ask row stacks.
+- **1180px:** Loot stacks: tooltip above verdict. Tabs tighten (17px, 10px padding) so five fit.
+- **1040px:** the brand badge hides and the league picker shortens (ellipsis); the side column drops below the main column and stops being sticky; the chat gets a fixed 560px height; Tonight stacks.
+- **960px:** the top bar wraps: brand and the league picker with the top-bar buttons on row one, the tabs (46px tall, sharing the width) on row two. The league picker is what gives way when space runs out.
+- **760px:** the phone header: short status, no phone-sync or GitHub button, tabs 14px. Gutter 16px, gaps 16px, Build one column, verdict actions stack, the Tonight ask row stacks.
 
 ## Elevation & Depth
 
@@ -309,6 +310,16 @@ Soft but firm corners: 8px for panes, tiles, row cards, gear slots and the compo
 
 ### Chat
 - `.msg-user` is a `raise` bubble on the right (max 88%); `.msg-assistant` is a sunk bubble full width; `.msg-error` has a red border and text. 10px corners. Lookup results render as cards inside the assistant message.
+
+### Passive tree (Tree tab)
+- **`.tree-pane`** holds a toolbar (`.tree-bar`: loadout select and icon buttons, class and ascendancy selects, search), then the canvas (`.tree-stage`, near-black `bg`), then a legend row. The zoom buttons float top-right in a small panel.
+- **Nodes are the game's art** (icons cut to circles, greyed until taken; the game's frames in three states) once a node is at least 9px across; further out they are plain dots so the whole tree stays readable. Taken lines are gold; lines not taken are `line-strong`.
+- **Gold marks what's taken.** The path a click would take is dashed gold; what a click would refund is red.
+- **Compare** is the one place with a second colour: `--compare-b` (`#c9d4ff`, the same cool white as the keep verdict) marks passives only in the second loadout; only in the first is gold; in both is `text`. Use it nowhere else.
+- **Weapon sets** are the other exception: `--set-1` (warm `#e8835f`) and `--set-2` (teal `#6fc2a4`) mark passives taken for weapon set I or II, on their lines, a ring around their art, the `Main / Set I / Set II` switch (`.tree-modes`, a segmented control under a 2px underline) and the legend. Nowhere else.
+- **Attribute nodes** show the attribute picked (the game's Strength, Dexterity or Intelligence icon); the tap card has three chips to change it (`.tree-attr`).
+- **A socketed jewel** is a small diamond in its rarity's colour inside the socket, the one rarity colour drawn outside a tooltip, because it stands for the item; its tooltip is the jewel's name, base and mods. The tap card of a taken socket has a paste box (`.tree-jewel`) or a "Take out" button.
+- **Tooltips** reuse `.tt` with `.tt-passive-{s,n,k,j,asc}` accents (grey-brown, pale gold, deep gold, green-grey, lilac); stat lines in the mod blue.
 
 ### Tip and prices
 - **`.tip`:** a gold-tinted box (`gold-soft`, gold border at 40%) with a gold lightbulb icon. One per plan.

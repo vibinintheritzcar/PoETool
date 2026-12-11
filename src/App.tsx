@@ -15,6 +15,7 @@ import { LootPanel, OVERLAY_ITEM_EVENT } from "./ui/LootPanel.tsx";
 import { Overlay } from "./ui/Overlay.tsx";
 import { SyncConfirm, SyncModal } from "./ui/SyncModal.tsx";
 import { TonightPanel } from "./ui/TonightPanel.tsx";
+import { TreePanel } from "./ui/TreePanel.tsx";
 import { isTourDone, Tour } from "./ui/Tour.tsx";
 import { useConnected } from "./ui/useAi.ts";
 
@@ -229,6 +230,8 @@ export function App() {
               <LootPanel />
             ) : tab.id === "build" ? (
               <BuildPanel />
+            ) : tab.id === "tree" ? (
+              <TreePanel />
             ) : tab.id === "ascendancies" ? (
               <AscendanciesPanel />
             ) : (
