@@ -1,14 +1,22 @@
 name: Data update
 
-# Every Monday (and on demand) rebuilds the game data from its sources: RePoE (items, gems), GGG's
-# passive tree export (the newest tagged patch, so a new patch's tree arrives on its own) and the
-# wiki snapshot. If anything changed beyond the build dates, it tests and builds the app with the
-# new data, then opens a pull request for the owner to merge. Nothing goes live without that merge.
+# Rebuilds the game data from its sources: RePoE (items, gems), GGG's passive tree export (the
+# newest tagged patch, so a new patch's tree arrives on its own) and the wiki snapshot. If anything
+# changed beyond the build dates, it tests and builds the app with the new data, then opens a pull
+# request for the owner to merge, or updates the data pull request already open. Nothing goes live
+# without that merge.
+#
+# Schedule (UTC, D11): the game data and the tree every 6 hours during 1.0's launch week, up to and
+# including LAUNCH_WEEK_END, then once a day at 06:17. The wiki snapshot (5–8 minutes of polite
+# requests) only in the daily 06:17 run, and in manual runs with "wiki" ticked. After launch week
+# the extra runs still start but stop straight away, so nothing needs switching back by hand.
+#
 # One-time setup: Settings → Actions → General → "Allow GitHub Actions to create and approve pull
 # requests" (see docs/deploy.md).
 on:
   schedule:
-    - cron: "17 6 * * 1"
+    - cron: "17 6 * * *" # daily: data, tree and wiki (must match DAILY_CRON below)
+    - cron: "17 0,12,18 * * *" # launch week only: data and tree
   workflow_dispatch:
     inputs:
       wiki:
@@ -24,8 +32,42 @@ concurrency:
   group: data-update
   cancel-in-progress: false
 
+env:
+  DAILY_CRON: "17 6 * * *"
+  LAUNCH_WEEK_END: "2026-12-18"
+
 jobs:
+  # Decides whether this run rebuilds anything, and whether it includes the wiki.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      wiki: ${{ steps.plan.outputs.wiki }}
+    steps:
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+          WIKI_INPUT: ${{ inputs.wiki }}
+        run: |
+          today=$(date -u +%F)
+          run=true
+          wiki=false
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            if [ "$WIKI_INPUT" = "true" ]; then wiki=true; fi
+          elif [ "$CRON" = "$DAILY_CRON" ]; then
+            wiki=true
+          elif [[ "$today" > "$LAUNCH_WEEK_END" ]]; then
+            run=false
+            echo "Launch week ended on $LAUNCH_WEEK_END: only the daily run rebuilds now."
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "wiki=$wiki" >> "$GITHUB_OUTPUT"
+          echo "event=$EVENT cron='$CRON' today=$today -> run=$run wiki=$wiki"
+
   update:
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -49,8 +91,30 @@ jobs:
         run: pnpm data
 
       - name: Rebuild the wiki snapshot
-        if: github.event_name == 'schedule' || inputs.wiki
+        if: needs.plan.outputs.wiki == 'true'
         run: pnpm wiki
+
+      # An open data pull request is updated rather than a second one opened. Its branch is rebuilt
+      # from main each time, so a run that skipped the wiki first takes the wiki snapshot that pull
+      # request already has, or the force-push would drop it.
+      - name: Find the open data pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WIKI: ${{ needs.plan.outputs.wiki }}
+        run: |
+          branch=$(gh pr list --state open --base main --limit 100 --json headRefName \
+            -q '[.[].headRefName | select(startswith("data/update-"))] | first // empty')
+          if [ -n "$branch" ]; then
+            echo "Open data pull request on $branch: this run updates it."
+            if [ "$WIKI" != "true" ]; then
+              git fetch -q --depth=1 origin "$branch"
+              git restore --source=FETCH_HEAD --worktree -- public/data/wiki
+            fi
+          else
+            branch="data/update-$(date -u +%F-%H%M)"
+          fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
       - name: What changed
         id: changes
@@ -65,33 +129,33 @@ jobs:
           pnpm test
           pnpm build
 
-      - name: Open the pull request
+      - name: Open or update the pull request
         if: steps.changes.outputs.count != '0'
         env:
           GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
         run: |
           day=$(date -u +%F)
-          branch="data/update-$day"
           tree=$(node -e "const t=require('./public/data/tree.json');console.log(t.export+' ('+t.version+')')")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$branch"
+          git switch -c "$BRANCH"
           git add public/data
           git commit -q -m "Data update $day"
-          git push -f origin "$branch"
+          git push -f origin "$BRANCH"
           {
-            echo "The weekly data rebuild found new game data."
+            echo "The data rebuild of $(date -u '+%F %H:%M') UTC found new game data."
             echo
             echo "- Passive tree: GGG export $tree"
             echo "- Files that changed (build dates ignored):"
             sed 's/^/  - `/; s/$/`/' changed.txt | head -60
             echo
-            echo "Tests and the build passed with this data. Merge to put it live."
+            echo "Tests and the build passed with this data. Merge to put it live. Until then, later runs update this pull request instead of opening another."
             echo
-            echo "If a new patch arrived, check the Tree and Ascendancies tabs on the preview, and update the patch notes in AGENTS.md."
+            echo "If a new patch arrived, check the Tree and Ascendancies tabs after merging, and update the patch notes in AGENTS.md."
           } > body.md
-          if gh pr view "$branch" --json state -q .state 2>/dev/null | grep -q OPEN; then
-            gh pr edit "$branch" --body-file body.md
+          if gh pr view "$BRANCH" --json state -q .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$BRANCH" --title "Data update $day" --body-file body.md
           else
-            gh pr create --base main --head "$branch" --title "Data update $day" --body-file body.md
+            gh pr create --base main --head "$BRANCH" --title "Data update $day" --body-file body.md
           fi

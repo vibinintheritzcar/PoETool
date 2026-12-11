@@ -43,7 +43,7 @@ owner's say-so.
 | `src/data/gameData.ts` | Loads `public/data/` on demand; `artUrl()` for pictures |
 | `src/ui/` | `ItemTooltip`, `SkillTooltip`, `Markup` (glossary on hover), `PasteItem`, `Gallery` (`#/gallery`, every tooltip kind on one page) |
 | `public/data/` | Game data built from RePoE (committed): items, gems (one file each), augments, keywords |
-| `tools/data/build-data.mjs` | Rebuilds `public/data/`. The `data.yml` workflow runs it every Monday and opens a PR when the data changed; run it by hand (Actions → Data update → Run) on patch day |
+| `tools/data/build-data.mjs` | Rebuilds `public/data/`. The `data.yml` workflow runs it every 6 hours in launch week (to 2026-12-18 UTC), then daily, and opens or updates one PR when the data changed; run it by hand (Actions → Data update → Run) on patch day |
 | `src/ai/` | `openrouter.ts` (connect with PKCE, key storage, models, chat calls), `tools.ts` (what the AI can look up; each tool can return a card), `agent.ts` (system prompt and tool loop; `askJson` for one-shot JSON answers (Loot verdict, Plan) with no tools, low reasoning and one retry; the chat answers as "Exile Companion Helper" and is told the patch and data dates, baked in by `vite.config.ts`, and to use tools rather than its memory for PoE2 facts, and that the wiki copy can lag the game data, with the newest patch notes (`wikiPatch`, the newest "Version x.y.z" page) readable with `read_wiki` `find`; 8 lookup rounds, then a system-message cutoff, and `stripMeta` drops any "I'll answer now…" opener). `lookup_passive` (`src/tree/lookup.ts`) finds tree nodes in the newest tree and says what the patch before removed or changed, `verdict.ts` (Loot keep/sell/equip). Build advice: one recommendation plus how to follow it here; `find_build` lists maxroll's guides that match (current patch first, with maxroll's complexity and other ratings) and `load_guide` loads the one the chat recommends (D13); `follow_guide` makes a maxroll or pobb.in link or PoB code from the player's latest message their Build-tab guide (models can't copy a PoB code, so it reads the message itself), and for a mobalytics/maxroll/poe.ninja page says where that site keeps its PoB export. The chat shows only cards for gems and items the answer mentions (`relevantCards`) |
 | `src/character/store.ts` | The player's character in localStorage, with a React hook |
 | `src/data/prices.ts` | poe.ninja prices via the Worker; current league, else last league (labelled). Each answer links to the item's poe.ninja page (`ninjaUrl`: the Worker passes poe.ninja's league `slug` and item `id`; API categories map to page categories in `CATEGORY_PAGE`) |
@@ -65,7 +65,7 @@ owner's say-so.
 | `public/data/tree.json`, `public/data/ascendancies.json` | Passive tree (names, stats, links, positions, line arcs, class starts) and ascendancy trees + patch diff from GGG's official tree export, github.com/grindinggear/poe2-skilltree-export (`tools/data/build-tree.mjs`, run by `pnpm data`; D10) |
 | `src/data/wikiSnapshot.ts` | Search and read the wiki snapshot in the browser; unique item stats |
 | `public/data/wiki/` | The wiki snapshot (committed): `index.json` for search, `pages/<n>.json` text shards, `uniques.json` |
-| `tools/data/build-wiki.mjs` | Rebuilds the wiki snapshot (`pnpm wiki`), weekly and on patch day. `wikitext.mjs` turns wikitext into plain text; `build-campaign.mjs` (run by `pnpm wiki`) reads the wiki's "List of quest rewards" into `wiki/campaign.json` |
+| `tools/data/build-wiki.mjs` | Rebuilds the wiki snapshot (`pnpm wiki`), daily by `data.yml` and on patch day. `wikitext.mjs` turns wikitext into plain text; `build-campaign.mjs` (run by `pnpm wiki`) reads the wiki's "List of quest rewards" into `wiki/campaign.json` |
 | `src/ui/Overlay.tsx` | `#/overlay`: the compact Loot view the overlay's item window shows; items arrive as `ec-overlay-item` events. Also where players change the hotkeys (`src/overlay/hotkey.ts` names the press) |
 | `src/ui/Companion.tsx`, `src/ui/companionRoute.ts` | `#/companion/<tab>`: the overlay's companion window (D14): Ask, Build, Tree and Loot tabs in a narrow window. In it, links to `#/loot`, `#/build`, `#/tree` stay in the companion; other tabs open in the browser |
 | `src/overlay/app.ts` | Talking to the overlay app from its windows: `useOverlayApp()` (both hotkeys, recording a new one), `invokeOverlay`, `overlayWindow()` (which window the page is in, from `window.__ecWindow`) |
@@ -75,7 +75,7 @@ owner's say-so.
 | `wrangler.jsonc` | Cloudflare config: Worker `poetool`, domain poe2.ritzcar.dev |
 | `public/_headers` | Security headers for the app's files: a Content-Security-Policy that lets the page talk only to itself, OpenRouter and the overlay bridge. Add any new outside host the browser must reach here, or it will be blocked |
 | `tools/deploy/` | Pinned wrangler for CI. PR previews use the base branch's copy |
-| `.github/workflows/` | `ci.yml` (tests, build, PR preview), `deploy.yml` (main → live), `overlay.yml` (overlay installer; tag `overlay-v*` → GitHub release), `data.yml` (every Monday: `pnpm data` + `pnpm wiki`, and a pull request if anything changed beyond build dates; `tools/data/changes.mjs` decides) |
+| `.github/workflows/` | `ci.yml` (tests, build, PR preview), `deploy.yml` (main → live), `overlay.yml` (overlay installer; tag `overlay-v*` → GitHub release), `data.yml` (`pnpm data` every 6 hours until 2026-12-18 UTC, then daily; `pnpm wiki` daily; one pull request, updated while open, if anything changed beyond build dates; `tools/data/changes.mjs` decides; schedule in docs/deploy.md) |
 
 ## Commands
 ```
@@ -103,7 +103,7 @@ cd overlay && npm install && npm run dev   # the Windows overlay (needs Rust); s
 - Not built from RePoE yet, on purpose: mod tiers and roll ranges (`mods.json`, 9 MB). Ctrl+Alt+C
   already shows tiers. Unique stats come from the wiki snapshot instead.
 - Wiki snapshot: the chat's wiki lookups and unique tooltips read `public/data/wiki/`, a copy the
-  owner refreshes weekly with `pnpm wiki`. The live wiki can't be called (bot protection).
+  `data.yml` workflow refreshes daily with `pnpm wiki`. The live wiki can't be called (bot protection).
 - M1 Loot + Ask: built. Connect your own OpenRouter key (default model
   `deepseek/deepseek-v4.1-flash-1017`, changeable in chat settings), character card filled by the
   chat or by hand, Loot verdict + poe.ninja price + trade link for a pasted item, stash screenshots

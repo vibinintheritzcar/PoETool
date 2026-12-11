@@ -35,12 +35,39 @@ The token can only open and edit issues in this one repository. To stop reports,
 secret (`wrangler secret delete GITHUB_TOKEN`) or the token. Reports are limited to 3 a minute
 from one address (`ratelimits` in `wrangler.jsonc`).
 
-## Weekly data updates
+## Automatic data updates
 `.github/workflows/data.yml` rebuilds the game data, the passive tree (the newest patch GGG has
-tagged) and the wiki snapshot every Monday, and opens a pull request when anything changed. To let
-it open pull requests, once: Settings → Actions → General → Workflow permissions → tick "Allow
-GitHub Actions to create and approve pull requests". On patch day, run it straight away from
-Actions → Data update → Run workflow.
+tagged) and the wiki snapshot, and opens a pull request when anything changed. You merge it; it
+never goes live by itself. The schedule, in UTC:
+
+| When | Game data and tree (`pnpm data`) | Wiki snapshot (`pnpm wiki`) |
+|---|---|---|
+| Launch week, 2026-12-11 to 2026-12-18 | every 6 hours (00:17, 06:17, 12:17, 18:17) | once a day (06:17) |
+| From 2026-12-19 | once a day (06:17) | once a day (06:17) |
+| Run by hand (Actions → Data update → Run workflow) | yes | if "Also rebuild the wiki snapshot" is ticked (it is by default) |
+
+Nothing has to be switched back after launch week: the extra 6-hourly runs still start but stop
+straight away once the date is past `LAUNCH_WEEK_END` in the workflow. To change the schedule, edit
+the two `cron` lines, `DAILY_CRON` and `LAUNCH_WEEK_END` at the top of the workflow. GitHub may
+start scheduled runs some minutes late.
+
+While a data pull request (branch `data/update-…`) is open, later runs update that pull request
+instead of opening another, so there is only ever one to merge. On patch day, run it straight away
+from Actions → Data update → Run workflow.
+
+### One-time setup: let the workflow open pull requests
+The workflow can't open its pull request until this is on (it's off by default, which is why the
+job has never produced one):
+
+1. Open https://github.com/vibinintheritzcar/PoETool/settings/actions (the repository's
+   **Settings** tab → **Actions** in the left menu → **General**).
+2. Scroll down to **Workflow permissions**, near the bottom of the page.
+3. Tick **Allow GitHub Actions to create and approve pull requests**. Leave the read/write choice
+   above it as it is: the workflow asks for the write access it needs itself.
+4. Click **Save** under that section.
+
+Then start it once by hand: **Actions** tab → **Data update** in the left list → **Run workflow**
+→ **Run workflow**.
 
 Pull requests opened by the workflow don't start the other workflows (GitHub's rule for its own
 token), so there's no PR preview: the workflow tests and builds the new data itself before opening
