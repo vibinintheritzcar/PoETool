@@ -39,13 +39,15 @@ export function setLastUserText(text: string) {
 /** Where a guide site keeps its Path of Building export, for players who link the page. */
 const GUIDE_SITES: [RegExp, string][] = [
   [/mobalytics\.gg/i, "On the Mobalytics guide page, open the build's variant (Leveling, Endgame…), then use the \"PoB\" or \"Path of Building\" button near the top and copy the code."],
-  [/maxroll\.gg/i, "On the Maxroll guide, open the build planner (\"Planner\" or \"Open in planner\"), then use \"Export\" → \"Path of Building\" and copy the code."],
+  [/maxroll\.gg/i, "That maxroll link isn't a build guide or planner. Link a page under maxroll.gg/poe2/build-guides/ or maxroll.gg/poe2/planner/."],
   [/poe\.ninja/i, "On the poe.ninja character page, use \"Path of Building\" (the PoB export button) and copy the code."],
   [/youtube\.com|youtu\.be/i, "Video guides usually put a pobb.in link or a PoB code in the description: copy that."],
 ];
 
-/** A pobb.in link or a PoB code in some text. */
+/** A maxroll guide or planner link, a pobb.in link or a PoB code in some text. */
 function findGuideCode(text: string): string | undefined {
+  const maxroll = /https?:\/\/(?:www\.)?maxroll\.gg\/poe2\/(?:planner|build-guides)\/[\w-]+/i.exec(text)?.[0];
+  if (maxroll) return maxroll;
   const pobb = /https?:\/\/pobb\.in\/[\w-]+/i.exec(text)?.[0];
   if (pobb) return pobb;
   // PoB codes are long URL-safe base64.
@@ -138,7 +140,7 @@ export const TOOL_SPECS: ToolSpec[] = [
     function: {
       name: "follow_guide",
       description:
-        "Makes the build in the player's latest message their guide on the Build tab, when that message has a pobb.in link or a Path of Building code. Call it when they share a build to follow, including a link to a guide site (mobalytics, maxroll, poe.ninja): it says how to get that site's PoB code if the message has none.",
+        "Makes the build in the player's latest message their guide on the Build tab, when that message has a maxroll guide or planner link, a pobb.in link or a Path of Building code. Call it when they share a build to follow, including a link to another guide site (mobalytics, poe.ninja): it says how to get that site's PoB code.",
       parameters: obj({}, []),
     },
   },

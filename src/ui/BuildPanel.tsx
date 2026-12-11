@@ -18,7 +18,10 @@ import { GUIDE_SOURCE, showGuideStage, updateTreeState } from "../tree/store.ts"
 const today = () => new Date().toISOString().slice(0, 10);
 const RARITY_CLASS: Record<string, string> = { Unique: "unique", Rare: "rare", Magic: "magic" };
 
-/** Paste box that turns a PoB code or pobb.in link into a stored code. */
+/** "maxroll", "pobb.in"…: where a guide came from, for its link. */
+const sourceName = (url: string) => (/maxroll\.gg/.test(url) ? "maxroll" : /pobb\.in/.test(url) ? "pobb.in" : "source");
+
+/** Paste box that turns a PoB code, pobb.in link or maxroll link into a stored code. */
 function PobPaste({ label, hint, onCode }: { label: string; hint: string; onCode: (code: string, source?: string) => Promise<void> }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -144,7 +147,7 @@ export function BuildPanel() {
             <HelpTip
               align="right"
               label="How Follow a guide works"
-              text="Paste a Path of Building code or pobb.in link from maxroll, mobalytics, or poe.ninja. You get each stage's gems, nearest passives, and gear checked against your character."
+              text="Paste a maxroll guide link, a pobb.in link, or a Path of Building code (mobalytics and poe.ninja have a PoB button). You get each stage's gems, nearest passives, and gear checked against your character."
             />
           </div>
         </div>
@@ -154,10 +157,10 @@ export function BuildPanel() {
               {error}
             </p>
           )}
-          <PobPaste label="Guide PoB code or pobb.in link" hint="Paste a PoB code or pobb.in link" onCode={useGuide} />
+          <PobPaste label="Guide: maxroll link, pobb.in link or PoB code" hint="Paste a maxroll guide link, a pobb.in link or a PoB code" onCode={useGuide} />
           <p className="hint build-find">
-            No guide yet? Build guides on maxroll.gg, mobalytics.gg and poe.ninja/poe2/builds have a "Path of Building" or pobb.in
-            link: copy it and paste it here. You'll get your next gems, passives and gear, stage by stage.
+            No guide yet? Paste the link of any maxroll.gg build guide. Guides on mobalytics.gg and poe.ninja/poe2/builds have a "Path of
+            Building" or pobb.in button: copy that and paste it here. You'll get your next gems, passives and gear, stage by stage.
           </p>
           {changing && (
             <button className="link" onClick={() => setChanging(false)}>
@@ -229,7 +232,7 @@ export function BuildPanel() {
               </span>
               {state.guide.source && (
                 <a href={state.guide.source} target="_blank" rel="noreferrer">
-                  pobb.in ↗
+                  {sourceName(state.guide.source)} ↗
                 </a>
               )}
               <button className="link link-quiet" onClick={() => setChanging(true)}>

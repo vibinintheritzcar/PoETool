@@ -224,13 +224,13 @@ function ImportBox({ tree, treeVersion, onDone }: { tree: Tree; treeVersion: str
       ) : (
         <>
           <label className="sr-only" htmlFor="tree-import-text">
-            PoB code or pobb.in link
+            PoB code, pobb.in link or maxroll link
           </label>
           <div className="tree-import-row">
             <input
               id="tree-import-text"
               className="field"
-              placeholder="Paste a PoB code or pobb.in link"
+              placeholder="Paste a PoB code, pobb.in or maxroll link"
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
