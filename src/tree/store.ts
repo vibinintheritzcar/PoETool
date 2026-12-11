@@ -43,6 +43,8 @@ export interface TreeState {
   attrPick?: Attribute;
   /** Which patch's tree to show ("0_5"); unset means the newest. */
   treeVersion?: string;
+  /** Campaign bonuses the player has ticked off (ids from the wiki's list of quest rewards). */
+  campaign?: string[];
 }
 
 const KEY = "ec.tree";
@@ -123,6 +125,7 @@ export function readTreeState(storage: Storage | undefined = globalThis.localSto
     questPoints: Number.isFinite(q) ? Math.min(Math.max(Math.round(q), 0), QUEST_POINTS) : QUEST_POINTS,
     ...(raw.mode === 1 || raw.mode === 2 ? { mode: raw.mode } : {}),
     ...(raw.attrPick === 1 || raw.attrPick === 2 || raw.attrPick === 3 ? { attrPick: raw.attrPick } : {}),
+    ...(Array.isArray(raw.campaign) ? { campaign: [...new Set(raw.campaign.filter((v: unknown): v is string => typeof v === "string" && v.length < 120))].slice(0, 200) } : {}),
     ...(typeof raw.treeVersion === "string" && /^\d+_\d+$/.test(raw.treeVersion) ? { treeVersion: raw.treeVersion } : {}),
   };
 }

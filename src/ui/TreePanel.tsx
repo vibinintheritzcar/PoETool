@@ -77,6 +77,7 @@ import {
   useTreeState,
   type Loadout,
 } from "../tree/store.ts";
+import { CampaignPane } from "./CampaignPane.tsx";
 import { sendToChat } from "./Chat.tsx";
 import { HelpTip } from "./HelpTip.tsx";
 import { HeaderCrest } from "./ItemTooltip.tsx";
@@ -1201,6 +1202,7 @@ export function TreePanel() {
         <ComparePane graph={graph} a={active} b={other} loadouts={state.loadouts} />
         <TotalsPane graph={graph} loadout={active} ascNodes={ascTree?.nodes.filter((n) => n.kind !== "x" && ascAllocated.has(n.id)) ?? []} />
       </div>
+      <CampaignPane state={state} />
     </div>
   );
 }

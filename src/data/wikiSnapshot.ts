@@ -113,3 +113,28 @@ export async function readWiki(title: string): Promise<WikiPage | undefined> {
   if (!text) return undefined;
   return { title: row[0], url: wikiUrl(row[0]), text: text.slice(0, MAX_TEXT), truncated: text.length > MAX_TEXT, built: index.built };
 }
+
+/** One permanent character bonus from the campaign, read from the wiki's list of quest rewards. */
+export interface CampaignBonus {
+  id: string;
+  /** "Act 1", "Interludes"… */
+  group: string;
+  area: string;
+  objective: string;
+  reward: string;
+  /** Passive points it gives (each also a weapon set point). */
+  points?: number;
+  spirit?: number;
+  /** The reward is a pick between options. */
+  choice?: boolean;
+  /** The wiki files it under "Legacy" (older content). */
+  legacy?: boolean;
+}
+
+export interface Campaign {
+  source: string;
+  built: string;
+  bonuses: CampaignBonus[];
+}
+
+export const loadCampaign = () => load<Campaign>("campaign.json");
