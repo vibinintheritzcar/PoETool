@@ -38,7 +38,7 @@ export interface TreeGraph {
 }
 
 /** The PoE2 classes, in the game's order. */
-export const CLASSES = ["Warrior", "Monk", "Ranger", "Huntress", "Mercenary", "Witch", "Sorceress", "Druid"];
+export const CLASSES = ["Warrior", "Monk", "Ranger", "Huntress", "Mercenary", "Duelist", "Shadow", "Witch", "Sorceress", "Druid"];
 
 export const KIND_LABEL: Record<PassiveKind, string> = {
   k: "Keystone",

@@ -494,3 +494,25 @@ test("the real tree art covers every passive", () => {
   }
   for (const frames of Object.values(art.overlay)) for (const f of frames) assert.ok(art.frames[f], `ascendancy frame ${f}`);
 });
+
+test("the Tree tab remembers which patch's tree to show", () => {
+  assert.equal(readTreeState(memoryStorage({ loadouts: [], treeVersion: "0_5" })).treeVersion, "0_5");
+  assert.equal(readTreeState(memoryStorage({ loadouts: [], treeVersion: "../evil" })).treeVersion, undefined);
+  assert.equal(readTreeState(memoryStorage({ loadouts: [] })).treeVersion, undefined);
+});
+
+test("the data carries the patch before as tree-<version>.json, with its own art and ascendancies", () => {
+  const newest = JSON.parse(readFileSync("public/data/tree.json", "utf8")) as { version: string; versions: string[] };
+  assert.equal(newest.versions[0], newest.version);
+  for (const v of newest.versions.slice(1)) {
+    const data = JSON.parse(readFileSync(`public/data/tree-${v}.json`, "utf8")) as TreeData & { version: string };
+    assert.equal(data.version, v);
+    const g = buildGraph(data);
+    const art = JSON.parse(readFileSync(`public/data/tree-art-${v}/art.json`, "utf8")) as { version: string; icons: Record<string, number> };
+    assert.equal(art.version, v);
+    assert.deepEqual([...g.nodes.values()].filter((n) => n.kind !== "c" && art.icons[n.id] === undefined).map((n) => n.name), []);
+    const asc = JSON.parse(readFileSync(`public/data/ascendancies-${v}.json`, "utf8")) as AscendancyData;
+    assert.equal(asc.version, v);
+    assert.ok(asc.ascendancies.length >= 20);
+  }
+});

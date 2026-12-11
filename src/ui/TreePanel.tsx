@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { loadAscendancies, pointsSpent, toggleAscendancyNode, type AscendancyData, type AscendancyNode } from "../ascendancies/data.ts";
+import { formatPatch, loadAscendancies, pointsSpent, toggleAscendancyNode, type AscendancyData, type AscendancyNode } from "../ascendancies/data.ts";
 import type { Tree } from "../build/compare.ts";
 import { buildFromCode, codeFromPaste, loadTree } from "../build/load.ts";
 import { PobError } from "../build/pob.ts";
@@ -555,19 +555,34 @@ export function TreePanel() {
   const [art, setArt] = useState<TreeArt>();
   const [refundUndo, setRefundUndo] = useState<{ before: Loadout; updated: string }>();
 
+  // Which patch's tree: the newest unless the player switched to the one before.
+  const [versions, setVersions] = useState<{ newest: string; all: string[] }>();
+  const wanted = state.treeVersion;
   useEffect(() => {
-    Promise.all([loadTree(), loadAscendancies()])
-      .then(([t, a]) => {
+    let live = true;
+    loadTree(wanted)
+      .then(async (t) => {
+        const newest = await loadTree();
+        const older = t.version === newest.version ? undefined : t.version;
+        const a = await loadAscendancies(older);
+        if (!live) return;
+        setVersions({ newest: newest.version, all: newest.versions ?? [newest.version] });
         setRaw(t.nodes);
         setGraph(buildGraph(t as unknown as TreeData));
         setAscData(a);
+        // The game's icons and frames follow; the tree works with plain shapes until then.
+        setArt(undefined);
+        loadTreeArt(older)
+          .then((art) => live && setArt(art))
+          .catch(() => {});
       })
-      .catch(() => setError("Couldn't load the passive tree. Check your connection and reload."));
-    // The game's icons and frames follow; the tree works with plain shapes until then.
-    loadTreeArt()
-      .then(setArt)
-      .catch(() => {});
-  }, []);
+      .catch(() => live && setError("Couldn't load the passive tree. Check your connection and reload."));
+    return () => {
+      live = false;
+    };
+  }, [wanted]);
+  const shownVersion = graph ? (versions && wanted && versions.all.includes(wanted) ? wanted : versions?.newest) : undefined;
+  const playable = useMemo(() => CLASSES.filter((c) => !ascData || ascData.ascendancies.some((a) => a.className === c)), [ascData]);
 
   // A first visit gets one loadout, started from the character's class.
   useEffect(() => {
@@ -885,9 +900,10 @@ export function TreePanel() {
             </label>
             <select id="tree-class" className="tree-select" value={className ?? ""} onChange={(e) => changeClass(e.target.value)}>
               <option value="">Class…</option>
-              {CLASSES.map((c) => (
+              {playable.map((c) => (
                 <option key={c}>{c}</option>
               ))}
+              {className && !playable.includes(className) && <option value={className}>{className} (not in {formatPatch(shownVersion)})</option>}
             </select>
             <label className="sr-only" htmlFor="tree-asc">
               Ascendancy
@@ -900,7 +916,33 @@ export function TreePanel() {
             </select>
           </div>
 
-          <div className="tree-group tree-modes" role="group" aria-label="Spend points on">
+          {versions && versions.all.length > 1 && (
+            <div className="tree-group tree-patch" role="group" aria-labelledby="tree-patch-label">
+              <span className="tree-group-label" id="tree-patch-label">
+                Patch
+              </span>
+              <span className="tree-modes">
+              {versions.all.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  className={`tree-mode${shownVersion === v ? " is-on" : ""}`}
+                  aria-pressed={shownVersion === v}
+                  title={v === versions.newest ? `The ${formatPatch(v)} tree (newest)` : `The ${formatPatch(v)} tree (the patch before)`}
+                  onClick={() => updateTreeState((s) => ({ ...s, treeVersion: v === versions.newest ? undefined : v }))}
+                >
+                  {formatPatch(v)}
+                </button>
+              ))}
+              </span>
+            </div>
+          )}
+
+          <div className="tree-group tree-spend" role="group" aria-labelledby="tree-spend-label">
+            <span className="tree-group-label" id="tree-spend-label">
+              Points go to
+            </span>
+            <span className="tree-modes">
             {SET_NAME.map((label, i) => (
               <button
                 key={label}
@@ -910,9 +952,14 @@ export function TreePanel() {
                 title={i ? `Passives for ${label} only: they work while that weapon set is in use. Each set gets as many points as your quests gave.` : "Passives that always apply"}
                 onClick={() => updateTreeState((s) => ({ ...s, mode: i as AllocMode }))}
               >
-                {i === 0 ? "Main" : i === 1 ? "Set I" : "Set II"}
+                {i === 0 ? "Main tree" : i === 1 ? "Weapon 1" : "Weapon 2"}
               </button>
             ))}
+            </span>
+            <HelpTip
+              label="What are weapon set points?"
+              text="Most passives go on the main tree and always apply. PoE2 also gives you weapon set points (one per quest point): passives bought with them only work while that weapon set is in your hands, so you can have different passives for, say, a bow in set 1 and a staff in set 2. Pick Weapon 1 or Weapon 2 here, then click passives to spend those points. Keystones and jewel sockets can only go on the main tree."
+            />
           </div>
 
           <div className="tree-group tree-search">

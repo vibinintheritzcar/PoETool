@@ -126,3 +126,20 @@ feature. The v0 archive's tree was looked at for ideas only; no PoB engine came 
   attribute picked, and a jewel can be pasted into a taken socket. PoB imports bring all three.
   A jewel's radius effects on nearby passives aren't worked out.
 - **The chat sees it** through a `passive_tree` tool.
+
+## D10. The passive tree comes from GGG's own export (2026-12-11)
+
+GGG published the 1.0 passive tree as `1.0.0` of github.com/grindinggear/poe2-skilltree-export on
+2026-12-11, before 1.0 launched. Path of Building only had it in an open pull request. The owner
+chose GGG's export over waiting for PoB.
+
+- `tools/data/build-tree.mjs` reads the newest release's `data.json` (positions and arc centres come
+  ready-made) and diffs the ascendancies against the last release of the previous patch (1.0.0
+  against 0.5.5). `tools/data/build-tree-art.py` cuts the export's WebP sprite sheets instead of
+  PoB's DDS sheets (no more Python 3.14 or zstd).
+- The export has no small class start frame, only the big ring round the centre of the tree, so the
+  class start ring is that ring drawn at the old size. Ascendancy nodes use the game's generic
+  ascendancy frames: the export has no frame per ascendancy.
+- 1.0 adds Duelist (Master at Arms, Knight) and Shadow (Assassin, Infiltrator) as playable classes.
+- PoB stays the source for PoB codes and pobb.in builds. RePoE (items, gems, uniques) has no 1.0
+  export yet, so the game data is still 0.5 until it does.

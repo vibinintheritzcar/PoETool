@@ -1,22 +1,26 @@
-// The passive tree from Path of Building for PoE2 (github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2,
-// MIT licence): node names, kinds, stats and links, so the Build tab can name a guide's passives.
-// PoB codes store a tree as node ids; this turns them back into "Zealot's Oath".
+// The passive tree from Grinding Gear Games' official export (github.com/grindinggear/poe2-skilltree-export):
+// node names, kinds, stats, links and positions, for the Build and Tree tabs and the chat.
+// PoB codes store a tree as node ids (GGG's skill ids); this turns them back into "Zealot's Oath".
 //
 //   node tools/data/build-tree.mjs        (pnpm data runs it after build-data.mjs)
+//
+// It reads the newest release and the one before a new major or minor version (for the
+// Ascendancies tab's patch diffs), e.g. 1.0.0 against 0.5.5.
 //
 // Output: public/data/tree.json
 //   { version, nodes: { "<id>": [name, kind, ascendancy, stats, links, x, y, extra?] }, edges, classes }
 //   kind: k keystone · n notable · s small · a attribute · j jewel socket · c class start ·
 //         x ascendancy start · m mastery picture (not a passive: no links)
-//   x, y: position on the tree (PoB units, the centre is 0,0). extra: { lock } for nodes only one
-//   ascendancy can take (Oracle). edges: the main tree's lines, [a, b] straight or [a, b, cx, cy]
-//   an arc (the short way round) about that centre. classes: class name -> start node id.
+//   x, y: position on the tree (the export's units, the centre is 0,0). extra: { lock } for nodes
+//   only one ascendancy can take (Oracle). edges: the main tree's lines, [a, b] straight or
+//   [a, b, cx, cy] an arc (the short way round) about that centre. classes: class name -> start node id.
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const REPO = "PathOfBuildingCommunity/PathOfBuilding-PoE2";
+const REPO = "grindinggear/poe2-skilltree-export";
+const SOURCE = `https://github.com/${REPO}`;
 const HEADERS = { "User-Agent": "Exile Companion data build (https://poe2.ritzcar.dev)" };
 
 async function get(url) {
@@ -25,116 +29,156 @@ async function get(url) {
   return res.json();
 }
 
-// The newest two tree version folders, e.g. 0_4 and 0_5 (for ascendancy patch diffs).
-const dirs = await get(`https://api.github.com/repos/${REPO}/contents/src/TreeData?ref=dev`);
-const versions = dirs
-  .filter((d) => d.type === "dir" && /^\d+_\d+$/.test(d.name))
-  .map((d) => d.name)
-  .sort((a, b) => a.split("_").map(Number).reduce((x, n, i) => x || n - b.split("_").map(Number)[i], 0));
-const version = versions.at(-1);
-const prevVersion = versions.length >= 2 ? versions.at(-2) : undefined;
-const tree = await get(`https://raw.githubusercontent.com/${REPO}/dev/src/TreeData/${version}/tree.json`);
-const prevTree = prevVersion
-  ? await get(`https://raw.githubusercontent.com/${REPO}/dev/src/TreeData/${prevVersion}/tree.json`).catch(() => undefined)
-  : undefined;
+// Releases are tagged 0.4.0, 0.5.2, 0.5.5, 1.0.0 ... Our version names are major_minor ("1_0").
+const tags = (await get(`https://api.github.com/repos/${REPO}/releases?per_page=50`))
+  .filter((r) => !r.draft && !r.prerelease && /^\d+\.\d+(\.\d+)?$/.test(r.tag_name))
+  .map((r) => r.tag_name)
+  .sort((a, b) => a.split(".").map(Number).reduce((x, n, i) => x || n - (b.split(".").map(Number)[i] ?? 0), 0));
+const short = (tag) => tag.split(".").slice(0, 2).join("_");
+const tag = tags.at(-1);
+const version = short(tag);
+const prevTag = tags.filter((t) => short(t) !== version).at(-1);
+const prevVersion = prevTag ? short(prevTag) : undefined;
+const exportUrl = (t) => `https://raw.githubusercontent.com/${REPO}/${t}/data.json`;
+const raw = await get(exportUrl(tag));
+const rawPrev = prevTag ? await get(exportUrl(prevTag)).catch(() => undefined) : undefined;
+
+// The export's text carries the game's markup: "[Flask|Flask] Charges", "[Tailwind]",
+// "<underline>{Time Snap}". Some nodes put two stat lines in one string.
+const plain = (s) =>
+  s
+    .replace(/\[([^\]|]*)\|([^\]]*)\]/g, "$2")
+    .replace(/\[([^\]|]*)\]/g, "$1")
+    .replace(/<[a-z]+>\{([^}]*)\}/gi, "$1");
+const statLines = (stats) => (stats ?? []).flatMap((x) => x.split("\n")).map(plain).filter(Boolean);
+
+/** The export in the shape the rest of this script reads: PoB's field names, ascendancy names. */
+function normalise(t) {
+  const ascName = new Map();
+  const classes = [];
+  for (const c of t.classes ?? []) {
+    const ascendancies = [];
+    for (const a of c.ascendancies ?? []) {
+      // Unreleased slots have no name.
+      if (a.name) {
+        ascName.set(a.id, a.name);
+        ascendancies.push({ name: a.name });
+      }
+    }
+    classes.push({ name: c.name, ascendancies });
+  }
+  // Curved lines carry their circle's centre: on the node in 1.0 ("connections"), in a global
+  // "edges" list before (0.5).
+  const arcs = new Map();
+  const pair = (x, y) => `${x}-${y}`;
+  for (const e of t.edges ?? []) if (e.orbit) arcs.set(pair(e.from, e.to), e);
+  for (const [id, n] of Object.entries(t.nodes)) for (const c of n.connections ?? []) if (c.orbit) arcs.set(pair(id, c.to), c);
+  const nodes = {};
+  for (const [id, n] of Object.entries(t.nodes)) {
+    if (!n.name && n.classStartIndex === undefined) continue;
+    const ascendancyName = n.ascendancyId ? ascName.get(n.ascendancyId) : undefined;
+    // A node of an unreleased ascendancy.
+    if (n.ascendancyId && !ascendancyName) continue;
+    const lock = n.unlockConstraint?.ascendancy ? ascName.get(n.unlockConstraint.ascendancy) : undefined;
+    nodes[id] = {
+      name: n.classStartIndex !== undefined ? "Start" : plain(n.name),
+      stats: statLines(n.stats),
+      icon: n.icon,
+      x: n.x,
+      y: n.y,
+      group: n.group,
+      orbit: n.orbit,
+      ascendancyName,
+      isKeystone: n.isKeystone,
+      isNotable: n.isNotable,
+      isJewelSocket: n.isJewelSocket,
+      isAscendancyStart: n.isAscendancyStart,
+      isOnlyImage: n.isMastery,
+      isAttribute: n.isGenericAttribute,
+      isMultipleChoiceOption: n.isMultipleChoiceOption,
+      classesStart: (Array.isArray(n.classStartIndex) ? n.classStartIndex : n.classStartIndex === undefined ? [] : [n.classStartIndex])
+        .map((i) => t.classes[i]?.name)
+        .filter(Boolean),
+      ...(lock ? { unlockConstraint: { ascendancy: lock } } : {}),
+      // The export lists each line once, from the node it leaves ("out"); curved ones carry their
+      // circle's centre.
+      connections: (n.out ?? []).map((to) => {
+        const arc = arcs.get(pair(id, to)) ?? arcs.get(pair(to, id));
+        return { id: Number(to), ...(arc ? { cx: arc.orbitX, cy: arc.orbitY } : {}) };
+      }),
+    };
+  }
+  return { classes, nodes, groups: t.groups ?? {} };
+}
+
+const tree = normalise(raw);
+const prevTree = rawPrev ? normalise(rawPrev) : undefined;
 
 const kindOf = (n) =>
-  n.isKeystone ? "k" : n.isNotable ? "n" : n.isJewelSocket ? "j" : n.classesStart || n.classStartIndex !== undefined ? "c" : n.isAscendancyStart ? "x" : n.isOnlyImage ? "m" : n.isAttribute ? "a" : "s";
+  n.isKeystone ? "k" : n.isNotable ? "n" : n.isJewelSocket ? "j" : n.classesStart.length ? "c" : n.isAscendancyStart ? "x" : n.isOnlyImage ? "m" : n.isAttribute ? "a" : "s";
 
-// Where a node sits. PoB's group numbers count from 1 into the groups array.
-const groupOf = (n) => (Array.isArray(tree.groups) ? tree.groups[n.group - 1] : tree.groups?.[n.group]);
-function treePos(n) {
-  const g = groupOf(n);
-  if (!g) return { x: 0, y: 0 };
-  const r = tree.constants.orbitRadii[n.orbit] ?? 0;
-  const angle = tree.constants.orbitAnglesByOrbit?.[n.orbit]?.[n.orbitIndex] ?? (2 * Math.PI * n.orbitIndex) / (tree.constants.skillsPerOrbit[n.orbit] || 1);
-  return { x: g.x + r * Math.sin(angle), y: g.y - r * Math.cos(angle) };
-}
+/** tree.json for one patch: nodes, the main tree's lines, class starts (and links for the ascendancies). */
+function buildTree(tree) {
 
-const nodes = {};
-const links = new Map();
-const link = (a, b) => {
-  if (!links.has(a)) links.set(a, new Set());
-  links.get(a).add(b);
-};
-const isPicture = (n) => !!n?.isOnlyImage;
-for (const [id, n] of Object.entries(tree.nodes)) {
-  if (!n.name && n.classStartIndex === undefined) continue;
-  for (const c of n.connections ?? []) {
-    // Mastery pictures sit in a group's middle; nothing paths through them.
-    if (isPicture(n) || isPicture(tree.nodes[c.id])) continue;
-    link(Number(id), c.id);
-    link(c.id, Number(id));
-  }
-}
-const pos = new Map();
-const classes = {};
-for (const [id, n] of Object.entries(tree.nodes)) {
-  if (!n.name && n.classStartIndex === undefined) continue;
-  const p = treePos(n);
-  pos.set(Number(id), p);
-  const lock = n.unlockConstraint?.ascendancy;
-  nodes[id] = [
-    n.name ?? "Start",
-    kindOf(n),
-    n.ascendancyName ?? "",
-    n.stats ?? [],
-    [...(links.get(Number(id)) ?? [])].filter((x) => tree.nodes[x]),
-    Math.round(p.x),
-    Math.round(p.y),
-    ...(lock ? [{ lock }] : []),
-  ];
-  for (const c of n.classesStart ?? []) classes[c] = Number(id);
-}
-
-// The main tree's lines. A connection with an orbit is an arc of that orbit's radius (its sign
-// picks the side); two nodes on the same ring of one group follow the ring.
-const edges = [];
-const seenEdge = new Set();
-const r1 = (v) => Math.round(v);
-for (const [id, n] of Object.entries(tree.nodes)) {
-  if (!nodes[id] || n.ascendancyName || isPicture(n)) continue;
-  for (const c of n.connections ?? []) {
-    const m = tree.nodes[c.id];
-    if (!m || !nodes[c.id] || m.ascendancyName || isPicture(m)) continue;
-    const key = Math.min(Number(id), c.id) + "-" + Math.max(Number(id), c.id);
-    if (seenEdge.has(key)) continue;
-    seenEdge.add(key);
-    const a = pos.get(Number(id));
-    const b = pos.get(c.id);
-    const r = tree.constants.orbitRadii[Math.abs(c.orbit ?? 0)];
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const dist = Math.hypot(dx, dy);
-    if (c.orbit && r && dist > 0 && dist < 2 * r) {
-      const h = Math.sqrt(r * r - (dist * dist) / 4) * Math.sign(c.orbit);
-      edges.push([Number(id), c.id, r1(a.x + dx / 2 + (h * dy) / dist), r1(a.y + dy / 2 - (h * dx) / dist)]);
-    } else if (!c.orbit && n.group === m.group && n.orbit === m.orbit && n.orbit > 0) {
-      const g = groupOf(n);
-      edges.push([Number(id), c.id, r1(g.x), r1(g.y)]);
-    } else {
-      edges.push([Number(id), c.id]);
+  const nodes = {};
+  const links = new Map();
+  const link = (a, b) => {
+    if (!links.has(a)) links.set(a, new Set());
+    links.get(a).add(b);
+  };
+  const isPicture = (n) => !!n?.isOnlyImage;
+  for (const [id, n] of Object.entries(tree.nodes)) {
+    for (const c of n.connections) {
+      // Mastery pictures sit in a group's middle; nothing paths through them.
+      if (isPicture(n) || isPicture(tree.nodes[c.id]) || !tree.nodes[c.id]) continue;
+      link(Number(id), c.id);
+      link(c.id, Number(id));
     }
   }
+  const pos = new Map();
+  const classes = {};
+  for (const [id, n] of Object.entries(tree.nodes)) {
+    pos.set(Number(id), { x: n.x, y: n.y });
+    const lock = n.unlockConstraint?.ascendancy;
+    nodes[id] = [
+      n.name,
+      kindOf(n),
+      n.ascendancyName ?? "",
+      n.stats,
+      [...(links.get(Number(id)) ?? [])],
+      Math.round(n.x),
+      Math.round(n.y),
+      ...(lock ? [{ lock }] : []),
+    ];
+    for (const c of n.classesStart) classes[c] = Number(id);
+  }
+
+  // The main tree's lines: an arc about the centre the export gives, or along the ring when both ends
+  // sit on the same ring of one group (as the game draws them), else straight.
+  const edges = [];
+  const seenEdge = new Set();
+  const r1 = (v) => Math.round(v);
+  for (const [id, n] of Object.entries(tree.nodes)) {
+    if (n.ascendancyName || isPicture(n)) continue;
+    for (const c of n.connections) {
+      const m = tree.nodes[c.id];
+      if (!m || m.ascendancyName || isPicture(m)) continue;
+      const key = Math.min(Number(id), c.id) + "-" + Math.max(Number(id), c.id);
+      if (seenEdge.has(key)) continue;
+      seenEdge.add(key);
+      const g = tree.groups[n.group];
+      if (c.cx !== undefined) edges.push([Number(id), c.id, r1(c.cx), r1(c.cy)]);
+      else if (g && n.group === m.group && n.orbit === m.orbit && n.orbit > 0) edges.push([Number(id), c.id, r1(g.x), r1(g.y)]);
+      else edges.push([Number(id), c.id]);
+    }
+  }
+
+  return { nodes, edges, classes, links };
 }
 
-const built = new Date().toISOString().slice(0, 10);
-writeFileSync(
-  join(ROOT, "public", "data", "tree.json"),
-  JSON.stringify({ source: `https://github.com/${REPO}`, licence: "MIT", version, built, nodes, edges, classes }),
-);
-const count = (k) => Object.values(nodes).filter((n) => n[1] === k).length;
-console.log(`tree ${version}: ${Object.keys(nodes).length} nodes (${count("k")} keystones, ${count("n")} notables)`);
 
 // Build public/data/ascendancies.json: every ascendancy's branching layout + diff from prevVersion.
-function nodePos(t, n) {
-  const g = t.groups?.[n.group];
-  if (!g) return { x: 0, y: 0 };
-  const r = t.constants?.orbitRadii?.[n.orbit] ?? 0;
-  const angles = t.constants?.orbitAnglesByOrbit?.[n.orbit];
-  const angle = angles?.[n.orbitIndex] ?? (2 * Math.PI * (n.orbitIndex ?? 0)) / (t.constants?.skillsPerOrbit?.[n.orbit] || 1);
-  return { x: g.x + r * Math.sin(angle), y: g.y - r * Math.cos(angle) };
-}
+const nodePos = (_t, n) => ({ x: n.x, y: n.y });
 
 const normStats = (s) => (s ?? []).map((x) => x.replace(/\s+/g, " ").trim());
 const statsEqual = (a, b) => {
@@ -219,115 +263,134 @@ function layoutRadial(entries, linkMap, idSet) {
 }
 
 // Map ascendancy name -> base class name from tree.classes.
-const classByAsc = new Map();
-for (const cls of tree.classes ?? []) {
-  for (const asc of cls.ascendancies ?? []) classByAsc.set(asc.name, cls.name);
-}
-
-// Index previous version's ascendancy nodes by ascendancyName for diffing.
-const prevByAsc = new Map();
-if (prevTree) {
-  for (const [id, n] of Object.entries(prevTree.nodes)) {
-    if (!n.ascendancyName || !n.name) continue;
-    if (!prevByAsc.has(n.ascendancyName)) prevByAsc.set(n.ascendancyName, new Map());
-    prevByAsc.get(n.ascendancyName).set(Number(id), {
-      id: Number(id),
-      name: n.name,
-      kind: n.isAscendancyStart ? "x" : n.isNotable ? "n" : "s",
-      stats: normStats(n.stats),
-    });
+/** Every ascendancy's layout, diffed against prevTree when there is one. */
+function buildAscendancies(tree, links, prevTree) {
+  const classByAsc = new Map();
+  for (const cls of tree.classes ?? []) {
+    for (const asc of cls.ascendancies ?? []) classByAsc.set(asc.name, cls.name);
   }
-}
 
-const byAsc = new Map();
-for (const [id, n] of Object.entries(tree.nodes)) {
-  if (!n.ascendancyName || !n.name) continue;
-  if (!byAsc.has(n.ascendancyName)) byAsc.set(n.ascendancyName, []);
-  byAsc.get(n.ascendancyName).push({ id: Number(id), raw: n, pos: nodePos(tree, n) });
-}
+  // Index previous version's ascendancy nodes by ascendancyName for diffing.
+  const prevByAsc = new Map();
+  if (prevTree) {
+    for (const [id, n] of Object.entries(prevTree.nodes)) {
+      if (!n.ascendancyName || !n.name) continue;
+      if (!prevByAsc.has(n.ascendancyName)) prevByAsc.set(n.ascendancyName, new Map());
+      prevByAsc.get(n.ascendancyName).set(Number(id), {
+        id: Number(id),
+        name: n.name,
+        kind: n.isAscendancyStart ? "x" : n.isNotable ? "n" : "s",
+        stats: normStats(n.stats),
+      });
+    }
+  }
 
-const ascendancies = [];
-for (const [ascName, entries] of [...byAsc.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-  const idSet = new Set(entries.map((e) => e.id));
-  const radialPos = layoutRadial(entries, links, idSet);
+  const byAsc = new Map();
+  for (const [id, n] of Object.entries(tree.nodes)) {
+    if (!n.ascendancyName || !n.name) continue;
+    if (!byAsc.has(n.ascendancyName)) byAsc.set(n.ascendancyName, []);
+    byAsc.get(n.ascendancyName).push({ id: Number(id), raw: n, pos: nodePos(tree, n) });
+  }
 
-  const prevMap = prevByAsc.get(ascName);
-  const isNew = prevTree ? !prevMap : false;
-  const matchedPrevIds = new Set();
+  const ascendancies = [];
+  for (const [ascName, entries] of [...byAsc.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const idSet = new Set(entries.map((e) => e.id));
+    const radialPos = layoutRadial(entries, links, idSet);
 
-  const ascNodes = entries.map(({ id, raw }) => {
-    const kind = raw.isAscendancyStart ? "x" : raw.isNotable ? "n" : "s";
-    const stats = normStats(raw.stats);
-    const nodeLinks = [...(links.get(id) ?? [])].filter((to) => idSet.has(to));
-    let change;
-    let prevStats;
-    if (prevTree && !isNew && kind !== "x") {
-      let prev = prevMap.get(id);
-      // Fallback match by exact notable name if PoB reassigned the node id.
-      if (!prev && kind === "n") {
-        prev = [...prevMap.values()].find((p) => p.kind === "n" && p.name === raw.name && !matchedPrevIds.has(p.id));
+    const prevMap = prevByAsc.get(ascName);
+    const isNew = prevTree ? !prevMap : false;
+    const matchedPrevIds = new Set();
+
+    const ascNodes = entries.map(({ id, raw }) => {
+      const kind = raw.isAscendancyStart ? "x" : raw.isNotable ? "n" : "s";
+      const stats = normStats(raw.stats);
+      const nodeLinks = [...(links.get(id) ?? [])].filter((to) => idSet.has(to));
+      let change;
+      let prevStats;
+      if (prevTree && !isNew && kind !== "x") {
+        let prev = prevMap.get(id);
+        // Fallback match by exact notable name if PoB reassigned the node id.
+        if (!prev && kind === "n") {
+          prev = [...prevMap.values()].find((p) => p.kind === "n" && p.name === raw.name && !matchedPrevIds.has(p.id));
+        }
+        if (!prev) {
+          change = "new";
+        } else {
+          matchedPrevIds.add(prev.id);
+          if (!statsEqual(stats, prev.stats)) {
+            change = "reworked";
+            prevStats = prev.stats;
+          }
+        }
       }
-      if (!prev) {
-        change = "new";
-      } else {
-        matchedPrevIds.add(prev.id);
-        if (!statsEqual(stats, prev.stats)) {
-          change = "reworked";
-          prevStats = prev.stats;
+      const p = radialPos.get(id) ?? { x: 500, y: 500 };
+      return {
+        id,
+        name: raw.name,
+        kind,
+        x: p.x,
+        y: p.y,
+        ...(iconWebp(raw.icon) ? { icon: iconWebp(raw.icon) } : {}),
+        stats,
+        links: nodeLinks,
+        ...(change ? { change } : {}),
+        ...(prevStats ? { prevStats } : {}),
+      };
+    });
+
+    // Collect removed notables from prevVersion so players see what was cut.
+    const removed = [];
+    if (prevMap) {
+      const curNames = new Set(ascNodes.filter((n) => n.kind === "n").map((n) => n.name));
+      for (const p of prevMap.values()) {
+        if (p.kind === "n" && !matchedPrevIds.has(p.id) && !curNames.has(p.name)) {
+          removed.push({ name: p.name, kind: "n", stats: p.stats });
         }
       }
     }
-    const p = radialPos.get(id) ?? { x: 500, y: 500 };
-    return {
-      id,
-      name: raw.name,
-      kind,
-      x: p.x,
-      y: p.y,
-      ...(iconWebp(raw.icon) ? { icon: iconWebp(raw.icon) } : {}),
-      stats,
-      links: nodeLinks,
-      ...(change ? { change } : {}),
-      ...(prevStats ? { prevStats } : {}),
-    };
-  });
 
-  // Collect removed notables from prevVersion so players see what was cut.
-  const removed = [];
-  if (prevMap) {
-    const curNames = new Set(ascNodes.filter((n) => n.kind === "n").map((n) => n.name));
-    for (const p of prevMap.values()) {
-      if (p.kind === "n" && !matchedPrevIds.has(p.id) && !curNames.has(p.name)) {
-        removed.push({ name: p.name, kind: "n", stats: p.stats });
-      }
-    }
+    const changedNotables =
+      ascNodes.filter((n) => n.kind === "n" && n.change).length + removed.length;
+
+    ascendancies.push({
+      name: ascName,
+      className: classByAsc.get(ascName) ?? "Other",
+      ...(isNew ? { isNew: true } : {}),
+      changedNotables,
+      nodes: ascNodes,
+      ...(removed.length ? { removed } : {}),
+    });
   }
 
-  const changedNotables =
-    ascNodes.filter((n) => n.kind === "n" && n.change).length + removed.length;
-
-  ascendancies.push({
-    name: ascName,
-    className: classByAsc.get(ascName) ?? "Other",
-    ...(isNew ? { isNew: true } : {}),
-    changedNotables,
-    nodes: ascNodes,
-    ...(removed.length ? { removed } : {}),
-  });
+  return ascendancies;
 }
 
-writeFileSync(
-  join(ROOT, "public", "data", "ascendancies.json"),
-  JSON.stringify({
-    source: `https://github.com/${REPO}`,
-    licence: "MIT",
-    version,
-    ...(prevVersion && prevTree ? { prevVersion } : {}),
-    built,
-    ascendancies,
-  }),
-);
-const changedAscs = ascendancies.filter((a) => a.isNew || a.changedNotables > 0).length;
-console.log(
-  `ascendancies ${version} (vs ${prevVersion ?? "none"}): ${ascendancies.length} trees (${changedAscs} new or reworked)`,
-);
+const built = new Date().toISOString().slice(0, 10);
+const count = (nodes, k) => Object.values(nodes).filter((n) => n[1] === k).length;
+// The newest patch is tree.json; the one before stays as tree-<version>.json so players can switch
+// back (the Tree tab's patch switch) while a new patch is announced but not yet live.
+const outputs = [{ t: tree, tag, version, file: "tree.json", ascFile: "ascendancies.json", prev: prevTree }];
+if (prevTree) outputs.push({ t: prevTree, tag: prevTag, version: prevVersion, file: `tree-${prevVersion}.json`, ascFile: `ascendancies-${prevVersion}.json` });
+for (const o of outputs) {
+  const { nodes, edges, classes, links } = buildTree(o.t);
+  const others = outputs.filter((x) => x !== o).map((x) => x.version);
+  writeFileSync(
+    join(ROOT, "public", "data", o.file),
+    JSON.stringify({ source: SOURCE, export: o.tag, version: o.version, versions: [version, ...(prevVersion ? [prevVersion] : [])], built, nodes, edges, classes }),
+  );
+  console.log(`${o.file} ${o.version} (${o.tag}): ${Object.keys(nodes).length} nodes (${count(nodes, "k")} keystones, ${count(nodes, "n")} notables)`);
+  const ascendancies = buildAscendancies(o.t, links, o.prev);
+  writeFileSync(
+    join(ROOT, "public", "data", o.ascFile),
+    JSON.stringify({
+      source: SOURCE,
+      export: o.tag,
+      version: o.version,
+      ...(o.prev ? { prevVersion, prevExport: prevTag } : {}),
+      built,
+      ascendancies,
+    }),
+  );
+  const changedAscs = ascendancies.filter((a) => a.isNew || a.changedNotables > 0).length;
+  console.log(`${o.ascFile} ${o.version}${o.prev ? ` (vs ${prevVersion})` : ""}: ${ascendancies.length} trees (${changedAscs} new or reworked)`);
+}

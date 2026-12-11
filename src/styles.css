@@ -3014,7 +3014,22 @@ button.row-head {
 }
 
 /* Main tree / weapon set I / II: where clicks spend points. */
+.tree-group-label {
+  font: 500 12px/1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.tree-patch,
+.tree-spend {
+  align-items: center;
+  gap: 8px;
+}
+
 .tree-modes {
+  flex-wrap: nowrap;
   gap: 0;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
@@ -3625,4 +3640,15 @@ button.row-head {
 
 .overlay-change:hover {
   background: var(--raise);
+}
+
+@media (max-width: 520px) {
+  /* Phones: the three weapon buttons stay on one line. */
+  .tree-spend .tree-group-label {
+    display: none;
+  }
+  .tree-mode {
+    padding-inline: 10px;
+    white-space: nowrap;
+  }
 }

@@ -16,8 +16,9 @@ const RADIUS: Record<string, number> = { s: 46, a: 46, n: 70, j: 70, k: 100, c: 
 const ART_SCALE = 2;
 /** How much of its frame a node's icon fills, as in game. */
 const ICON_FRAC: Record<string, number> = { s: 0.66, a: 0.66, n: 0.7, j: 0.62, k: 0.64 };
-/** Below this many pixels across, a node is a plain dot: art would only be noise. */
-const ART_MIN_PX = 9;
+/** Below this many pixels across, a node is a plain dot. Kept low so the game art shows from a
+ * medium zoom: at 9 the tree looked like plain rings until zoomed far in. */
+const ART_MIN_PX = 5;
 const MIN_PX: Record<string, number> = { s: 1.1, a: 1.1, n: 2.4, j: 2.6, k: 4, c: 6 };
 const ASC_R: Record<string, number> = { x: 66, n: 58, s: 34 };
 
@@ -247,7 +248,10 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
     const rings: { n: PassiveNode; r: number; color: string; dash?: boolean; width: number }[] = [];
     const art = p.art;
     const pictures: { n: PassiveNode; frame: string; alpha: number; lit: boolean }[] = [];
-    const radius = (n: PassiveNode) => Math.max(RADIUS[n.kind] ?? 22, (MIN_PX[n.kind] ?? 1) * px);
+    // On a narrow canvas (a phone) the whole tree fits in fewer pixels, so the smallest a node may
+    // be drawn shrinks too: otherwise the zoomed-out tree turns into overlapping blobs.
+    const minScale = Math.min(1, Math.max(0.4, w / 900));
+    const radius = (n: PassiveNode) => Math.max(RADIUS[n.kind] ?? 22, (MIN_PX[n.kind] ?? 1) * minScale * px);
     for (const n of nodeList) {
       if (!inView(n.x, n.y)) continue;
       const r = radius(n);
@@ -255,7 +259,7 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
       const locked = p.ascendancyLocked?.(n.id) ?? false;
       const dim = (searching && !p.matches!.has(n.id)) || locked;
       const alpha = dim ? 0.35 : 1;
-      const w = Math.max(big ? 6 : 4, (big ? 1.4 : 1) * px);
+      const lw = Math.max(big ? 6 : 4, (big ? 1.4 : 1) * minScale * px);
       let look: Look;
       const a = allocA(n.id);
       const b = allocB(n.id);
@@ -282,21 +286,21 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
         look = { fill: C.sunk, stroke: on(n.id) ? C.gold : C.faint, width: Math.max(8, 1.6 * px), alpha };
       } else if (cmp && (a || b)) {
         const color = a && b ? C.text : a ? C.gold : C.other;
-        look = { fill: big ? C.raise : color, stroke: color, width: w, alpha };
+        look = { fill: big ? C.raise : color, stroke: color, width: lw, alpha };
       } else if (on(n.id)) {
         const sc = setColor(n.id) ?? C.gold;
-        look = rem?.has(n.id) ? { fill: big ? C.raise : C.red, stroke: C.red, width: w, alpha } : { fill: big ? C.goldDim : sc, stroke: sc, width: w, alpha };
+        look = rem?.has(n.id) ? { fill: big ? C.raise : C.red, stroke: C.red, width: lw, alpha } : { fill: big ? C.goldDim : sc, stroke: sc, width: lw, alpha };
       } else if (add?.has(n.id)) {
-        look = { fill: big ? C.raise : C.goldDim, stroke: C.gold, width: w, alpha };
+        look = { fill: big ? C.raise : C.goldDim, stroke: C.gold, width: lw, alpha };
       } else if ((RADIUS[n.kind] ?? 22) * s < 3) {
         // Too small to show a ring: a plain dot reads cleaner from far out.
         const dot = big ? C.faint : C.lineStrong;
-        look = { fill: dot, stroke: dot, width: w, alpha };
+        look = { fill: dot, stroke: dot, width: lw, alpha };
       } else {
-        look = { fill: C.raise, stroke: n.kind === "k" ? C.muted : big ? C.faint : n.kind === "a" ? C.faint : C.lineStrong, width: w, alpha };
+        look = { fill: C.raise, stroke: n.kind === "k" ? C.muted : big ? C.faint : n.kind === "a" ? C.faint : C.lineStrong, width: lw, alpha };
       }
       put(look, n, r);
-      if (n.kind === "k") rings.push({ n, r: r * 0.72, color: look.stroke, width: w * 0.7 });
+      if (n.kind === "k") rings.push({ n, r: r * 0.72, color: look.stroke, width: lw * 0.7 });
       if (searching && p.matches!.has(n.id)) rings.push({ n, r: r + Math.max(10, 4 * px), color: C.gold, width: Math.max(6, 2 * px) });
       if (n.id === p.hovered || n.id === p.selected) rings.push({ n, r: r + Math.max(8, 3 * px), color: C.text, width: Math.max(5, 1.5 * px) });
     }
@@ -442,6 +446,8 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
     const toScreen = (x: number, y: number) => ({ x: (x - cx) * s + w / 2, y: (y - cy) * s + h / 2 });
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
+    // Class names, recorded so the ascendancy's name doesn't land on top of one.
+    const placed: { x: number; y: number; w: number }[] = [];
     const label = (text: string, x: number, y: number, font: string, color: string) => {
       ctx.font = font;
       ctx.lineWidth = 3;
@@ -476,11 +482,19 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
       // Inward, towards the ascendancy, where no lines run.
       const len = Math.hypot(n.x, n.y) || 1;
       const off = radius(n) * s + 12;
-      label(names.join(" · ").toUpperCase(), pt.x - (n.x / len) * off, pt.y - (n.y / len) * off - 7, "500 13px Oswald, Arial Narrow, sans-serif", id === p.start ? C.gold : C.faint);
+      const text = names.join(" · ").toUpperCase();
+      const lx = pt.x - (n.x / len) * off;
+      const ly = pt.y - (n.y / len) * off - 7;
+      label(text, lx, ly, "500 13px Oswald, Arial Narrow, sans-serif", id === p.start ? C.gold : C.faint);
+      placed.push({ x: lx, y: ly, w: ctx.measureText(text).width });
     }
     if (asc) {
       const pt = toScreen(0, -ASC_RADIUS);
-      if (s * ASC_RADIUS > 60) label(asc.name.toUpperCase(), pt.x, pt.y + 10, "500 14px Oswald, Arial Narrow, sans-serif", C.muted);
+      const name = asc.name.toUpperCase();
+      ctx.font = "500 14px Oswald, Arial Narrow, sans-serif";
+      const nw = ctx.measureText(name).width;
+      const clash = placed.some((b) => Math.abs(b.y - (pt.y + 10)) < 18 && Math.abs(b.x - pt.x) < (b.w + nw) / 2 + 6);
+      if (s * ASC_RADIUS > 60 && !clash) label(name, pt.x, pt.y + 10, "500 14px Oswald, Arial Narrow, sans-serif", C.muted);
       if (s >= 0.12) {
         for (const n of asc.nodes) {
           if (n.kind !== "n") continue;
