@@ -159,3 +159,31 @@ test("the Worker reads maxroll's guide list rows", async () => {
     globalThis.fetch = realFetch;
   }
 });
+
+test("the main skill is never a buff, even with the most supports", async () => {
+  const utility = new Set(JSON.parse(readFileSync("public/data/gem-ids.json", "utf8")).utility as string[]);
+  const gem = (id: string) => ({ id, level: 1, quality: 0 });
+  const p: Planner = {
+    id: "dag12345",
+    name: "The Dagger Shadow Leveling Guide",
+    profiles: [
+      {
+        name: "Endgame",
+        ascendancy: "Shadow1",
+        passives: [],
+        steps: [
+          {
+            name: "",
+            groups: [
+              [gem("Metadata/Items/Gems/SkillGemBoneshatter"), gem("Metadata/Items/Gems/SupportGemConcentratedEffect")],
+              [gem("Metadata/Items/Gems/SkillGemGhostDance"), gem("Metadata/Items/Gems/SupportGemConcentratedEffect"), gem("Metadata/Items/Gems/SupportGemMartialTempo")],
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  assert.ok(gemNames.SkillGemGhostDance, "Ghost Dance has a game id");
+  const b = parseBuild(await decodePobCode(await encodePobCode(plannerToXml(p, gemNames, tree.nodes, tree.version, "x", utility))));
+  assert.equal(b.mainSkill, "Boneshatter");
+});

@@ -110,7 +110,14 @@ export function replayPassives(ops: PassiveOp[], tree: Tree, limit = Infinity): 
 const pointsAt = (level: number, actsDone: number) => Math.max(0, level - 1) + 2 * actsDone;
 
 /** The planner as PoB XML. `gemNames` maps the game's gem ids to names; `tree` tells ascendancy nodes apart. */
-export function plannerToXml(p: Planner, gemNames: Record<string, string>, tree: Tree, treeVersion: string, source: string): string {
+export function plannerToXml(
+  p: Planner,
+  gemNames: Record<string, string>,
+  tree: Tree,
+  treeVersion: string,
+  source: string,
+  utility: ReadonlySet<string> = new Set(),
+): string {
   type Stage = {
     title: string;
     nodes: number[];
@@ -170,7 +177,7 @@ export function plannerToXml(p: Planner, gemNames: Record<string, string>, tree:
   const level = p.profiles[0]?.level ?? 1;
   // The main skill comes from the last stage that lists gems (an endgame tree may list none).
   const lastWithGems = Math.max(0, stages.findLastIndex((s) => s.groups.some((g) => g.some((x) => gemNames[gemKey(x.id)]))));
-  const main = mainGroup(p, stages[lastWithGems]?.groups ?? [], gemNames);
+  const main = mainGroup(p, stages[lastWithGems]?.groups ?? [], gemNames, utility);
   return `<PathOfBuilding2>
 <Build className="${esc(asc.className ?? "")}" ascendClassName="${esc(asc.ascendancy ?? "None")}" level="${level}" mainSocketGroup="${main + 1}"/>
 <Tree activeSpec="1">${stages.map((s) => specXml(s, treeVersion)).join("")}</Tree>
@@ -199,7 +206,12 @@ function specXml(s: { title: string; nodes: number[]; sets: Record<number, 1 | 2
  * The main skill's group in the last stage: the one whose skill the planner is named after
  * ("Boneshatter Titan Leveling"), else the one with the most supports.
  */
-function mainGroup(p: Planner, groups: Planner["profiles"][number]["steps"][number]["groups"], gemNames: Record<string, string>): number {
+function mainGroup(
+  p: Planner,
+  groups: Planner["profiles"][number]["steps"][number]["groups"],
+  gemNames: Record<string, string>,
+  utility: ReadonlySet<string>,
+): number {
   // Only groups that make a <Skill> count, so indexes match the XML.
   const kept = groups.filter((g) => g.some((x) => gemNames[gemKey(x.id)]));
   const title = p.name.toLowerCase();
@@ -208,11 +220,13 @@ function mainGroup(p: Planner, groups: Planner["profiles"][number]["steps"][numb
     return skill && title.includes(skill.toLowerCase());
   });
   if (named >= 0) return named;
-  let best = 0;
+  // Else the most-supported group whose skill isn't a buff, aura, herald or warcry.
+  let best = -1;
   kept.forEach((g, i) => {
-    if (g.length > (kept[best]?.length ?? 0)) best = i;
+    if (utility.has(gemNames[gemKey(g[0]?.id ?? "")] ?? "")) return;
+    if (best < 0 || g.length > kept[best].length) best = i;
   });
-  return best;
+  return Math.max(best, 0);
 }
 
 /** PoB's code format: zlib-deflated XML in URL-safe base64. */
@@ -234,7 +248,7 @@ async function getJson<T>(url: string, what: string): Promise<T> {
 /** A PoB code from a maxroll guide or planner link. */
 export async function codeFromMaxroll(
   link: { planner: string } | { guide: string },
-  load: { tree: () => Promise<{ version: string; nodes: Tree }>; gemNames: () => Promise<Record<string, string>> },
+  load: { tree: () => Promise<{ version: string; nodes: Tree }>; gemNames: () => Promise<{ ids: Record<string, string>; utility?: string[] }> },
 ): Promise<{ code: string; source: string }> {
   let id: string;
   let source: string;
@@ -247,6 +261,6 @@ export async function codeFromMaxroll(
     id = link.planner;
     source = `https://maxroll.gg/poe2/planner/${id}`;
   }
-  const [planner, tree, gemNames] = await Promise.all([getJson<Planner>(`/api/maxroll/planner/${id}`, "planner"), load.tree(), load.gemNames()]);
-  return { code: await encodePobCode(plannerToXml(planner, gemNames, tree.nodes, tree.version, source)), source };
+  const [planner, tree, gems] = await Promise.all([getJson<Planner>(`/api/maxroll/planner/${id}`, "planner"), load.tree(), load.gemNames()]);
+  return { code: await encodePobCode(plannerToXml(planner, gems.ids, tree.nodes, tree.version, source, new Set(gems.utility ?? []))), source };
 }
