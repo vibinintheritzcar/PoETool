@@ -3,8 +3,12 @@
 // PC. It never holds the OpenRouter key, nor this browser's link to the overlay.
 
 const APP = "exile-companion";
-/** Kept out: the key and connect state stay on the device; the overlay link is per browser. */
-const SKIP = new Set(["ec.ai.key", "ec.ai.pkce", "ec.bridge"]);
+/**
+ * Kept out: the key and connect state stay on the device, and so does "Free models only", which
+ * belongs to that key (a restore must never switch it off while the key stays); the overlay link
+ * is per browser.
+ */
+const SKIP = new Set(["ec.ai.key", "ec.ai.pkce", "ec.ai.freeOnly", "ec.bridge"]);
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 
 type Store = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;

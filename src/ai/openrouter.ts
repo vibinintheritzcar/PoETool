@@ -17,6 +17,8 @@ export const FREE_DEFAULT_MODEL = "meta/muse-ember-1.1:free";
 
 export class AiError extends Error {}
 export class CreditError extends AiError {}
+/** Free models only is on and the chosen model isn't free (or can't be shown to be): nothing was sent. */
+export class FreeOnlyError extends CreditError {}
 
 // ---- Key ----
 
@@ -195,9 +197,15 @@ export function groupModels(list: ModelInfo[]): { free: ModelInfo[]; paid: Model
 }
 
 let models: Promise<ModelInfo[]> | undefined;
+let modelsAt = 0;
 
-/** Models that can use tools: includes free, limited-time free ($0) and paid models. */
-export function loadModels(): Promise<ModelInfo[]> {
+/**
+ * Models that can use tools: includes free, limited-time free ($0) and paid models. Kept for the
+ * page's life unless `maxAgeMs` asks for a fresher list (prices change: a free promotion ends).
+ */
+export function loadModels(maxAgeMs = Infinity): Promise<ModelInfo[]> {
+  if (models && Date.now() - modelsAt > maxAgeMs) models = undefined;
+  if (!models) modelsAt = Date.now();
   models ??= fetch(`${API}/models`)
     .then((r) => r.json())
     .then((d: { data: { id: string; name: string; pricing?: { prompt?: string; completion?: string }; supported_parameters?: string[]; architecture?: { input_modalities?: string[] } }[] }) =>
@@ -253,13 +261,44 @@ export const setModel = (id: string) => {
 /** Selects the best available free tool-capable model (falling back to FREE_DEFAULT_MODEL). */
 export async function pickFreeModel(): Promise<string> {
   try {
-    const list = await loadModels();
-    const best = groupModels(list).free[0]?.id ?? FREE_DEFAULT_MODEL;
+    const list = await loadModels(PRICE_CHECK_AGE);
+    // Priced at $0 right now first: a `:free` name whose price changed would fail the free-only check.
+    const free = groupModels(list).free;
+    const best = (free.find(costsNothing) ?? free[0])?.id ?? FREE_DEFAULT_MODEL;
     setModel(best);
     return best;
   } catch {
     setModel(FREE_DEFAULT_MODEL);
     return FREE_DEFAULT_MODEL;
+  }
+}
+
+// ---- Free-only guard ----
+
+/** How old the price list may be when free-only checks a request. */
+const PRICE_CHECK_AGE = 5 * 60 * 1000;
+
+/** $0 for both prompt and answer, by the price OpenRouter lists now (a `:free` name alone isn't enough). */
+export const costsNothing = (m: ModelInfo | undefined) => !!m && m.inPrice === 0 && m.outPrice === 0;
+
+/**
+ * With "Free models only" on, every request is checked here before it goes out: the model must be
+ * in OpenRouter's current list at $0. Unknown model, unknown price or no list: nothing is sent.
+ */
+export async function checkFreeOnly(model: string, list: () => Promise<ModelInfo[]> = () => loadModels(PRICE_CHECK_AGE)): Promise<void> {
+  if (!isFreeOnly()) return;
+  let found: ModelInfo | undefined;
+  try {
+    found = (await list()).find((m) => m.id === model);
+  } catch {
+    throw new FreeOnlyError("Free models only is on, and OpenRouter's price list couldn't be checked, so nothing was sent. Try again in a moment.");
+  }
+  if (!costsNothing(found)) {
+    throw new FreeOnlyError(
+      found
+        ? `Free models only is on, and ${found.name} isn't free right now, so nothing was sent. Switch to a free model.`
+        : `Free models only is on, and ${model} isn't a free model OpenRouter lists right now, so nothing was sent. Switch to a free model.`,
+    );
   }
 }
 
@@ -293,6 +332,8 @@ export interface Completion {
 export async function complete(messages: Message[], opts: { tools?: ToolSpec[]; json?: boolean; signal?: AbortSignal } = {}): Promise<Completion> {
   const key = getKey();
   if (!key) throw new AiError("Connect your OpenRouter account first.");
+  const model = getModel();
+  await checkFreeOnly(model);
   const res = await fetch(`${API}/chat/completions`, {
     method: "POST",
     redirect: "error",
@@ -304,7 +345,7 @@ export async function complete(messages: Message[], opts: { tools?: ToolSpec[]; 
       "X-Title": "Exile Companion",
     },
     body: JSON.stringify({
-      model: getModel(),
+      model,
       messages,
       tools: opts.tools?.length ? opts.tools : undefined,
       response_format: opts.json ? { type: "json_object" } : undefined,

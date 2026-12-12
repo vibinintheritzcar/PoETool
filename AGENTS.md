@@ -115,7 +115,7 @@ cd overlay && npm install && npm run dev   # the Windows overlay (needs Rust); s
 - M1 Loot + Ask: built. Connect your own OpenRouter key (default model
   `deepseek/deepseek-v4.1-flash-1017`, changeable in chat settings), character card filled by the
   chat or by hand, Loot verdict + poe.ninja price + trade link for a pasted item, stash screenshots
-  sent to the chat, chat with wiki/price/gem/item lookups shown as cards.
+  sent to the chat, chat with wiki/price/gem/item lookups shown as cards. "Free models only" (`ec.ai.freeOnly`, device-local: never in backups) is enforced at request time: `complete()` calls `checkFreeOnly`, which refuses (`FreeOnlyError`, nothing sent) unless the model is in OpenRouter's current list (at most 5 minutes old) at $0 for prompt and answer; unknown model or no list fails closed.
 - Maxroll versions (roadmap item 4, 2026-12-11): a guide with alternative builds (a profile's passive trees for the same level, or sibling endgame profiles) shows a **Version** switch above the stages; the stage follows the level within it (`version` in `ec.build`). The Tree tab's guide route reads only that version (`versionView` in `useGuideBuild`). Most maxroll profiles are steps, not versions: see D12. Checked against all 51 maxroll PoE2 guides; browser-checked with Shield Wall Warbringer and Boneshatter Titan.
 - M2 Build: built (D3: started before guild feedback, on the owner's call). Paste a guide's PoB code
   or pobb.in link; the tab picks the stage from the character's level and shows gems still to get,
