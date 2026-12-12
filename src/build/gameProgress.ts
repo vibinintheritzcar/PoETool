@@ -55,18 +55,34 @@ export function gameNodes(passives: string[], ids: TreeIds, tree: Tree): { nodes
 }
 
 /**
- * Ticks the guide passives the game says are taken. Ticks the log made before and no longer
- * holds (after a respec) come off; ticks the player made by hand stay.
+ * Ticks the guide passives the game says are taken. Only ticks the log itself added (`added`) can
+ * come off again: after a respec, or when the log is now about another character. Ticks the player
+ * made by hand stay, even once the log has seen the same passive.
  */
 export function gameTicks(state: BuildState, name: string, nodes: number[], complete: boolean): Partial<BuildState> | undefined {
   const keys = nodes.map((n) => `node:${n}`);
-  const before = state.game?.name === name ? state.game.nodes : [];
-  // Without the whole tree (the log started mid-way), nothing comes off: only what's seen is added.
-  const drop = complete ? new Set(before.filter((k) => !keys.includes(k))) : new Set<string>();
-  const ticks = [...state.ticks.filter((t) => !drop.has(t))];
-  for (const k of keys) if (!ticks.includes(k)) ticks.push(k);
-  const game = { name, nodes: complete ? keys : [...new Set([...before, ...keys])] };
-  const same = ticks.length === state.ticks.length && ticks.every((t, i) => t === state.ticks[i]) && state.game?.name === name && game.nodes.join() === state.game.nodes.join();
+  const prev = state.game;
+  const sameChar = prev?.name === name;
+  // Saved before `added` existed: everything the log had seen counts as its own.
+  const owned = prev ? (prev.added ?? prev.nodes) : [];
+  // Another character's log ticks never belong to this one; a respec takes back what's no longer taken.
+  // Without the whole tree (the log started mid-way), nothing of this character's comes off.
+  const drop = new Set(!sameChar ? owned : complete ? owned.filter((k) => !keys.includes(k)) : []);
+  const ticks = state.ticks.filter((t) => !drop.has(t));
+  const added = owned.filter((k) => !drop.has(k));
+  for (const k of keys) {
+    if (ticks.includes(k)) continue;
+    ticks.push(k);
+    added.push(k);
+  }
+  const before = sameChar ? prev.nodes : [];
+  const game = { name, nodes: complete ? keys : [...new Set([...before, ...keys])], added: [...new Set(added)].filter((k) => ticks.includes(k)) };
+  const same =
+    sameChar &&
+    ticks.length === state.ticks.length &&
+    ticks.every((t, i) => t === state.ticks[i]) &&
+    game.nodes.join() === prev.nodes.join() &&
+    game.added.join() === (prev.added ?? prev.nodes).join();
   return same ? undefined : { ticks, game };
 }
 
