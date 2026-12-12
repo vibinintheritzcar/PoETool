@@ -337,3 +337,16 @@ The owner asked for an update button instead of downloading a new installer each
   password are repo secrets; the owner keeps the only readable copy (`%USERPROFILE%\.tauri`).
 - The release workflow signs the installer and publishes `latest.json` with it.
 - 0.6.0 is the first version with the updater, so players on 0.5 or older install it by hand once.
+## D22. Progress from the game's log (2026-12-11)
+The owner asked whether the overlay could track progress in the open game, and said to build it.
+
+- The game's log (`logs/Client.txt`, already read for level-ups: D19) also records each passive
+  taken by the game's own name, full respecs, and each area entered. The overlay reads those too,
+  and the end of what's already in the log when it starts, so passives taken before count.
+- The companion page ticks the guide's passives (a respec takes back only the log's ticks, never
+  the player's own), keeps an "In game: <name>" loadout on the Tree tab that the guide is compared
+  with, and sets the card's "Where" to the act or Maps.
+- Only for the card's character: another character's lines change nothing. Passive lines don't
+  name the character, so they count for the one whose level-up came last.
+- Not in the log, so not tracked: gems, gear, quests, and refunding single passives.
+- Reading the log stays passive: nothing is sent to the game or leaves the PC.

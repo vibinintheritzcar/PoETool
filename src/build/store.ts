@@ -15,6 +15,8 @@ export interface BuildState {
   ticks: string[];
   /** For a ticked passive: the ticks that tick added on the way to it, so unticking takes them back. */
   via?: Record<string, string[]>;
+  /** Passive ticks the game's log made (D22), for which character, so a respec can take them back. */
+  game?: { name: string; nodes: string[] };
 }
 
 const KEY = "ec.build";

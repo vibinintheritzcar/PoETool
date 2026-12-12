@@ -12,6 +12,8 @@ export const OVERLAY_CAPTURE_EVENT = "ec-overlay-capture";
 export const OVERLAY_SHOT_EVENT = "ec-overlay-shot";
 /** …and a level-up read from the game's log (companion window only). */
 export const OVERLAY_LEVEL_EVENT = "ec-overlay-level";
+/** What the game's log says about the character being played: passives, area (D22). */
+export const OVERLAY_PROGRESS_EVENT = "ec-overlay-progress";
 
 /**
  * The item hotkey copies the hovered item; the companion hotkey shows or hides the companion
