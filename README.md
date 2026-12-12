@@ -25,12 +25,14 @@ Exile Companion brings the tabs players usually juggle between maps into one qui
 
 | Tab | What it does |
 |---|---|
-| **Loot** | Paste any item (`Ctrl+C` → `Ctrl+V`, or `Ctrl+Alt+C` for mod tiers), drop a stash screenshot, or press your overlay hotkey in game. Shows the game-accurate tooltip + 2D art, live [poe.ninja](https://poe.ninja/poe2) price & 7-day trend, official trade search link, recent item history, and an AI keep/sell/equip verdict tailored to your character. |
-| **Build** | Paste any Path of Building code or `pobb.in` link. Tracks your current stage's missing gems, nearest passive notables & keystones, and guide gear against your character (or your own PoB export). |
-| **Tree** | The whole passive tree with the game's art: search, click to allocate along the shortest path, refunds that never orphan nodes, weapon set points, named loadouts imported from PoB, and a compare view. Switch between the 1.0 and 0.5 trees. |
-| **Ascendancies** | Interactive browser for every **PoE2 ascendancy tree** with automatic patch-over-patch **New / Reworked / Removed** diffs (comparing `0.5 → 1.0`), a persisted 8-point shortest-path planner, and shareable `#/ascendancies/<slug>` links. |
-| **Plan** | Type how long you have and what you want (*"An hour, I want currency"*). Generates a timed session checklist with priced sell/buy targets from current league prices. |
-| **Ask anything** | Always-on chat panel that looks up live poe.ninja prices, the PoE2 wiki snapshot, gems, base/unique items, ascendancy reworks, and your active build guide. |
+| **Loot** | Paste any item (`Ctrl+C` → `Ctrl+V`), drop a stash screenshot, or press your overlay hotkey in game. Shows the game-accurate tooltip + 2D art, mod tiers and roll ranges (even on a plain `Ctrl+C`), the [poe.ninja](https://poe.ninja/poe2) price & 7-day trend for the league you picked, an official trade search link, recent items, and an AI keep/sell/equip verdict for your character. |
+| **Build** | Load a guide from a Path of Building code, a `pobb.in` link, a **maxroll** guide or planner link, or the game's own **build planner files** (`.build`, or the zip a guide site gives). Shows the stage that fits your level: gems still to get, the next notables & keystones, and the guide's gear. Pick a **Version** when a guide offers alternatives, compare with your own PoB, tick things off, or **See it on the tree**. |
+| **Tree** | The whole passive tree with the game's art: search, click to allocate along the shortest path, refunds that never orphan nodes, weapon set points, attribute picks, jewels (radius effects included), a **Campaign bonuses** checklist, the guide's route with a level slider, named loadouts with backups, and a compare view. Switch between the 1.0 and 0.5 trees. |
+| **Ascendancies** | Every **PoE2 ascendancy tree** with automatic patch-over-patch **New / Reworked / Removed** diffs (`0.5 → 1.0`), an 8-point planner (Master at Arms' skill choice included), and shareable `#/ascendancies/<slug>` links. |
+| **Plan** | Type how long you have and what you want (*"An hour, I want currency"*). Get a timed session checklist with priced sell/buy targets from current league prices. |
+| **Ask anything** | A chat on every tab that looks up poe.ninja prices, the PoE2 wiki snapshot, gems, items, passives, ascendancy reworks, your build guide and your tree, and can **find a build on maxroll** for you. |
+
+**Save and sync** (top bar) backs everything up to a file, restores it, or carries your character, league, guide and ascendancy plans to a phone with a QR code. **Report a bug** sends a report straight to this repository's issues, no sign-in needed.
 
 ---
 
@@ -46,14 +48,14 @@ A chat on every tab. It looks up prices, the wiki, gems and items, and shows the
 </p>
 
 ### Build guide tracker
-Paste a guide's PoB code or a pobb.in link. The tab shows the next passives to take, the gems you still need and the guide's gear, for the stage that fits your level.
+Paste a guide's PoB code, a pobb.in or maxroll link, or drop the game's build planner files. The tab shows the next passives to take, the gems you still need and the guide's gear, for the stage that fits your level. With the Windows companion running, passives you take in game tick themselves off.
 
 <p align="center">
   <img src="docs/screenshots/build.png" alt="Exile Companion — Build tab following a Deadeye Ice Shot guide: next notables, gems still to get, and the guide's bow" width="900" />
 </p>
 
 ### Passive tree
-The 1.0 tree with the game's own icons. Plan loadouts, give points to each weapon set, and compare two loadouts.
+The 1.0 tree with the game's own icons. Plan loadouts, give points to each weapon set, socket jewels, tick off campaign bonuses, follow your guide's route level by level, and compare two loadouts.
 
 <p align="center">
   <img src="docs/screenshots/tree.png" alt="Exile Companion — Tree tab showing a Deadeye loadout on the 1.0 passive tree with weapon set paths and a 1.0 / 0.5 patch switch" width="900" />
@@ -74,14 +76,22 @@ Say how long you'll play and what you want. You get a timed checklist, with thin
 </p>
 
 ### First-run tour
-New players get a short tour that walks through checking an item, filling in a character, the free AI helper and the other tabs.
+New players get a short tour: checking an item, filling in a character, the free AI helper, the other tabs, keeping your setup safe with Save and sync, and the optional Windows companion. Replay it any time from the **?** in the top bar.
 
 <p align="center">
   <img src="docs/screenshots/tour.png" alt="Exile Companion — the first-run tour's step 1, Check any item, pointing at the paste box" width="900" />
 </p>
 
-### Windows Desktop Overlay
-An optional, lightweight **Tauri 2 tray app** that opens a compact Tooltip-First window right beside your cursor in Path of Exile 2 when you press your hotkey (`Ctrl+Shift+D` by default, or any key combo / side mouse button you bind inside the window).
+### Windows Desktop Companion
+An optional, lightweight **Tauri 2 tray app** for Path of Exile 2. Every hotkey can be changed by pressing the one you want (a side mouse button works too):
+
+| Hotkey (default) | What it does |
+|---|---|
+| `Ctrl+Shift+D` | **Item check:** copies the item under your cursor and shows its tooltip, price and verdict in a small window beside it. |
+| `Ctrl+Shift+E` | **Companion window:** the chat, Build, Tree and Loot in one compact window over the game. |
+| `Ctrl+Shift+S` | **Screenshot:** puts a picture of the game in the companion chat's box. Nothing is sent until you press Send. |
+
+It also reads the game's own log file (`logs/Client.txt`) to follow your **level**, the **passives** you take and the **area** you're in: the character card, the guide's ticks and an "In game" tree loadout keep up by themselves, and a level-up shows a short nudge with your next guide steps. From 0.6 it **updates itself** in one click (signed updates from this repository's releases).
 
 <p align="center">
   <img src="docs/screenshots/overlay.png" alt="Exile Companion — Compact Windows Overlay showing Exalted Orb tooltip, live price, Search trade, and Full app buttons" width="380" />
@@ -96,15 +106,18 @@ The **web app** at [poe2.ritzcar.dev](https://poe2.ritzcar.dev) works with **zer
 | Capability | Web App (`poe2.ritzcar.dev`) | Windows Overlay (`overlay/`) |
 |---|---|---|
 | Loot tooltips, poe.ninja prices, trade links & AI verdicts | Yes (`Ctrl+C` → `Ctrl+V` or screenshot) | Yes (1-press hotkey in game) |
-| Build guide tracker, Ascendancies browser, Session Plan & Chat | Yes | Opens in browser via **Full app** |
-| Global hotkey / side mouse button while PoE2 is focused | No (browser sandbox) | Yes (clipboard only, 1 action/keypress) |
+| Chat, Build and Tree over the game | Browser window | Yes (companion window, `Ctrl+Shift+E`) |
+| Ascendancies browser & Session Plan | Yes | Opens in browser via **Open the full app** |
+| Global hotkeys / side mouse button while PoE2 is focused | No (browser sandbox) | Yes (item check, companion, screenshot) |
+| Level, passives and area followed from the game's log | No | Yes (reads `Client.txt` on your PC only) |
 | Always-on-top popup next to your cursor (no alt-tab) | No | Yes (`Esc` or click back into game hides it) |
 | Phone / tablet support | Yes | Windows 10 / 11 only |
 
 ### How They Work Together & Stay in Sync
 1. **Always up to date — no reinstall needed:** The Windows overlay doesn't bundle a stale copy of the UI. Its window loads **`https://poe2.ritzcar.dev/#/overlay`** directly, so every web update, tooltip improvement, and patch-day data refresh appears inside the overlay automatically.
-2. **Automatic PC sync (Overlay ↔ Browser):** The desktop app runs a tiny loopback-only bridge on `127.0.0.1` (locked to `poe2.ritzcar.dev`, never touching the internet). When running, it automatically keeps your **character, league, `pobb.in` guide, and ascendancy plans** synced between the overlay and your browser — and **beams hotkeyed in-game items straight to your second-monitor browser tab** without `Ctrl+V`. A browser tab joins in once you link it: click **Send its items to this tab** on the Loot tab, or open the site from the tray menu's **Open the full app**. Chrome asks once to allow access to devices on your network.
-3. **One-scan Mobile sync (PC → Phone / Tablet):** Click the phone icon in the top bar to generate a **QR code** encoding your character, league, `pobb.in` guide, and ascendancy plans right in the URL hash (`#sync=...`). Scan with your phone camera to carry your setup over with zero accounts and zero server storage.
+2. **Automatic PC sync (Overlay ↔ Browser):** The desktop app runs a tiny loopback-only bridge on `127.0.0.1` (locked to `poe2.ritzcar.dev`, never touching the internet). When running, it keeps your **character, league, build guide and ticks, tree loadouts, ascendancy plans and chat** synced between the overlay's windows and your browser, change by change, so edits in two windows at once both survive — and **beams hotkeyed in-game items straight to your second-monitor browser tab** without `Ctrl+V`. A browser tab joins in once you link it: click **Send its items to this tab** on the Loot tab, or open the site from the tray menu's **Open the full app**. Chrome asks once to allow access to devices on your network.
+3. **One-scan Mobile sync (PC → Phone / Tablet):** Open **Save and sync** in the top bar for a **QR code** carrying your character, league, `pobb.in` guide and ascendancy plans in the URL hash (`#sync=...`). Scan it with your phone camera: no accounts, no server storage. Opening the same link again keeps your guide progress.
+4. **Backups:** **Save and sync** also saves everything (tree loadouts, chat and settings too, never your OpenRouter key) to a file and restores it on any device. A restore replaces the whole setup or nothing.
 
 ---
 
@@ -122,15 +135,17 @@ To unlock **Loot verdicts**, **Ask anything**, and **Plan**:
 ### 3. Optional: Install the Windows Overlay
 1. Download the latest `.exe` installer from [**GitHub Releases**](https://github.com/vibinintheritzcar/PoETool/releases).
 2. Run the per-user installer (no administrator rights needed). Because the installer is currently unsigned, Windows SmartScreen will show a one-time *"Unknown publisher"* warning — click **More info → Run anyway**. *(Every release binary is compiled publicly on GitHub Actions from this repository; see [`.github/workflows/overlay.yml`](.github/workflows/overlay.yml).)*
-3. Hover any item in Path of Exile 2 and press **`Ctrl+Shift+D`** (or click **Change** in the bottom-right of the overlay to bind any key combo or side mouse button).
+3. Hover any item in Path of Exile 2 and press **`Ctrl+Shift+D`** (or click **Change** in the bottom-right of the overlay to bind any key combo or side mouse button). Press **`Ctrl+Shift+E`** for the companion window.
+4. For screenshots, play in **Windowed Fullscreen**: exclusive fullscreen can capture as a black picture.
+5. Already on 0.6 or newer? Updates show as **Update to …** in the companion window and the tray menu.
 
 ---
 
 ## Privacy & GGG Compliance
 
 - **No accounts, no server-side player data.** Characters, build ticks, ascendancy plans, chat history, and OpenRouter keys stay strictly in your browser / local device storage.
-- **Direct browser-to-OpenRouter calls.** The Cloudflare Worker proxies only read-only public game data (`/api/art/*`, `/api/ninja/*`, `/api/pobb/*`) and never sees your API key.
-- **GGG third-party tool safe.** The Windows overlay never reads game memory or automates gameplay — it sends a single `Ctrl+C` (or `Ctrl+Alt+C`) per keypress while Path of Exile 2 is focused, reads the item text, and restores your previous clipboard.
+- **Direct browser-to-OpenRouter calls.** The Cloudflare Worker proxies only read-only public data (`/api/art/*`, `/api/ninja/*`, `/api/pobb/*`, `/api/maxroll/*`) plus bug reports you choose to send (`/api/report`), and never sees your API key.
+- **GGG third-party tool safe.** The Windows companion never reads game memory, never sends input on its own and never automates gameplay. The item hotkey sends a single `Ctrl+C` (or `Ctrl+Alt+C`) per keypress while Path of Exile 2 is focused, reads the item text, and puts your previous clipboard text back. It reads the game's `Client.txt` log file on your PC (level-ups, passives taken, areas entered) and nothing else of the game's files; none of it leaves your PC except what you send to the AI yourself. Screenshots are taken only when you press their hotkey, and go into the chat box for you to send or discard.
 
 ---
 
@@ -162,7 +177,8 @@ See [AGENTS.md](AGENTS.md) for architecture notes, [docs/DESIGN.md](docs/DESIGN.
 
 - **Prices:** [poe.ninja](https://poe.ninja/poe2)
 - **Game data & 2D art:** [RePoE PoE2](https://repoe-fork.github.io/poe2/)
-- **Passive & ascendancy trees:** [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT)
+- **Passive & ascendancy trees, node art:** [GGG's passive tree export](https://github.com/grindinggear/poe2-skilltree-export) (jewel radius sizes from [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), MIT)
+- **Build guides:** [maxroll.gg](https://maxroll.gg/poe2/build-guides) (only the guide you link or the chat picks) and [pobb.in](https://pobb.in)
 - **Mechanics & unique stats:** [PoE2 Wiki](https://www.poe2wiki.net) (CC BY-NC-SA 3.0)
 
 *Not affiliated with or endorsed by Grinding Gear Games. Game art © Grinding Gear Games. Source code is MIT licensed.*

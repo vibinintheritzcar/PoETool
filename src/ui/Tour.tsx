@@ -46,16 +46,27 @@ const STEPS: TourStep[] = [
     title: "4. The other tabs",
     body: "Up here, whenever you want them:",
     points: [
-      "Build: paste a build guide's Path of Building code; see your next gems and passives.",
-      "Tree: plan your passive tree and save versions to compare.",
+      "Build: paste a build guide (a Path of Building code, or a pobb.in or maxroll link) and see your next gems and passives. The chat can find a guide for you.",
+      "Tree: plan your passive tree, follow your guide's route level by level, and save versions to compare.",
       "Ascendancies: every ascendancy, and what changed this patch.",
       "Plan: say how long you'll play; get a checklist for the session.",
     ],
   },
   {
+    selector: "button[aria-label='Save and sync']",
+    title: "5. Keep your setup safe",
+    body: "Everything stays in this browser, so save a backup now and then with this button.",
+    points: ["Save a file you can restore on any computer.", "Or scan the QR code to carry your character and guide to your phone."],
+  },
+  {
     selector: ".overlay-link, a.tab[href='#/loot']",
-    title: "5. Optional: the Windows app",
-    body: "If you'd rather not alt-tab, the free desktop companion copies the item and shows the answer right over the game with one hotkey. Copy and paste works fine without it.",
+    title: "6. Optional: the Windows app",
+    body: "If you'd rather not alt-tab, the free desktop companion works right over the game. Copy and paste works fine without it.",
+    points: [
+      "One hotkey checks the item under your cursor.",
+      "Another opens the chat, your build and your tree over the game.",
+      "It follows your level and the passives you take, and ticks them off your guide.",
+    ],
   },
   {
     title: "You're set",
