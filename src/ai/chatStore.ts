@@ -26,7 +26,7 @@ export interface ChatEntry {
 
 let counter = 0;
 /** A new message's id and time. */
-export function stampEntry<T extends ChatEntry>(entry: T, now = Date.now()): T {
+export function stampEntry<T extends ChatEntry>(entry: T, now = Date.now()): T & { id: string; at: number } {
   return { ...entry, id: `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}${(counter++).toString(36)}`, at: now };
 }
 
