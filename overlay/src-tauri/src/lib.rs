@@ -9,6 +9,7 @@
 // Both windows load the live site, so the web app does all the work and updates without a reinstall.
 
 mod bridge;
+mod clip;
 mod game;
 mod levels;
 mod settings;
