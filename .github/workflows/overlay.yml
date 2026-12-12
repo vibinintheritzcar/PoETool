@@ -99,10 +99,14 @@ jobs:
           cat > "$GITHUB_WORKSPACE/notes.md" <<'NOTES'
           **An optional add-on for [Exile Companion](https://poe2.ritzcar.dev).** The website does everything on its own; this small Windows tray app only saves you the alt-tab.
 
-          Hover an item in Path of Exile 2 and press one hotkey (Ctrl+Shift+D until you change it): a small window opens next to your cursor with the item's price, trade link and the AI's Keep / Sell advice. Esc or clicking back into the game hides it.
+          - **Item check (Ctrl+Shift+D):** hover an item in Path of Exile 2 and press it. A small window opens next to your cursor with the item's price, trade link and the AI's Keep / Sell advice. Esc or clicking back into the game hides it.
+          - **Companion window (Ctrl+Shift+E):** the chat, Build, Tree and Loot in one compact window over the game.
+          - **Screenshot (Ctrl+Shift+S):** puts a picture of the screen under your cursor in the companion chat's box; nothing is sent until you press Send. Play in Windowed Fullscreen: exclusive fullscreen can capture black.
+          - **Follows your game:** reads the game's log file (`logs/Client.txt`) for level-ups, passives taken and areas entered, so your character card, guide ticks and tree keep up, and shows a short nudge at a level-up.
+          - Change any hotkey by pressing the one you want; a side mouse button works too.
 
           - **Install:** download the `.exe` below and run it. The installer isn't signed, so Windows may say it's from an unknown publisher: choose **More info**, then **Run anyway**.
-          - **Safe for the game:** it only presses Ctrl+C once when you press the hotkey and reads the clipboard. It never reads game memory or files.
+          - **Safe for the game:** it presses Ctrl+C once when you press the item hotkey, reads the item text and puts your previous clipboard text back. It reads the game's `Client.txt` log and no other game files, never reads game memory and never plays for you. Nothing from the log leaves your PC.
           - **Always up to date:** the windows show the live website, so the app's own updates arrive without reinstalling. From 0.6 on, the overlay also offers its own updates: "Update to …" in the companion or the tray menu installs the next version in one click.
           - **Uninstall** from Windows Settings → Apps like any program.
           NOTES
