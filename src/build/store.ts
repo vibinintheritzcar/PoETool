@@ -15,8 +15,11 @@ export interface BuildState {
   ticks: string[];
   /** For a ticked passive: the ticks that tick added on the way to it, so unticking takes them back. */
   via?: Record<string, string[]>;
-  /** Passive ticks the game's log made (D22), for which character, so a respec can take them back. */
-  game?: { name: string; nodes: string[] };
+  /**
+   * What the game's log saw (D22), for which character: `nodes` every passive it saw, `added` the
+   * ticks it put in `ticks` itself, the only ones a respec or a character switch takes back.
+   */
+  game?: { name: string; nodes: string[]; added?: string[] };
 }
 
 const KEY = "ec.build";
@@ -43,11 +46,23 @@ export function replaceBuildState(state: BuildState) {
   window.dispatchEvent(new Event(EVENT));
 }
 
+/** Ticks the player makes by hand are theirs: the game's log no longer takes them back. */
+function handOwned(game: BuildState["game"], keys: string[]): BuildState["game"] {
+  if (!game) return game;
+  const added = (game.added ?? game.nodes).filter((k) => !keys.includes(k));
+  return { ...game, added };
+}
+
 export function toggleTick(key: string) {
-  const ticks = new Set(getBuildState().ticks);
-  if (ticks.has(key)) ticks.delete(key);
-  else ticks.add(key);
-  setBuildState({ ticks: [...ticks] });
+  const s = getBuildState();
+  const ticks = new Set(s.ticks);
+  if (ticks.has(key)) {
+    ticks.delete(key);
+    setBuildState({ ticks: [...ticks] });
+  } else {
+    ticks.add(key);
+    setBuildState({ ticks: [...ticks], game: handOwned(s.game, [key]) });
+  }
 }
 
 /** Ticks a passive and the points on the way to it; remembers which were new, for unticking. */
@@ -56,7 +71,7 @@ export function tickPassive(id: number, path: number[]) {
   const had = new Set(s.ticks);
   const keys = [...new Set([...path, id])].map((n) => `node:${n}`);
   const added = keys.filter((k) => !had.has(k));
-  setBuildState({ ticks: [...s.ticks, ...added], via: { ...s.via, [`node:${id}`]: added } });
+  setBuildState({ ticks: [...s.ticks, ...added], via: { ...s.via, [`node:${id}`]: added }, game: handOwned(s.game, added) });
 }
 
 /** Unticks a passive and the points its tick added (not ones another tick still needs). */

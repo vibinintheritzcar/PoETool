@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { areaText, classOf, gameLoadout, gameNodes, gameTicks, readGameProgress } from "../src/build/gameProgress.ts";
 import { addLoadout, showGuideStage, type TreeState } from "../src/tree/store.ts";
 import type { Tree } from "../src/build/compare.ts";
+import { getBuildState, setBuildState, toggleTick, type BuildState } from "../src/build/store.ts";
 
 const TREE: Tree = {
   "2": ["Projectile Damage", "s", "", [], []],
@@ -32,6 +33,42 @@ test("the log ticks guide passives; a respec takes back only its own ticks", () 
   assert.deepEqual(respec.ticks, ["gem:Frost Bomb", "node:7", "node:2"], "the hand tick (7) stays");
   const partial = gameTicks({ ...s, ...respec }, "Brakka", [4], false)!;
   assert.deepEqual(partial.ticks, ["gem:Frost Bomb", "node:7", "node:2", "node:4"], "without the whole tree nothing comes off");
+});
+
+test("a hand tick the log later sees survives a respec", () => {
+  let s: BuildState = { ticks: ["node:2"] };
+  s = { ...s, ...gameTicks(s, "Brakka", [2, 4], true)! };
+  assert.deepEqual(s.game?.added, ["node:4"], "2 was the player's before the log saw it");
+  s = { ...s, ...gameTicks(s, "Brakka", [], true)! };
+  assert.deepEqual(s.ticks, ["node:2"], "a full respec takes back only the log's own tick");
+});
+
+test("switching characters takes the other character's log ticks off", () => {
+  let s: BuildState = { ticks: ["node:7"] };
+  s = { ...s, ...gameTicks(s, "Alpha", [2, 4], true)! };
+  assert.deepEqual(s.ticks, ["node:7", "node:2", "node:4"]);
+  s = { ...s, ...gameTicks(s, "Bravo", [9], false)! };
+  assert.deepEqual(s.ticks, ["node:7", "node:9"], "Alpha's passives go even from a partial log; the hand tick stays");
+  assert.deepEqual(s.game, { name: "Bravo", nodes: ["node:9"], added: ["node:9"] });
+});
+
+test("progress saved before `added` existed still respecs as before", () => {
+  const s: BuildState = { ticks: ["node:7", "node:2", "node:4"], game: { name: "Brakka", nodes: ["node:2", "node:4"] } };
+  assert.deepEqual(gameTicks(s, "Brakka", [2], true)!.ticks, ["node:7", "node:2"]);
+});
+
+test("ticking by hand makes a log-added passive the player's own", () => {
+  const store = new Map<string, string>();
+  Object.assign(globalThis, {
+    localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) },
+    window: { dispatchEvent: () => true },
+  });
+  setBuildState({ ticks: ["node:4"], game: { name: "Brakka", nodes: ["node:4"], added: ["node:4"] } });
+  toggleTick("node:4");
+  toggleTick("node:4");
+  assert.deepEqual(getBuildState().game?.added, []);
+  const after = gameTicks(getBuildState(), "Brakka", [], true)!;
+  assert.deepEqual(after.ticks, ["node:4"]);
 });
 
 test("the game's tree becomes a loadout the guide is compared with", () => {
