@@ -103,6 +103,10 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
   const frame = useRef(0);
   const anim = useRef(0);
   const fitted = useRef(false);
+  // Zoomed out, the whole tree is drawn once into this picture and each frame just moves it
+  // (panning) or scales it for a moment (zooming, until it is redrawn at the new zoom).
+  const cache = useRef<{ key: unknown[]; s: number; canvas: HTMLCanvasElement; x0: number; y0: number; k: number } | null>(null);
+  const rebuild = useRef(0);
 
   const { graph } = props;
   const nodeList = useMemo(() => [...graph.nodes.values()], [graph]);
@@ -158,6 +162,15 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
     const setOf = (id: number) => p.sets?.get(id);
     const setColor = (id: number) => (setOf(id) === 1 ? C.set1 : setOf(id) === 2 ? C.set2 : undefined);
 
+    const px = 1 / s;
+    const art = p.art;
+    // On a narrow canvas (a phone) the whole tree fits in fewer pixels, so the smallest a node may
+    // be drawn shrinks too: otherwise the zoomed-out tree turns into overlapping blobs.
+    const minScale = Math.min(1, Math.max(0.4, w / 900));
+    const radius = (n: PassiveNode) => Math.max(RADIUS[n.kind] ?? 22, (MIN_PX[n.kind] ?? 1) * minScale * px);
+    // Everything that doesn't follow the pointer: lines, passives, their art and rings. Drawn
+    // straight onto the canvas, or into the zoomed-out picture (`cache`).
+    const paintStatic = (ctx: CanvasRenderingContext2D, inView: (x: number, y: number) => boolean) => {
     // ---- Lines ----
     const paths = {
       idle: new Path2D(),
@@ -200,7 +213,6 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
         path.lineTo(b.x, b.y);
       }
     }
-    const px = 1 / s;
     ctx.lineCap = "round";
     ctx.globalAlpha = searching ? 0.45 : 1;
     ctx.strokeStyle = C.lineStrong;
@@ -250,12 +262,7 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
       }
     };
     const rings: { n: PassiveNode; r: number; color: string; dash?: boolean; width: number }[] = [];
-    const art = p.art;
     const pictures: { n: PassiveNode; frame: string; alpha: number; lit: boolean }[] = [];
-    // On a narrow canvas (a phone) the whole tree fits in fewer pixels, so the smallest a node may
-    // be drawn shrinks too: otherwise the zoomed-out tree turns into overlapping blobs.
-    const minScale = Math.min(1, Math.max(0.4, w / 900));
-    const radius = (n: PassiveNode) => Math.max(RADIUS[n.kind] ?? 22, (MIN_PX[n.kind] ?? 1) * minScale * px);
     for (const n of nodeList) {
       if (!inView(n.x, n.y)) continue;
       const r = radius(n);
@@ -284,7 +291,6 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
         else if (!cmp && setColor(n.id)) rings.push({ n, r: fr + Math.max(4, 2 * px), color: setColor(n.id)!, width: Math.max(8, 2.4 * px) });
         if (searching && p.matches!.has(n.id)) rings.push({ n, r: fr + Math.max(10, 4 * px), color: C.gold, width: Math.max(6, 2 * px) });
         if (cmp?.next?.has(n.id)) rings.push({ n, r: fr + Math.max(12, 5 * px), color: C.text, width: Math.max(8, 2.6 * px) });
-        if (n.id === p.hovered || n.id === p.selected) rings.push({ n, r: fr + Math.max(6, 3 * px), color: C.text, width: Math.max(5, 1.5 * px) });
         continue;
       }
       if (n.kind === "c") {
@@ -308,7 +314,6 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
       if (n.kind === "k") rings.push({ n, r: r * 0.72, color: look.stroke, width: lw * 0.7 });
       if (searching && p.matches!.has(n.id)) rings.push({ n, r: r + Math.max(10, 4 * px), color: C.gold, width: Math.max(6, 2 * px) });
       if (cmp?.next?.has(n.id)) rings.push({ n, r: r + Math.max(12, 5 * px), color: C.text, width: Math.max(8, 2.6 * px) });
-      if (n.id === p.hovered || n.id === p.selected) rings.push({ n, r: r + Math.max(8, 3 * px), color: C.text, width: Math.max(5, 1.5 * px) });
     }
     for (const { look, circles, diamonds } of batches.values()) {
       ctx.globalAlpha = look.alpha ?? 1;
@@ -359,6 +364,70 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
         ctx.stroke();
       }
     }
+    ctx.globalAlpha = 1;
+    for (const ring of rings) {
+      ctx.beginPath();
+      ctx.arc(ring.n.x, ring.n.y, ring.r, 0, Math.PI * 2);
+      ctx.strokeStyle = ring.color;
+      ctx.lineWidth = ring.width;
+      ctx.stroke();
+    }
+    };
+
+    // Zoomed out, the static layer comes from one picture of the whole tree (up to 4096 px a side).
+    const bounds = graph.bounds;
+    const x0 = bounds.minX - 800;
+    const y0 = bounds.minY - 800;
+    const worldW = bounds.maxX - bounds.minX + 1600;
+    const worldH = bounds.maxY - bounds.minY + 1600;
+    const key: unknown[] = [graph, p.allocated, p.compare, p.previewAdd, p.previewRemove, p.sets, p.matches, p.art, p.attrs, p.jewels, p.start, p.ascendancy?.name, w, dpr];
+    const fits = (scale: number) => worldW * scale * dpr <= 4096 && worldH * scale * dpr <= 4096;
+    if (fits(s)) {
+      let c = cache.current;
+      const same = !!c && c.key.length === key.length && c.key.every((v, i) => v === key[i]);
+      const ratio = c ? s / c.s : 1;
+      // Mid-zoom: scale the picture we have and redraw it sharp once the zoom rests.
+      const stretch = same && ratio !== 1 && ratio > 0.6 && ratio < 1.7;
+      if (!same || (ratio !== 1 && !stretch)) {
+        const k = dpr * s;
+        const off = c?.canvas ?? document.createElement("canvas");
+        off.width = Math.ceil(worldW * k);
+        off.height = Math.ceil(worldH * k);
+        const octx = off.getContext("2d")!;
+        octx.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
+        paintStatic(octx, () => true);
+        c = cache.current = { key, s, canvas: off, x0, y0, k };
+      } else if (stretch) {
+        window.clearTimeout(rebuild.current);
+        rebuild.current = window.setTimeout(() => {
+          if (cache.current) cache.current.s = -1;
+          request();
+        }, 140);
+      }
+      ctx.drawImage(c!.canvas, c!.x0, c!.y0, c!.canvas.width / c!.k, c!.canvas.height / c!.k);
+    } else {
+      paintStatic(ctx, inView);
+    }
+
+    // ---- What follows the pointer, drawn live ----
+    const hoverRing = (n: PassiveNode) => {
+      const frames = art && (n.kind === "c" ? undefined : FRAMES[n.kind]);
+      const frame = frames && art!.map.frames[frames[0]];
+      if (art && n.kind === "c" && art.map.frames[START_FRAME] && art.map.frames[START_FRAME][2] * s >= ART_MIN_PX) return undefined;
+      if (frames && frame && frame[2] * ART_SCALE * s >= ART_MIN_PX) return (frame[2] * ART_SCALE) / 2 + Math.max(6, 3 * px);
+      return radius(n) + Math.max(8, 3 * px);
+    };
+    ctx.globalAlpha = 1;
+    for (const id of new Set([p.hovered, p.selected])) {
+      const n = id !== undefined ? graph.nodes.get(id) : undefined;
+      const r = n && hoverRing(n);
+      if (!n || !r) continue;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      ctx.strokeStyle = C.text;
+      ctx.lineWidth = Math.max(5, 1.5 * px);
+      ctx.stroke();
+    }
     // A radius jewel's reach, lightly, while its socket is hovered or selected.
     for (const id of new Set([p.hovered, p.selected])) {
       const reach = id !== undefined ? p.jewelRadii?.get(id) : undefined;
@@ -375,13 +444,6 @@ export const TreeCanvas = forwardRef<TreeCanvasHandle, TreeCanvasProps>(function
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    for (const ring of rings) {
-      ctx.beginPath();
-      ctx.arc(ring.n.x, ring.n.y, ring.r, 0, Math.PI * 2);
-      ctx.strokeStyle = ring.color;
-      ctx.lineWidth = ring.width;
-      ctx.stroke();
-    }
 
     // ---- The ascendancy in the middle ----
     const asc = p.ascendancy;
