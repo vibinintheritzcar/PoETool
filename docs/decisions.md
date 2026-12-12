@@ -350,3 +350,12 @@ The owner asked whether the overlay could track progress in the open game, and s
   name the character, so they count for the one whose level-up came last.
 - Not in the log, so not tracked: gems, gear, quests, and refunding single passives.
 - Reading the log stays passive: nothing is sent to the game or leaves the PC.
+
+## D23. Build is the first tab (2026-12-12)
+The owner's call: "the build tab should be the first tab, not the item tab."
+
+- Build comes first in the tab bar and is where the site opens (an empty or unknown address, the
+  logo, a device sync link). Loot moves to second. Addresses that name a tab still open it, so old
+  `#/loot` links and bookmarks keep working.
+- The first-run tour starts on Build: following a guide is step 1, checking an item becomes step 4.
+- The overlay's item window and the item beam to a linked tab still go to Loot.

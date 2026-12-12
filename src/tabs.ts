@@ -16,17 +16,6 @@ export interface Tab {
 
 export const TABS: Tab[] = [
   {
-    id: "loot",
-    label: "Loot",
-    question: "Keep it, sell it, salvage it, or is it an upgrade for me?",
-    how: [
-      "In game, hover an item and press Ctrl+C, then paste it here.",
-      "Or drop a screenshot of your stash.",
-      "You get a verdict, a price from poe.ninja and a trade search link.",
-    ],
-    status: "live",
-  },
-  {
     id: "build",
     label: "Build",
     question: "What's my next gem, passive or gear target, and why?",
@@ -34,6 +23,17 @@ export const TABS: Tab[] = [
       "Paste the PoB code or pobb.in link from the guide you follow.",
       "Tell it where you are, or paste your own PoB code.",
       "It tracks your steps and explains each one.",
+    ],
+    status: "live",
+  },
+  {
+    id: "loot",
+    label: "Loot",
+    question: "Keep it, sell it, salvage it, or is it an upgrade for me?",
+    how: [
+      "In game, hover an item and press Ctrl+C, then paste it here.",
+      "Or drop a screenshot of your stash.",
+      "You get a verdict, a price from poe.ninja and a trade search link.",
     ],
     status: "live",
   },
@@ -81,8 +81,11 @@ export const STATUS_LABEL: Record<TabStatus, string> = {
 
 export const tabHash = (tab: Tab) => `#/${tab.path ?? tab.id}`;
 
+/** Where the site opens, and where an unknown address goes (D23: Build first, the owner's call). */
+export const DEFAULT_TAB: TabId = "build";
+
 export function tabFromHash(hash: string): TabId {
   const id = hash.replace(/^#\/?/, "").split("/")[0];
   if (id === "plan") return "tonight";
-  return TABS.some((tab) => tab.id === id) ? (id as TabId) : "loot";
+  return TABS.some((tab) => tab.id === id) ? (id as TabId) : DEFAULT_TAB;
 }

@@ -14,9 +14,11 @@ test("hash picks the matching tab", () => {
   assert.equal(tabFromHash("#tonight"), "tonight");
 });
 
-test("unknown or empty hash falls back to Loot", () => {
-  assert.equal(tabFromHash(""), "loot");
-  assert.equal(tabFromHash("#/unknown"), "loot");
+test("unknown or empty hash falls back to Build, the first tab", () => {
+  assert.equal(tabFromHash(""), "build", "the site opens on Build");
+  assert.equal(tabFromHash("#/unknown"), "build");
+  assert.equal(TABS[0].id, "build", "Build is the first tab");
+  assert.equal(tabFromHash("#/loot"), "loot");
 });
 
 test("at most one part is next at a time", () => {

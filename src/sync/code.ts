@@ -120,7 +120,7 @@ export async function applySyncPayload(payload: SyncPayload): Promise<boolean> {
 export function readSyncFromHash(): SyncPayload | undefined {
   const code = syncCodeFromHash(window.location.hash);
   if (!code) return undefined;
-  window.history.replaceState(null, "", `${window.location.pathname}#/loot`);
+  window.history.replaceState(null, "", `${window.location.pathname}#/build`);
   return decodeSyncCode(code);
 }
 
