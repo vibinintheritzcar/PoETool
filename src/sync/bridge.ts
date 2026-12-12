@@ -2,13 +2,14 @@
 // Syncs non-secret state (character, league, build guide, tree loadouts, ascendancy plans, chat)
 // between the overlay's windows and a linked browser tab, field by field (merge.ts), and beams
 // hotkeyed in-game items straight into an open browser tab on a second monitor.
-import { CHAT_SAVED_EVENT, CHAT_STORE, CHAT_SYNC_EVENT } from "../ai/chatStore.ts";
+import { CHAT_SAVED_EVENT, CHAT_STORE, CHAT_SYNC_EVENT, mergeChats, type ChatEntry } from "../ai/chatStore.ts";
 import { codeFromPaste } from "../build/load.ts";
 import { getBuildState, replaceBuildState, setBuildState, type BuildState } from "../build/store.ts";
 import { clearCharacter, getCharacter, isEmpty, updateCharacter, type Character } from "../character/store.ts";
 import { getSelectedLeague, onLeagueChange, setSelectedLeague } from "../data/prices.ts";
 import { getTreeState, readTreeState, TREE_KEY, updateTreeState, type TreeState } from "../tree/store.ts";
-import { fingerprint, mergeStamped, stampLocal, unionLoadouts, type Fields, type Tracked } from "./merge.ts";
+import { loadPlans, PLANS_EVENT, savePlans, type AscPlans } from "../ascendancies/plans.ts";
+import { fingerprint, mergeChatField, mergeStamped, stampLocal, unionLoadouts, type Fields, type Tracked } from "./merge.ts";
 
 /**
  * The overlay's loopback bridge. A development overlay on another port (EC_BRIDGE_PORT) tells its
@@ -59,7 +60,6 @@ export function linkFromHash(): boolean {
   setBridgeLinked(true);
   return true;
 }
-const ASC_PLANS_KEY = "ec.ascendancies";
 const TRACK_KEY = "ec.bridge.fields";
 /** Chats bigger than this go without their cards (tooltips, prices), text only. */
 const CHAT_CARDS_MAX = 250_000;
@@ -89,16 +89,17 @@ interface SyncRecord {
   state: BridgeState;
 }
 
-function loadAscPlans(): Record<string, number[]> | undefined {
+function loadAscPlans(): AscPlans | undefined {
+  const plans = Object.fromEntries(Object.entries(loadPlans()).filter(([, v]) => v.length > 0));
+  return Object.keys(plans).length ? plans : undefined;
+}
+
+function fullChat(): ChatEntry[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(ASC_PLANS_KEY) ?? "{}") as Record<string, unknown>;
-    const out: Record<string, number[]> = {};
-    for (const [k, v] of Object.entries(raw)) {
-      if (Array.isArray(v) && v.length > 0) out[k] = v.map(Number).filter(Number.isFinite);
-    }
-    return Object.keys(out).length ? out : undefined;
+    const saved: unknown = JSON.parse(localStorage.getItem(CHAT_STORE) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((e): e is ChatEntry => !!e && typeof e === "object" && typeof e.text === "string") : [];
   } catch {
-    return undefined;
+    return [];
   }
 }
 
@@ -155,7 +156,7 @@ function writeTracked(t: Tracked) {
 }
 
 /** Takes one field from the bridge into this window (`undefined` clears it). */
-async function applyField(key: string, value: unknown, remote: BridgeState, firstJoin: boolean): Promise<void> {
+export async function applyField(key: string, value: unknown, remote: BridgeState, firstJoin: boolean): Promise<void> {
   switch (key) {
     case "c":
       if (value && typeof value === "object") {
@@ -163,17 +164,14 @@ async function applyField(key: string, value: unknown, remote: BridgeState, firs
         updateCharacter(value as Character);
       } else clearCharacter();
       return;
-    case "l":
-      if (typeof value === "string" && value.trim() && value !== getSelectedLeague()) setSelectedLeague(value.trim());
+    case "l": {
+      // Cleared in the other window: back to the default league here too.
+      const league = typeof value === "string" && value.trim() ? value.trim() : undefined;
+      if (league !== getSelectedLeague()) setSelectedLeague(league);
       return;
+    }
     case "a":
-      if (value && typeof value === "object") {
-        try {
-          localStorage.setItem(ASC_PLANS_KEY, JSON.stringify(value));
-        } catch {
-          // Ignore storage errors.
-        }
-      }
+      savePlans(value && typeof value === "object" && !Array.isArray(value) ? (value as AscPlans) : undefined);
       return;
     case "b":
       replaceBuildState(value && typeof value === "object" ? (value as BuildState) : { ticks: [] });
@@ -197,7 +195,9 @@ async function applyField(key: string, value: unknown, remote: BridgeState, firs
     }
     case "h":
       try {
-        localStorage.setItem(CHAT_STORE, JSON.stringify(Array.isArray(value) ? value : []));
+        // Merged with the full local chat, so this window's own messages keep their cards.
+        if (Array.isArray(value)) localStorage.setItem(CHAT_STORE, JSON.stringify(mergeChats(fullChat(), value as ChatEntry[])));
+        else localStorage.removeItem(CHAT_STORE);
       } catch {
         // Ignore storage errors.
       }
@@ -249,7 +249,8 @@ export function startBridgeSync(opts: {
     writeTracked(tracked);
     if (!remote || bridgeUpdatedAt !== remote.updatedAt) remote = await getJson<SyncRecord>("/state");
     const { ts: remoteTs, ...remoteFields } = remote.state ?? {};
-    const { merged, take, push } = mergeStamped(stamped, { state: remoteFields as Fields, ts: remoteTs ?? {} });
+    // Chats are merged message by message, so two windows answering at once both keep their replies.
+    const { merged, take, push } = mergeChatField(mergeStamped(stamped, { state: remoteFields as Fields, ts: remoteTs ?? {} }), stamped.state.h, remoteFields.h, Date.now());
 
     if (take.length) {
       for (const key of take) await applyField(key, merged.state[key], remoteFields as BridgeState, firstJoin);
@@ -318,7 +319,7 @@ export function startBridgeSync(opts: {
     timer = window.setTimeout(() => void tick(), 150);
   };
   const unsubLeague = onLeagueChange(soon);
-  const changeEvents = ["ec-character", "ec-build", "ec-tree", CHAT_SAVED_EVENT];
+  const changeEvents = ["ec-character", "ec-build", "ec-tree", PLANS_EVENT, CHAT_SAVED_EVENT];
   for (const e of changeEvents) window.addEventListener(e, soon);
   void tick();
 

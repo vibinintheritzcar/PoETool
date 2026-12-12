@@ -4,11 +4,9 @@ import { ask, HELPER_NAME, relevantCards } from "../ai/agent.ts";
 import { CreditError, forgetKey, FREE_ALLOWANCE, getModel, groupModels, isFreeOnly, loadModels, pickFreeModel, readsImages, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
 import type { Card } from "../ai/tools.ts";
 import { CardList } from "./Cards.tsx";
-import { CHAT_SAVED_EVENT, CHAT_STORE, CHAT_SYNC_EVENT } from "../ai/chatStore.ts";
+import { CHAT_KEEP, CHAT_SAVED_EVENT, CHAT_STORE, CHAT_SYNC_EVENT, clearMarker, mergeChats, sameChat, stampEntry, withIds, type ChatEntry } from "../ai/chatStore.ts";
 
-interface Entry {
-  role: "user" | "assistant";
-  text: string;
+interface Entry extends ChatEntry {
   hadImage?: boolean;
   cards?: Card[];
   cost?: number;
@@ -17,7 +15,6 @@ interface Entry {
 }
 
 const STORE = CHAT_STORE;
-const KEEP = 40;
 const HISTORY = 12;
 export const SUGGESTIONS = ["What should I do next?", "Where do I get more Spirit?", "What do my resistances need to be for the next act?"];
 
@@ -71,7 +68,8 @@ function useReadsImages(): boolean {
 
 function loadEntries(): Entry[] {
   try {
-    return JSON.parse(localStorage.getItem(STORE) ?? "[]") as Entry[];
+    const saved: unknown = JSON.parse(localStorage.getItem(STORE) ?? "[]");
+    return Array.isArray(saved) ? withIds(saved.filter((e): e is Entry => !!e && typeof e === "object" && typeof e.text === "string")) : [];
   } catch {
     return [];
   }
@@ -188,24 +186,34 @@ export function Chat({ onClose }: { onClose?: () => void } = {}) {
   const abort = useRef<AbortController>(undefined);
   const end = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const shown = entries.filter((e) => !e.cleared);
 
+  // Saves merged with what's saved, so messages another window added meanwhile aren't lost.
   useEffect(() => {
-    const json = JSON.stringify(entries.slice(-KEEP));
+    const merged = mergeChats(entries, loadEntries());
+    const json = JSON.stringify(merged);
     if (localStorage.getItem(STORE) !== json) {
-      localStorage.setItem(STORE, json);
+      try {
+        localStorage.setItem(STORE, json);
+      } catch {
+        // Storage full or private mode: the chat still works for this visit.
+      }
       window.dispatchEvent(new Event(CHAT_SAVED_EVENT));
     }
+    if (!sameChat(merged, entries)) setEntries(merged);
     end.current?.scrollIntoView({ block: "nearest" });
   }, [entries, busy]);
 
-  // Another window (the overlay's companion, or a linked tab) changed the chat: show it, unless
-  // an answer is on its way here (then this window's chat is saved over it when it lands).
+  // Another window (the overlay's companion, or a linked tab) changed the chat: merge it in, even
+  // while an answer is on its way here (the answer is added to the merged chat when it lands).
   useEffect(() => {
-    if (busy) return;
     const reload = (e: Event) => {
       if (e instanceof StorageEvent && e.key !== STORE) return;
-      const next = loadEntries();
-      setEntries((now) => (JSON.stringify(now.slice(-KEEP)) === JSON.stringify(next) ? now : next));
+      const saved = loadEntries();
+      setEntries((now) => {
+        const merged = mergeChats(now, saved);
+        return sameChat(merged, now) ? now : merged;
+      });
     };
     window.addEventListener(CHAT_SYNC_EVENT, reload);
     window.addEventListener("storage", reload);
@@ -213,29 +221,29 @@ export function Chat({ onClose }: { onClose?: () => void } = {}) {
       window.removeEventListener(CHAT_SYNC_EVENT, reload);
       window.removeEventListener("storage", reload);
     };
-  }, [busy]);
+  }, []);
 
   async function send(text: string, img?: string) {
     const prompt = text.trim() || (img ? "What can you tell from this screenshot? Save anything about my character." : "");
     if (!prompt || busy) return;
     const history: Message[] = entries
-      .filter((e) => !e.error)
+      .filter((e) => !e.error && !e.cleared)
       .slice(-HISTORY)
       .map((e) => ({ role: e.role, content: e.text + (e.hadImage ? " [screenshot]" : "") }) as Message);
     const content: string | ContentPart[] = img ? [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: img } }] : prompt;
-    setEntries((es) => [...es, { role: "user", text: prompt, hadImage: !!img }]);
+    setEntries((es) => [...es, stampEntry<Entry>({ role: "user", text: prompt, hadImage: !!img })]);
     setInput("");
     setImage(undefined);
     setBusy("Thinking");
     abort.current = new AbortController();
     try {
       const turn = await ask(history, { role: "user", content }, setBusy, abort.current.signal);
-      setEntries((es) => [...es, { role: "assistant", text: turn.text, cards: relevantCards(turn.text, turn.cards), cost: turn.cost }]);
+      setEntries((es) => [...es, stampEntry<Entry>({ role: "assistant", text: turn.text, cards: relevantCards(turn.text, turn.cards), cost: turn.cost })]);
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) {
         setEntries((es) => [
           ...es,
-          { role: "assistant", text: e instanceof Error ? e.message : String(e), error: true, creditError: e instanceof CreditError },
+          stampEntry<Entry>({ role: "assistant", text: e instanceof Error ? e.message : String(e), error: true, creditError: e instanceof CreditError }),
         ]);
       }
     } finally {
@@ -295,8 +303,8 @@ export function Chat({ onClose }: { onClose?: () => void } = {}) {
           Ask anything
         </h2>
         <div className="pane-tools">
-          {entries.length > 0 && (
-            <button className="icon-btn" onClick={() => setEntries([])} disabled={!!busy} aria-label="New chat" title="New chat">
+          {shown.length > 0 && (
+            <button className="icon-btn" onClick={() => setEntries([clearMarker()])} disabled={!!busy} aria-label="New chat" title="New chat">
               <SquarePen aria-hidden="true" />
             </button>
           )}
@@ -323,7 +331,7 @@ export function Chat({ onClose }: { onClose?: () => void } = {}) {
         </div>
       )}
       <div className="chat-log" aria-live="polite">
-        {entries.length === 0 && (
+        {shown.length === 0 && (
           <>
             <Greeting />
             <div className="chat-suggest" aria-label="Suggested questions">
@@ -335,8 +343,8 @@ export function Chat({ onClose }: { onClose?: () => void } = {}) {
             </div>
           </>
         )}
-        {entries.map((e, i) => (
-          <div key={i} className={`msg msg-${e.role}${e.error ? " msg-error" : ""}`}>
+        {shown.map((e, i) => (
+          <div key={e.id ?? i} className={`msg msg-${e.role}${e.error ? " msg-error" : ""}`}>
             {e.role === "assistant" && !e.error ? <Formatted text={e.text} /> : <p>{e.text}</p>}
             {e.creditError && (
               <p className="msg-meta">
@@ -346,8 +354,8 @@ export function Chat({ onClose }: { onClose?: () => void } = {}) {
                   onClick={() =>
                     void pickFreeModel().then((id) =>
                       setEntries((es) =>
-                        es.map((entry, idx) =>
-                          idx === i ? { ...entry, error: false, creditError: false, text: `Switched to free model (${id}). Send your message again.` } : entry,
+                        es.map((entry) =>
+                          entry.id === e.id ? { ...entry, error: false, creditError: false, text: `Switched to free model (${id}). Send your message again.` } : entry,
                         ),
                       ),
                     )

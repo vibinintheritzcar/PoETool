@@ -5,6 +5,8 @@
 // you just edited in the companion, and the companion's chat doesn't wipe a tab's character.
 // Pure functions, so they can be tested without a browser.
 
+import { mergeChats, sameChat, type ChatEntry } from "../ai/chatStore.ts";
+
 export type Fields = Record<string, unknown>;
 
 /** A state and, per field, when it last changed (ms; 0 never, 1 before tracking began). */
@@ -86,6 +88,25 @@ export function mergeStamped(local: Stamped, remote: Stamped): MergeResult {
     else if (fingerprint(local.state[k]) !== fingerprint(remote.state[k])) take.push(k);
   }
   return { merged: { state, ts }, take, push };
+}
+
+/**
+ * When both sides have a chat, the merged chat is every message from either (mergeChats), not the
+ * newer side's whole list: a window that was waiting for an answer would otherwise save over the
+ * messages the other window added meanwhile. Takes it when this window lacks some, and sends it
+ * (stamped `now`) when the bridge does.
+ */
+export function mergeChatField(result: MergeResult, local: unknown, remote: unknown, now: number, key = "h"): MergeResult {
+  if (!Array.isArray(local) || !Array.isArray(remote)) return result;
+  const union = mergeChats(local as ChatEntry[], remote as ChatEntry[]);
+  const takeIt = !sameChat(union, local as ChatEntry[]);
+  const sendIt = !sameChat(union, remote as ChatEntry[]);
+  const state = { ...result.merged.state, [key]: union };
+  const ts = { ...result.merged.ts };
+  if (sendIt) ts[key] = Math.max(now, (ts[key] ?? 0) + 1);
+  const take = result.take.filter((k) => k !== key);
+  if (takeIt) take.push(key);
+  return { merged: { state, ts }, take, push: result.push || sendIt };
 }
 
 export interface TreeLike {
