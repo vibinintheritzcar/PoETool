@@ -127,7 +127,7 @@ function PassiveTooltip({ name, kind, stats, note, base }: { name: string; kind:
 }
 
 /** Paste a PoB code or pobb.in link (or take the Build tab's) and import its trees as loadouts. */
-function ImportBox({ tree, treeVersion, onDone }: { tree: Tree; treeVersion: string; onDone: (message: string) => void }) {
+function ImportBox({ tree, treeVersion, ascendancies, onDone }: { tree: Tree; ascendancies: AscendancyData["ascendancies"]; treeVersion: string; onDone: (message: string) => void }) {
   const build = useBuildState();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -188,7 +188,7 @@ function ImportBox({ tree, treeVersion, onDone }: { tree: Tree; treeVersion: str
       const json = await file.text();
       let message = "";
       updateTreeState((state) => {
-        const result = importLoadouts(state, json, tree, treeVersion);
+        const result = importLoadouts(state, json, tree, treeVersion, ascendancies);
         message = `Imported ${result.count} loadout${result.count === 1 ? "" : "s"}.`;
         if (result.previousPatch) message += " This backup is from a different patch.";
         if (result.skipped) message += ` Skipped ${result.skipped} unavailable passive${result.skipped === 1 ? "" : "s"}.`;
@@ -1013,6 +1013,7 @@ export function TreePanel() {
 
         {importOpen && (
           <ImportBox
+            ascendancies={ascData.ascendancies}
             tree={raw}
             treeVersion={graph.version}
             onDone={(m) => {

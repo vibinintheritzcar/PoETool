@@ -1,3 +1,4 @@
+import type { AscendancyTree } from "../ascendancies/data.ts";
 import type { Tree } from "../build/compare.ts";
 import { addLoadout, type Loadout, type TreeState } from "./store.ts";
 
@@ -12,7 +13,7 @@ export function exportLoadouts(state: TreeState, treeVersion: string): string {
 const validIds = (ids: unknown): ids is number[] =>
   Array.isArray(ids) && ids.every((id) => Number.isSafeInteger(id) && id > 0);
 
-export function importLoadouts(state: TreeState, json: string, tree: Tree, treeVersion: string) {
+export function importLoadouts(state: TreeState, json: string, tree: Tree, treeVersion: string, ascendancies: readonly AscendancyTree[] = []) {
   let backup: { format?: string; version?: number; treeVersion?: string; loadouts?: PortableLoadout[] } | null;
   try {
     backup = JSON.parse(json);
@@ -34,7 +35,20 @@ export function importLoadouts(state: TreeState, json: string, tree: Tree, treeV
       return !!node && !node[2] && !["c", "x", "m"].includes(node[1]);
     });
     const ascendancy = typeof loadout.ascendancy === "string" ? loadout.ascendancy.slice(0, 80) : undefined;
-    const ascNodes = loadout.ascNodes.filter((id) => ascendancy && tree[id]?.[2] === ascendancy && tree[id]?.[1] !== "x");
+    const ascTree = ascendancies.find((a) => a.name === ascendancy);
+    const saved = new Set(loadout.ascNodes);
+    // Choice IDs live only in the ascendancy export. Keep one pick per allocated owner.
+    const picks = new Set<number>();
+    for (const node of ascTree?.nodes ?? []) {
+      const pick = saved.has(node.id) && node.variants?.find((v) => saved.has(v.id));
+      if (pick) picks.add(pick.id);
+    }
+    const ascNodes = loadout.ascNodes.filter((id) => {
+      if (picks.has(id)) return true;
+      if (!ascendancy || tree[id]?.[2] !== ascendancy || tree[id][1] === "x") return false;
+      const needs = ascTree?.nodes.find((node) => node.id === id)?.needs;
+      return !needs?.length || needs.some((required) => picks.has(required));
+    });
     skipped += loadout.nodes.length + loadout.ascNodes.length - nodes.length - ascNodes.length;
     return {
       name: loadout.name,

@@ -535,3 +535,19 @@ test("the data carries the patch before as tree-<version>.json, with its own art
     assert.ok(asc.ascendancies.length >= 20);
   }
 });
+
+test("loadout backups round-trip each Lessons in War choice and its dependent notables", () => {
+  const data: AscendancyData = JSON.parse(readFileSync("public/data/ascendancies.json", "utf8"));
+  const tree = JSON.parse(readFileSync("public/data/tree.json", "utf8"));
+  const maa = data.ascendancies.find((a) => a.name === "Master at Arms")!;
+  const owner = maa.nodes.find((n) => n.variants?.length)!;
+  for (const pick of owner.variants!) {
+    const gated = maa.nodes.find((n) => n.needs?.includes(pick.id))!;
+    const other = maa.nodes.find((n) => n.needs?.length && !n.needs.includes(pick.id))!;
+    const expected = [owner.id, pick.id, gated.id];
+    const state = addLoadout(readTreeState(memoryStorage()), { ascendancy: maa.name, ascNodes: [...expected, other.id] });
+    const restored = importLoadouts(state, exportLoadouts(state, tree.version), tree.nodes, tree.version, data.ascendancies);
+    assert.deepEqual(restored.state.loadouts.at(-1)?.ascNodes, expected);
+    assert.equal(restored.skipped, 1);
+  }
+});
