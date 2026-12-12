@@ -47,14 +47,24 @@ export function TonightPanel() {
 
   useEffect(() => () => abort.current?.abort(), []);
   useEffect(() => {
+    let generation = 0;
     const refresh = () => {
+      const request = ++generation;
       setPrices([]);
       if (!saved) return;
       const names = [...saved.plan.sell, ...saved.plan.buy];
-      if (names.length) priceFor(names).then(setPrices).catch(() => {});
+      if (names.length) {
+        priceFor(names).then((quotes) => {
+          if (request === generation) setPrices(quotes);
+        }).catch(() => {});
+      }
     };
     refresh();
-    return onLeagueChange(refresh);
+    const unsubscribe = onLeagueChange(refresh);
+    return () => {
+      generation++;
+      unsubscribe();
+    };
   }, [saved?.made]);
 
   function update(s: Saved | undefined) {
@@ -231,10 +241,10 @@ export function TonightPanel() {
                   </div>
                 ) : null,
               )}
-              {saved.league && (
+              {prices[0] && (
                 <p className="credit trade-credit">
-                  Prices from poe.ninja, {saved.league}
-                  {saved.lastLeague ? " (last league)" : ""}
+                  Prices from poe.ninja, {prices[0].league}
+                  {prices[0].lastLeague ? " (last league)" : ""}
                 </p>
               )}
             </section>

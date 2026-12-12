@@ -42,6 +42,7 @@ interface Result {
   text: string;
   item: ParsedItem;
   price?: PriceAnswer;
+  priceUnavailable?: boolean;
   trade?: string;
 }
 
@@ -111,12 +112,12 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
     // Only uniques, currency, gems and the like have market prices; rares are judged by the AI.
     const priceName = item.rarity === "Unique" && !item.unidentified ? item.name : item.rarity === "Currency" || item.rarity === "Gem" ? item.name : undefined;
     const [price, league] = await Promise.all([
-      priceName ? priceFor([priceName]).then((p) => p[0]).catch(() => undefined) : undefined,
+      priceName ? priceFor([priceName]).then((p) => p[0]).catch(() => null) : undefined,
       tradeLeague().catch(() => "Standard"),
     ]);
     const q = tradeQueryFor(item, base);
     if (id === run.current) {
-      const settled: Result = { text, item, price, trade: q ? tradeUrl(league, q) : undefined };
+      const settled: Result = { text, item, price: price ?? undefined, priceUnavailable: price === null, trade: q ? tradeUrl(league, q) : undefined };
       setResult(settled);
       setRecent((prev) => prev.map((r) => (r.text === text ? settled : r)));
     }
@@ -246,6 +247,8 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
   const worth = result.price ? worthText(result.price, stack) : undefined;
   const priced = ["Unique", "Currency", "Gem"].includes(result.item.rarity);
 
+  const missingQuote = result.priceUnavailable ? "Market prices unavailable" : "No poe.ninja quote";
+
   // Compact Tooltip-First layout for the Windows overlay (#/overlay, docs/design/overlay.jpg).
   if (compact) {
     return (
@@ -294,7 +297,7 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
                 </button>
               </p>
             )}
-            {!result.price && "trade" in result && priced && <p className="v-meta">No poe.ninja listings</p>}
+            {!result.price && "trade" in result && priced && <p className="v-meta">{missingQuote}</p>}
             <div className="v-actions">
               {result.trade ? (
                 <a className="btn btn-primary" href={result.trade} target="_blank" rel="noreferrer">
@@ -451,7 +454,7 @@ export function LootPanel({ compact = false }: { compact?: boolean }) {
           ) : (
             "trade" in result && (
               <p className="v-meta v-meta-row">
-                <span>{priced ? "No poe.ninja listings" : "No fixed market price"}</span>
+                <span>{priced ? missingQuote : "No fixed market price"}</span>
                 <HelpTip
                   align="left"
                   label="Why is there no price?"

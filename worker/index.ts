@@ -112,10 +112,14 @@ async function api(request: Request, url: URL, env: Env, ctx: ExecutionContext):
     if (path === "/api/ninja/prices") {
       // Only leagues poe.ninja lists, so a request can't make us fetch anything else.
       const league = url.searchParams.get("league") ?? "";
-      const known = await leagues();
-      const allowed = new Set([...(known.all ?? []).map((l) => l.name), known.current, known.last, known.standard].filter(Boolean));
-      if (!allowed.has(league)) return json(400, { error: "league" });
-      return await cached(request, ctx, PRICE_TTL, async () => json(200, await prices(league), PRICE_TTL));
+      const key = new URL(request.url);
+      key.search = new URLSearchParams({ league, units: "2" }).toString();
+      return await cached(new Request(key), ctx, PRICE_TTL, async () => {
+        const known = await leagues();
+        const allowed = new Set([...(known.all ?? []).map((l) => l.name), known.current, known.last, known.standard].filter(Boolean));
+        if (!allowed.has(league)) return json(400, { error: "league" });
+        return json(200, await prices(league), PRICE_TTL);
+      });
     }
   } catch (e) {
     // The upstream's status only (e.g. "poe.ninja 503"): nothing about the player.
