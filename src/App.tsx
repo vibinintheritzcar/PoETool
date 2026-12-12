@@ -4,7 +4,7 @@ import { finishConnectIfReturning } from "./ai/openrouter.ts";
 import { getSelectedLeague, leagueOptions, loadLeagues, onLeagueChange, resolvePriceLeague, setSelectedLeague, type Leagues } from "./data/prices.ts";
 import { BRIDGE_LINK_EVENT, isBridgeLinked, linkFromHash, startBridgeSync } from "./sync/bridge.ts";
 import { applySyncPayload, readSyncFromHash, syncWouldReplace, type SyncPayload } from "./sync/code.ts";
-import { TABS, tabFromHash, tabHash, type TabId } from "./tabs.ts";
+import { DEFAULT_TAB, TABS, tabFromHash, tabHash, type TabId } from "./tabs.ts";
 import { AscendanciesPanel } from "./ui/AscendanciesPanel.tsx";
 import { BuildPanel } from "./ui/BuildPanel.tsx";
 import { CharacterCard } from "./ui/CharacterCard.tsx";
@@ -105,7 +105,7 @@ export function App() {
     return isCompanion();
   });
   const [connectError, setConnectError] = useState<string>();
-  const [tourOpen, setTourOpen] = useState(() => !isGallery() && !inOverlayApp() && tabFromHash(window.location.hash) === "loot" && !isTourDone());
+  const [tourOpen, setTourOpen] = useState(() => !isGallery() && !inOverlayApp() && tabFromHash(window.location.hash) === DEFAULT_TAB && !isTourDone());
   const [bridgeOnline, setBridgeOnline] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -183,7 +183,7 @@ export function App() {
     <div className="shell">
       <header className="top">
         <div className="top-inner">
-          <a className="brand" href="#/loot">
+          <a className="brand" href="#/build">
             <img className="brand-mark" src="/mark-64.png" alt="" width="28" height="28" />
             <span className="brand-name">Exile Companion</span>
             <span className="brand-badge">POE 2</span>

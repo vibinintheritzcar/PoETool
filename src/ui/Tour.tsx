@@ -17,36 +17,41 @@ interface TourStep {
 const STEPS: TourStep[] = [
   {
     title: "Welcome, exile",
-    body: "Exile Companion tells you what your loot is worth, helps you follow a build guide and plans your play session. Here's the one-minute tour.",
+    body: "Exile Companion helps you follow a build guide step by step, tells you what your loot is worth and plans your play session. Here's the one-minute tour.",
     points: ["No account: everything stays in this browser.", "Skip any time with Esc, or replay it from the ? at the top."],
   },
   {
-    selector: "#paste-item, a.tab[href='#/loot']",
-    title: "1. Check any item",
-    body: "In the game, point at an item and press Ctrl+C. Then click this box and press Ctrl+V.",
-    points: ["You see the item, what it sells for, and a button to search the trade site.", "No game open? Press Try currency or Try unique to see an example."],
+    selector: ".start-pane, .guide-head, a.tab[href='#/build']",
+    title: "1. Follow a build guide",
+    body: "Paste the link of the guide you follow: a maxroll guide, a pobb.in link or a Path of Building code. No guide yet? Ask the chat to find one.",
+    points: ["You see the gems you still need, the next passives to take and the guide's gear, for your level.", "Tick things off as you go, or paste your own Path of Building code to compare."],
   },
   {
     selector: ".char",
     title: "2. Say who you play",
-    body: "Click a box to fill in your class, level and main skill. It takes ten seconds, and every answer after that fits your character.",
+    body: "Pick your class and ascendancy and fill in your level. It takes ten seconds, and every answer after that fits your character.",
   },
   {
     selector: ".chat-launcher",
     title: "3. Turn on the AI helper (free)",
     body: "Open the chat with this button and press Connect with OpenRouter. Free models work, and no credit card is needed.",
     points: [
-      "Items get advice: Equip, Keep, Sell, Salvage or Vendor, and why.",
       "Ask anything about the game; it looks up the wiki and prices.",
+      "Ask it to find a build guide for your class.",
       "Tell it about your character and it fills in step 2 for you.",
     ],
   },
   {
+    selector: "a.tab[href='#/loot']",
+    title: "4. Check any item",
+    body: "On the Loot tab: in the game, point at an item and press Ctrl+C, then paste it there with Ctrl+V.",
+    points: ["You see the item, what it sells for, and advice: Equip, Keep, Sell, Salvage or Vendor.", "No game open? Try currency or Try unique show an example."],
+  },
+  {
     selector: ".tabs",
-    title: "4. The other tabs",
+    title: "5. The other tabs",
     body: "Up here, whenever you want them:",
     points: [
-      "Build: paste a build guide (a Path of Building code, or a pobb.in or maxroll link) and see your next gems and passives. The chat can find a guide for you.",
       "Tree: plan your passive tree, follow your guide's route level by level, and save versions to compare.",
       "Ascendancies: every ascendancy, and what changed this patch.",
       "Plan: say how long you'll play; get a checklist for the session.",
@@ -54,13 +59,13 @@ const STEPS: TourStep[] = [
   },
   {
     selector: "button[aria-label='Save and sync']",
-    title: "5. Keep your setup safe",
+    title: "6. Keep your setup safe",
     body: "Everything stays in this browser, so save a backup now and then with this button.",
     points: ["Save a file you can restore on any computer.", "Or scan the QR code to carry your character and guide to your phone."],
   },
   {
     selector: ".overlay-link, a.tab[href='#/loot']",
-    title: "6. Optional: the Windows app",
+    title: "7. Optional: the Windows app",
     body: "If you'd rather not alt-tab, the free desktop companion works right over the game. Copy and paste works fine without it.",
     points: [
       "One hotkey checks the item under your cursor.",
@@ -70,7 +75,7 @@ const STEPS: TourStep[] = [
   },
   {
     title: "You're set",
-    body: "Start by pasting an item from your stash. Replay this tour any time from the ? at the top.",
+    body: "Start by pasting the build guide you follow. Replay this tour any time from the ? at the top.",
   },
 ];
 
