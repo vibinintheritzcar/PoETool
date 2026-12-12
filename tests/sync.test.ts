@@ -25,7 +25,7 @@ test("sync code rejects malformed or wrong-version payloads", () => {
   assert.equal(syncCodeFromHash("#/loot"), undefined);
 });
 
-test("a sync link asks only when it would overwrite something on this device", async () => {
+test("a sync link asks only when it would overwrite something on this device", async (t) => {
   const store = new Map<string, string>();
   Object.assign(globalThis, {
     localStorage: {
@@ -50,4 +50,20 @@ test("a sync link asks only when it would overwrite something on this device", a
   // The same character again: nothing changes, no question.
   store.set("ec.character", JSON.stringify(link.c));
   assert.deepEqual(syncWouldReplace(link), []);
+
+  const { applySyncPayload } = await import("../src/sync/code.ts");
+  const guide = { code: "original", source: "https://pobb.in/dArRc64TCxWo", added: "yesterday" };
+  const saved = JSON.stringify({ guide, stage: 2, version: "late", ticks: ["node:1"], via: { "node:1": ["node:1"] } });
+  store.set("ec.build", saved);
+  const again: SyncPayload = { v: 1, g: guide.source + "/raw" };
+  assert.deepEqual(syncWouldReplace(again), []);
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ code: "replacement" }));
+  assert.equal(await applySyncPayload(again), false);
+  assert.equal(store.get("ec.build"), saved);
+  assert.equal(fetch.mock.callCount(), 0);
+  const next: SyncPayload = { v: 1, g: "https://pobb.in/anotherGuide" };
+  assert.deepEqual(syncWouldReplace(next), ["Your Build guide is replaced"]);
+  assert.equal(await applySyncPayload(next), true);
+  assert.equal(JSON.parse(store.get("ec.build")!).via, undefined);
+  assert.deepEqual(JSON.parse(store.get("ec.build")!).ticks, []);
 });

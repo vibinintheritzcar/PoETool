@@ -1,6 +1,7 @@
 // Stateless device-to-device sync via URL hash (#sync=<base64url JSON>).
 // Carries character, league, ascendancy plans, and pobb.in guide link — NEVER the OpenRouter API key.
 import { getBuildState, setBuildState } from "../build/store.ts";
+import { pobbId } from "../build/pob.ts";
 import { codeFromPaste } from "../build/load.ts";
 import { getCharacter, isEmpty, updateCharacter, type Character } from "../character/store.ts";
 import { getSelectedLeague, setSelectedLeague } from "../data/prices.ts";
@@ -76,6 +77,12 @@ export function syncCodeFromHash(hash: string): string | undefined {
   return m ? m[1] : undefined;
 }
 
+/** Equivalent pobb.in URL forms identify the same guide on the Worker. */
+function newGuide(link: string | undefined): boolean {
+  const id = typeof link === "string" && pobbId(link);
+  return !!id && id !== pobbId(getBuildState().guide?.source ?? "");
+}
+
 /** Applies a decoded SyncPayload into localStorage. Never touches OpenRouter keys. */
 export async function applySyncPayload(payload: SyncPayload): Promise<boolean> {
   let changed = false;
@@ -97,10 +104,11 @@ export async function applySyncPayload(payload: SyncPayload): Promise<boolean> {
       // Ignore storage errors in private mode.
     }
   }
-  if (typeof payload.g === "string" && /pobb\.in\//i.test(payload.g)) {
+  if (payload.g && newGuide(payload.g)) {
     try {
       const { code, source } = await codeFromPaste(payload.g);
-      setBuildState({ guide: { code, source, added: new Date().toISOString().slice(0, 10) }, stage: undefined, version: undefined, ticks: [] });
+      if (!newGuide(payload.g)) return changed;
+      setBuildState({ guide: { code, source, added: new Date().toISOString().slice(0, 10) }, stage: undefined, version: undefined, ticks: [], via: undefined, game: undefined });
       changed = true;
     } catch {
       // Guide fetch is best-effort; don't block the rest of the sync.
@@ -131,7 +139,7 @@ export function syncWouldReplace(payload: SyncPayload): string[] {
     out.push(`Your character (${describeCharacter(mine)}) becomes ${describeCharacter(payload.c)}`);
   }
   const guide = getBuildState().guide;
-  if (payload.g && guide && guide.source !== payload.g) out.push("Your Build guide is replaced");
+  if (guide && newGuide(payload.g)) out.push("Your Build guide is replaced");
   const league = getSelectedLeague();
   if (payload.l && league && league.trim() !== payload.l.trim()) out.push(`League: ${league} becomes ${payload.l}`);
   const plans = loadAscPlans() ?? {};
