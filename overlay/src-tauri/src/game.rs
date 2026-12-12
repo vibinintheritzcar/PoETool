@@ -1,5 +1,6 @@
 // Talking to the game, the way trade overlays such as Exiled Exchange 2 do: one Ctrl+C per key
-// press, then read the clipboard. Nothing reads or changes the game's memory or files.
+// press, then read the clipboard (src/clip.rs saves and restores the player's clipboard around it).
+// Nothing reads or changes the game's memory or files.
 //
 // Copying and a mouse-button hotkey only act while Path of Exile 2 is the active window.
 
@@ -16,18 +17,59 @@ pub fn looks_like_item(text: &str) -> bool {
     (t.starts_with("Item Class:") || t.starts_with("Rarity:")) && t.contains("--------")
 }
 
-/// Copies the item under the cursor and returns its text, putting the player's clipboard back.
+/// Copies the item under the cursor and returns its text, putting the player's clipboard back:
+/// every format on it (pictures, copied files, rich text), unless they copied something newer.
+#[cfg(windows)]
+pub fn copy_item(mod_tiers: bool) -> Option<String> {
+    copy_with(|| send_copy(mod_tiers))
+}
+
+/// `copy` makes the game copy (tests stand in for it).
+#[cfg(windows)]
+fn copy_with(copy: impl FnOnce()) -> Option<String> {
+    use crate::clip;
+    let mut clipboard = arboard::Clipboard::new().ok()?;
+    let saved = clip::snapshot();
+    let before = clip::sequence();
+    copy();
+    let mut found = None;
+    // The game takes a moment to fill the clipboard. Nothing is cleared first: a new sequence
+    // number says the game copied, and its text says it was an item.
+    for _ in 0..30 {
+        sleep(Duration::from_millis(20));
+        let seq = clip::sequence();
+        if seq == before {
+            continue;
+        }
+        if let Ok(text) = clipboard.get_text() {
+            if looks_like_item(&text) {
+                found = Some((text, seq));
+                break;
+            }
+        }
+    }
+    let (text, seq) = found?;
+    drop(clipboard);
+    // No snapshot (the clipboard was busy): the item text stays rather than guessing.
+    if let Some(saved) = saved {
+        if clip::should_restore(seq, clip::sequence()) {
+            clip::restore(&saved);
+        }
+    }
+    Some(text)
+}
+
+/// Elsewhere (tests on other systems): text only.
+#[cfg(not(windows))]
 pub fn copy_item(mod_tiers: bool) -> Option<String> {
     let mut clipboard = arboard::Clipboard::new().ok()?;
     let before = clipboard.get_text().ok();
-    let _ = clipboard.clear();
     send_copy(mod_tiers);
     let mut found = None;
-    // The game takes a moment to fill the clipboard.
     for _ in 0..30 {
         sleep(Duration::from_millis(20));
         if let Ok(text) = clipboard.get_text() {
-            if looks_like_item(&text) {
+            if looks_like_item(&text) && Some(&text) != before.as_ref() {
                 found = Some(text);
                 break;
             }
@@ -231,6 +273,44 @@ pub fn game_exe() -> Option<std::path::PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::looks_like_item;
+
+    /// Uses this PC's real clipboard (and puts it back): `cargo test -- --ignored clipboard`.
+    #[cfg(windows)]
+    #[test]
+    #[ignore]
+    fn clipboard_item_hotkey_keeps_a_picture_and_leaves_a_failed_copy_alone() {
+        use crate::clip::{restore, snapshot, Snapshot, REAL_CLIPBOARD};
+        let _turn = REAL_CLIPBOARD.lock().unwrap_or_else(|e| e.into_inner());
+        let theirs = snapshot().expect("clipboard opens");
+        let mut dib = Vec::new();
+        for n in [40u32, 1, 1] {
+            dib.extend_from_slice(&n.to_le_bytes());
+        }
+        dib.extend_from_slice(&1u16.to_le_bytes());
+        dib.extend_from_slice(&32u16.to_le_bytes());
+        dib.extend_from_slice(&[0u8; 24]);
+        dib.extend_from_slice(&[9, 8, 7, 255]);
+        let picture = Snapshot { formats: vec![(8, dib.clone())], partial: false };
+        let has_picture = || snapshot().unwrap().formats.iter().any(|(f, b)| *f == 8 && b.starts_with(&dib));
+
+        // The game copies an item: the text comes back, and the picture is on the clipboard again.
+        assert!(restore(&picture));
+        let item = "Rarity: Currency\nExalted Orb\n--------\nStack Size: 1/20";
+        let got = super::copy_with(|| {
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(60));
+                arboard::Clipboard::new().unwrap().set_text(item).unwrap();
+            });
+        });
+        assert_eq!(got.as_deref(), Some(item));
+        assert!(has_picture(), "the player's picture is back");
+
+        // The copy fails (nothing under the cursor): nothing found, the picture never left.
+        assert_eq!(super::copy_with(|| {}), None);
+        assert!(has_picture());
+
+        assert!(restore(&theirs), "the clipboard this PC had before the test");
+    }
 
     #[test]
     fn items_are_recognised() {

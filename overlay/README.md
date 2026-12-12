@@ -23,7 +23,9 @@ A tray app with two windows and three hotkeys:
   `src/ui/Companion.tsx`), so web updates reach players without a reinstall. The page knows which
   window it is in from `window.__ecWindow`, set before it loads.
 - On the item hotkey, and only while the game is the active window, it sends one Ctrl+C
-  (Ctrl+Alt+C with mod tiers on), reads the clipboard, puts the player's clipboard back, and hands
+  (Ctrl+Alt+C with mod tiers on), reads the clipboard, puts the player's clipboard back (every
+  format: text, rich text, pictures, copied files; `src-tauri/src/clip.rs`; not if they copied
+  something newer meanwhile, and nothing is cleared first), and hands
   the text to the item window with a `ec-overlay-item` event. Nothing reads the game's memory or
   files: one action per key press, like Exiled Exchange 2. The companion hotkey sends nothing to
   the game: it only shows or hides the window.
