@@ -97,29 +97,25 @@ export function ninjaUrl(name: string, price: Pick<Price, "cat" | "id" | "base">
   return `https://poe.ninja/poe2/economy/${leagueSlug(list)}/${category}/${price.id ?? slugify(price.base ? `${name} ${price.base}` : name)}`;
 }
 
-let leaguesP: Promise<Leagues> | undefined;
-const lists = new Map<string, Promise<PriceList>>();
-
-export function loadLeagues(): Promise<Leagues> {
-  leaguesP ??= fetch("/api/ninja/leagues")
-    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`leagues ${r.status}`))))
-    .catch((e) => {
-      leaguesP = undefined;
-      throw e;
-    });
-  return leaguesP;
+// The HTTP cache owns freshness (one hour for leagues, fifteen minutes for prices).
+// Only coalesce concurrent reads here so a long-running overlay sees new snapshots.
+const pending = new Map<string, Promise<unknown>>();
+function marketJson<T>(url: string): Promise<T> {
+  let request = pending.get(url);
+  if (!request) {
+    request = fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`Market data unavailable (HTTP ${r.status})`);
+      return r.json();
+    }).finally(() => pending.delete(url));
+    pending.set(url, request);
+  }
+  return request as Promise<T>;
 }
 
-function loadList(league: string): Promise<PriceList> {
-  let p = lists.get(league);
-  if (!p) {
-    p = fetch(`/api/ninja/prices?league=${encodeURIComponent(league)}`).then((r) =>
-      r.ok ? r.json() : Promise.reject(new Error(`prices ${r.status}`)),
-    );
-    p.catch(() => lists.delete(league));
-    lists.set(league, p);
-  }
-  return p;
+export const loadLeagues = () => marketJson<Leagues>("/api/ninja/leagues");
+
+function loadList(league: string) {
+  return marketJson<PriceList>(`/api/ninja/prices?league=${encodeURIComponent(league)}&units=2`);
 }
 
 const LEAGUE_KEY = "ec.league";
@@ -192,39 +188,20 @@ export function toAnswer(name: string, price: Price, list: PriceList, lastLeague
   };
 }
 
-/** Prices for names, from the selected (or running) league, else the last league. Unknown names are left out. */
+/** Unknown names are omitted. Between leagues the automatic selection uses the last league. */
 export async function priceFor(names: string[]): Promise<PriceAnswer[]> {
-  const l = await loadLeagues();
-  const primary = resolvePriceLeague(l);
-  const order: [string, boolean][] = [[primary.league, primary.lastLeague]];
-  if (l.last && l.last !== primary.league) order.push([l.last, !l.current]);
+  const { list, lastLeague } = await marketList();
   const out: PriceAnswer[] = [];
-  const lower = (s: string) => s.toLowerCase();
   for (const name of names) {
-    for (const [league, last] of order) {
-      const list = await loadList(league).catch(() => undefined);
-      if (!list) continue;
-      const hit = list.prices[name] ? name : Object.keys(list.prices).find((k) => lower(k) === lower(name));
-      if (hit) {
-        out.push(toAnswer(hit, list.prices[hit], list, last));
-        break;
-      }
-    }
+    const hit = Object.hasOwn(list.prices, name) ? name : Object.keys(list.prices).find((k) => k.toLowerCase() === name.toLowerCase());
+    if (hit) out.push(toAnswer(hit, list.prices[hit], list, lastLeague));
   }
   return out;
 }
 
-/** The whole price list for the selected (or running) league, else the last league's, for overviews. */
-export async function marketList(): Promise<{ list: PriceList; lastLeague: boolean } | undefined> {
-  const l = await loadLeagues();
-  const primary = resolvePriceLeague(l);
-  const list = await loadList(primary.league).catch(() => undefined);
-  if (list) return { list, lastLeague: primary.lastLeague };
-  if (l.last && l.last !== primary.league) {
-    const fallback = await loadList(l.last).catch(() => undefined);
-    if (fallback) return { list: fallback, lastLeague: !l.current };
-  }
-  return undefined;
+export async function marketList(): Promise<{ list: PriceList; lastLeague: boolean }> {
+  const { league, lastLeague } = resolvePriceLeague(await loadLeagues());
+  return { list: await loadList(league), lastLeague };
 }
 
 /** "3.2 div" or "45 ex", the way players say it. */

@@ -1,5 +1,5 @@
 // poe.ninja PoE2 prices, collected into one small list per league and cached at the edge.
-// poe.ninja gives values in Divine Orbs; we also give the Exalted Orb rate so the app can show both.
+// Normalize each feed from its primary currency to Divines before returning prices.
 
 const BASE = "https://poe.ninja/poe2/api";
 const UA = { "User-Agent": "Exile Companion (https://poe2.ritzcar.dev)" };
@@ -64,7 +64,8 @@ interface IndexLeague {
 }
 
 async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { headers: UA, cf: { cacheEverything: true, cacheTtl: 300 } });
+  const options = { headers: UA, cf: { cacheEverything: true, cacheTtl: 300 } };
+  const res = await fetch(url, options);
   if (!res.ok || !(res.headers.get("Content-Type") ?? "").includes("json")) throw new Error(`poe.ninja ${res.status}`);
   return res.json() as Promise<T>;
 }
@@ -91,17 +92,27 @@ export async function leagues(): Promise<Leagues> {
   return { current: current?.name, last: last?.name, standard: "Standard", all };
 }
 
+interface MarketCore {
+  primary: string;
+  /** Units of the named currency per one primary unit. */
+  rates?: Record<string, number>;
+}
+
+const positive = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value > 0;
+
 export async function prices(league: string): Promise<PriceList> {
   const q = (type: string) => `league=${encodeURIComponent(league)}&type=${type}`;
   const exchange = EXCHANGE.map((type) =>
     getJson<{
-      core: { rates: { exalted?: number } };
+      core: MarketCore;
       lines: { id: string; primaryValue: number; volumePrimaryValue?: number; sparkline?: { totalChange?: number } }[];
       items: { id: string; name: string; category: string; detailsId?: string }[];
     }>(`${BASE}/economy/exchange/current/overview?${q(type)}`).catch(() => undefined),
   );
   const stash = STASH.map((type) =>
     getJson<{
+      core: MarketCore;
       lines: { name: string; baseType?: string; primaryValue: number; listingCount?: number; corrupted?: boolean; sparkLine?: { totalChange?: number }; category?: string; detailsId?: string }[];
     }>(`${BASE}/economy/stash/current/item/overview?${q(type)}`).catch(() => undefined),
   );
@@ -112,18 +123,40 @@ export async function prices(league: string): Promise<PriceList> {
   const [ex, st] = await Promise.all([Promise.all(exchange), Promise.all(stash)]);
 
   const out: Record<string, Price> = {};
-  let exalted = 0;
-  const round = (n: number) => Math.round(n * 10000) / 10000;
+  const currency = ex[0];
+  if (!currency?.core?.primary) throw new Error("Currency prices unavailable");
+
+  // Currency rows quote the cost of one orb in primary units. The core rates use
+  // the inverse convention. Prefer the actual row so each reference orb is exact.
+  function primaryCost(id: string): number | undefined {
+    if (currency?.core.primary === id) return 1;
+    const quote = currency?.lines.find((line) => line.id === id)?.primaryValue;
+    if (positive(quote)) return quote;
+    const rate = currency?.core.rates?.[id];
+    return positive(rate) ? 1 / rate : undefined;
+  }
+  const divineCost = primaryCost("divine");
+  const exaltedCost = primaryCost("exalted");
+  if (!positive(divineCost) || !positive(exaltedCost)) throw new Error("Currency conversion unavailable");
+  const exalted = divineCost / exaltedCost;
+
+  const divineMultiplier = (core: MarketCore | undefined): number | undefined => {
+    if (!core?.primary) return undefined;
+    const cost = primaryCost(core.primary);
+    if (positive(cost)) return cost / divineCost;
+    return core.rates?.divine;
+  };
+
   ex.forEach((data, i) => {
-    if (!data) return;
-    exalted ||= data.core?.rates?.exalted ?? 0;
+    const multiplier = divineMultiplier(data?.core);
+    if (!data || !positive(multiplier)) return;
     const items = new Map(data.items.map((it) => [it.id, it]));
     for (const line of data.lines) {
       const item = items.get(line.id);
       const name = item?.name;
-      if (!name || out[name]) continue;
+      if (!name || out[name] || !positive(line.primaryValue)) continue;
       out[name] = {
-        v: round(line.primaryValue),
+        v: line.primaryValue * multiplier,
         n: line.volumePrimaryValue ? Math.round(line.volumePrimaryValue) : undefined,
         d: line.sparkline?.totalChange,
         cat: EXCHANGE[i],
@@ -132,12 +165,13 @@ export async function prices(league: string): Promise<PriceList> {
     }
   });
   st.forEach((data, i) => {
-    if (!data) return;
+    const multiplier = divineMultiplier(data?.core);
+    if (!data || !positive(multiplier)) return;
     for (const line of data.lines) {
       // Keep the uncorrupted price when both are listed.
-      if (out[line.name] && line.corrupted) continue;
+      if (!positive(line.primaryValue) || (out[line.name] && line.corrupted)) continue;
       out[line.name] = {
-        v: round(line.primaryValue),
+        v: line.primaryValue * multiplier,
         n: line.listingCount,
         d: line.sparkLine?.totalChange,
         cat: STASH[i],
@@ -146,6 +180,7 @@ export async function prices(league: string): Promise<PriceList> {
       };
     }
   });
+  if (!Object.keys(out).length) throw new Error("Market prices unavailable");
   const url = await slug;
   return { league, ...(url ? { slug: url } : {}), updated: new Date().toISOString(), exalted, prices: out };
 }

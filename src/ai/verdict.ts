@@ -56,7 +56,7 @@ export async function judgeItem(itemText: string, price: PriceAnswer | undefined
     "- salvage: not worth selling, but salvage it for its quality or sockets",
     "- vendor: worthless, sell to a vendor",
     describe(character) === "Not known yet." ? "I haven't said what character I play, so judge it generally." : "",
-    price ? `Market price: ${formatPrice(price)} on poe.ninja (${price.league}${price.lastLeague ? ", last league" : ""}${price.thin ? ", few listings" : ""}).` : "There's no market price for this item.",
+    price ? `Market price: ${formatPrice(price)} on poe.ninja (${price.league}${price.lastLeague ? ", last league" : ""}${price.thin ? ", few listings" : ""}).` : "No verified market quote is available for this item.",
     "",
     "The item, as copied from the game:",
     itemText.slice(0, 4000),

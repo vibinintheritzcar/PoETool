@@ -141,3 +141,5 @@ cd overlay && npm install && npm run dev   # the Windows overlay (needs Rust); s
   3–5 guildmates.**
 - Between leagues poe.ninja only prices Standard currency, so prices fall back to the last league
   and say "last league". Trade links use the running league, else Standard.
+
+- Market prices are normalized per feed from the primary currency reported by poe.ninja using league currency quotes. Missing conversion rates leave prices unavailable. The HTTP cache controls quote freshness, including in long-running overlay windows.
