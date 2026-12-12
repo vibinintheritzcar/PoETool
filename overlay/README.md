@@ -48,6 +48,17 @@ A tray app with two windows and three hotkeys:
   player is playing. The page updates the card (another character than the card's only offers to
   switch it), and `LevelNudge` shows the nudge there, in the item window and in a linked browser tab
   (whose card follows through the bridge). Nothing leaves the PC and nothing is sent to the game.
+- **Progress from the same log (D22):** three more of the game's own lines, `Successfully allocated
+  passive skill id: <id>, name: <name>`, `: Your passive skills have been refunded.` and
+  `Generating level N area "<code>"`. When the log is found, the last 32 MB of it are read once
+  (`catch_up`) for passives taken before the overlay started; then new lines as above. `Progress`
+  keeps the character from the latest level-up, its passives since the last respec (`complete` once
+  a respec or a first level-up starts the list; another character's level-up empties it), and the
+  area. It goes to the companion page as `ec-overlay-progress` (only once a level-up says whose it
+  is) and again when the page loads. The page (`src/ui/gameProgress.ts`, logic in
+  `src/build/gameProgress.ts`) ticks the guide's passives, keeps an "In game: <name>" Tree loadout
+  that the guide is compared with, and fills the card's "Where" (Act N, Maps). Gems, gear, quests
+  and single-passive refunds aren't in the log.
 - **Hotkeys are chosen by pressing them:** "Change" in either window (or "Change item hotkey…" /
   "Change companion hotkey…" in the tray menu) shows "Press your new hotkey", and the page listens
   for the next key combination or mouse button (middle, mouse 4, mouse 5, with or without

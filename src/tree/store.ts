@@ -200,7 +200,8 @@ export function showGuideStage(
     guideId = s.activeId!;
   }
   const own = (l: Loadout) => l.source !== GUIDE_SOURCE;
-  let mine = s.loadouts.find((l) => l.id === state.activeId && own(l)) ?? s.loadouts.find(own);
+  // The tree the game's log keeps (D22) is the player's real one: compare the guide with it.
+  let mine = s.loadouts.find((l) => l.source === "Game log") ?? s.loadouts.find((l) => l.id === state.activeId && own(l)) ?? s.loadouts.find(own);
   if (!mine) {
     s = addLoadout(s, { name: "My tree", className: character.className ?? guide.className, ascendancy: character.ascendancy ?? guide.ascendancy });
     mine = activeLoadout(s)!;

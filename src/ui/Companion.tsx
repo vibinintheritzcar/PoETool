@@ -1,7 +1,8 @@
 import { Bug, Gem, MessagesSquare, Network, Pencil, Swords, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { describe, useCharacter } from "../character/store.ts";
-import { invokeOverlay, lastShot, OVERLAY_LEVEL_EVENT, OVERLAY_SHOT_EVENT, readLevel, readShot, useOverlayApp, type LevelDetail, type ShotDetail } from "../overlay/app.ts";
+import { applyGameProgress } from "./gameProgress.ts";
+import { invokeOverlay, lastShot, OVERLAY_LEVEL_EVENT, OVERLAY_PROGRESS_EVENT, OVERLAY_SHOT_EVENT, readLevel, readShot, useOverlayApp, type LevelDetail, type ShotDetail } from "../overlay/app.ts";
 import { getCharacter, updateCharacter } from "../character/store.ts";
 import { cardChange } from "../tree/levelNudge.ts";
 import { LevelNudge, noteLogLevel } from "./LevelNudge.tsx";
@@ -58,6 +59,15 @@ export function Companion({ connectError }: { connectError?: string }) {
     const on = (e: Event) => take((e as CustomEvent<LevelDetail>).detail);
     window.addEventListener(OVERLAY_LEVEL_EVENT, on);
     return () => window.removeEventListener(OVERLAY_LEVEL_EVENT, on);
+  }, []);
+
+  // Passives, respecs and the area from the game's log (D22): guide ticks, the game's tree, "Where".
+  useEffect(() => {
+    const seen = (window as { __ecOverlay?: Record<string, unknown> }).__ecOverlay?.[OVERLAY_PROGRESS_EVENT];
+    if (seen) void applyGameProgress(seen);
+    const on = (e: Event) => void applyGameProgress((e as CustomEvent<unknown>).detail);
+    window.addEventListener(OVERLAY_PROGRESS_EVENT, on);
+    return () => window.removeEventListener(OVERLAY_PROGRESS_EVENT, on);
   }, []);
 
   // The screenshot hotkey: the picture goes into the chat's box, for the player to ask about.

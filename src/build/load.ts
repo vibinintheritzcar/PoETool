@@ -67,7 +67,7 @@ function gemNames(): Promise<GemIds> {
 
 let treeIdsP: Promise<TreeIds> | undefined;
 /** The game's passive names -> tree numbers (public/data/tree-ids.json), for build planner files. */
-function treeIds(): Promise<TreeIds> {
+export function treeIds(): Promise<TreeIds> {
   treeIdsP ??= fetch("/data/tree-ids.json")
     .then((r) => (r.ok ? (r.json() as Promise<TreeIds>) : Promise.reject(new Error(`tree-ids ${r.status}`))))
     .catch((e) => {

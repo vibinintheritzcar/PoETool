@@ -77,6 +77,8 @@ struct State {
     last_level: Mutex<Option<serde_json::Value>>,
     /// A newer version on GitHub, once a check found one (D21).
     update: Mutex<Option<String>>,
+    /// What the game's log says about the character being played (D22), sent to the companion page.
+    progress: Mutex<levels::Progress>,
 }
 
 #[tauri::command]
@@ -227,6 +229,10 @@ fn build_window(app: &AppHandle, label: &str, route: &str, width: f64, height: f
                     if let Some(detail) = last {
                         page_event(&window, "ec-overlay-level", detail);
                     }
+                    let progress = window.app_handle().state::<State>().progress.lock().ok().map(|p| p.clone());
+                    if let Some(p) = progress.filter(|p| p.name.is_some()) {
+                        page_event(&window, "ec-overlay-progress", progress_detail(&p));
+                    }
                 }
             }
         })
@@ -358,6 +364,27 @@ fn now_ms() -> u128 {
 /// Reads the game's log for level-ups and hands each to the companion page (built hidden if it
 /// isn't yet: it keeps the character and shows the nudge). Never shows or focuses a window: the
 /// player is playing.
+fn progress_detail(p: &levels::Progress) -> serde_json::Value {
+    let mut v = serde_json::to_value(p).unwrap_or_default();
+    v["at"] = serde_json::json!(now_ms());
+    v
+}
+
+/// Sends the game's progress to the companion page (only once a level-up says whose it is).
+fn send_progress(app: &AppHandle) {
+    let Some(p) = app.state::<State>().progress.lock().ok().map(|p| p.clone()) else { return };
+    if p.name.is_none() {
+        return;
+    }
+    let detail = progress_detail(&p);
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(window) = handle.get_webview_window(COMPANION) {
+            page_event(&window, "ec-overlay-progress", detail);
+        }
+    });
+}
+
 fn watch_levels(app: AppHandle) {
     std::thread::spawn(move || {
         let mut follower: Option<levels::Follower> = None;
@@ -380,6 +407,14 @@ fn watch_levels(app: AppHandle) {
                 let Some(path) = found else { continue };
                 match levels::Follower::new(path.clone()) {
                     Ok(f) => {
+                        // What's already in the log: passives taken before the overlay started.
+                        if let Ok(p) = levels::catch_up(&path) {
+                            log(&format!("caught up: {} passives, area {:?}", p.passives.len(), p.area));
+                            if let Ok(mut s) = app.state::<State>().progress.lock() {
+                                *s = p;
+                            }
+                            send_progress(&app);
+                        }
                         log(&format!("reading level-ups from {}", path.display()));
                         follower = Some(f);
                         if let Ok(mut l) = app.state::<State>().log.lock() {
@@ -398,8 +433,17 @@ fn watch_levels(app: AppHandle) {
             }
             let Some(f) = follower.as_mut() else { continue };
             match f.poll() {
-                Ok(ups) => {
-                    for up in ups {
+                Ok(events) => {
+                    let mut changed = false;
+                    for e in &events {
+                        if let Ok(mut p) = app.state::<State>().progress.lock() {
+                            changed |= p.take(e);
+                        }
+                    }
+                    if changed {
+                        send_progress(&app);
+                    }
+                    for up in events.into_iter().filter_map(|e| if let levels::Event::Level(u) = e { Some(u) } else { None }) {
                         log(&format!("level-up: {} ({}) {}", up.name, up.class, up.level));
                         let detail = serde_json::json!({ "name": up.name, "class": up.class, "level": up.level, "at": now_ms() });
                         if let Ok(mut l) = app.state::<State>().last_level.lock() {
@@ -755,6 +799,7 @@ pub fn run() {
                 log: Mutex::new(None),
                 last_level: Mutex::new(None),
                 update: Mutex::new(None),
+                progress: Mutex::new(levels::Progress::default()),
             });
 
             let window = build_window(&handle, WINDOW, "#/overlay", WIDTH, HEIGHT)?;
