@@ -1,6 +1,6 @@
 import { Check, Download, HardDrive, Link2, Smartphone, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { backupFileName, describeBackup, keepData, makeBackup, readBackup, restoreBackup } from "../sync/backup.ts";
+import { MAX_BACKUP_BYTES, backupFileName, describeBackup, keepData, makeBackup, readBackup, restoreBackup } from "../sync/backup.ts";
 import { renderSVG } from "uqr";
 import { buildSyncUrl, exportSyncPayload } from "../sync/code.ts";
 
@@ -65,13 +65,18 @@ export function SyncModal({ open, onClose }: { open: boolean; onClose: () => voi
     if (!open) return { url: "", svg: "", summary: [] as string[] };
     const payload = exportSyncPayload();
     const u = buildSyncUrl(window.location.origin, window.location.pathname, payload);
-    const s = renderSVG(u, { border: 2, ecc: "L", blackColor: "#0e0f13", whiteColor: "#ffffff" });
+    let svg = "";
+    try {
+      svg = renderSVG(u, { border: 2, ecc: "L", blackColor: "#0e0f13", whiteColor: "#ffffff" });
+    } catch {
+      // Long character notes can exceed QR capacity. The link and backup still work.
+    }
     const parts: string[] = [];
     if (payload.c) parts.push("Character");
     if (payload.l) parts.push("League");
     if (payload.g) parts.push("pobb.in guide");
     if (payload.a) parts.push("Ascendancy plans");
-    return { url: u, svg: s, summary: parts };
+    return { url: u, svg, summary: parts };
   }, [open]);
 
   if (!open) return null;
@@ -89,15 +94,30 @@ export function SyncModal({ open, onClose }: { open: boolean; onClose: () => voi
 
   async function restore(file: File | undefined) {
     if (!file) return;
-    const backup = readBackup(await file.text());
+    if (file.size > MAX_BACKUP_BYTES) {
+      setBackupNote("This backup exceeds the 20 MB restore limit.");
+      return;
+    }
+    let backup;
+    try {
+      backup = readBackup(await file.text());
+    } catch {
+      setBackupNote("This file could not be read. Choose a local backup file and try again.");
+      return;
+    }
     if (!backup) {
       setBackupNote("That isn't an Exile Companion backup file.");
       return;
     }
     const what = describeBackup(backup);
     const when = backup.saved ? ` from ${new Date(backup.saved).toLocaleDateString()}` : "";
-    if (!window.confirm(`Restore this backup${when}? It replaces what's in this browser:\n\n${what.map((w) => `• ${w}`).join("\n")}`)) return;
-    restoreBackup(backup);
+    if (!window.confirm(`Restore this backup${when}? It replaces your saved setup. Anything missing from the file will be removed. The backup contains:\n\n${what.map((w) => `• ${w}`).join("\n")}`)) return;
+    try {
+      restoreBackup(backup);
+    } catch {
+      setBackupNote("Restore failed. Check available browser storage and try again.");
+      return;
+    }
     window.location.reload();
   }
 
@@ -162,7 +182,11 @@ export function SyncModal({ open, onClose }: { open: boolean; onClose: () => voi
           <span className="only-phone">Open on another device</span>
         </h4>
 
-        <div className="sync-qr hide-phone" aria-label="QR code to sync your setup" dangerouslySetInnerHTML={{ __html: svg }} />
+        {svg ? (
+          <div className="sync-qr hide-phone" aria-label="QR code to sync your setup" dangerouslySetInnerHTML={{ __html: svg }} />
+        ) : (
+          <p className="sync-note">This setup is too large for a QR code. Copy the sync link or save a backup file.</p>
+        )}
 
         <p className="sync-note">
           {summary.length > 0

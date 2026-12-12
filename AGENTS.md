@@ -61,6 +61,7 @@ owner's say-so.
 | `public/data/tree-art/` | The game's passive icons and frames as WebP atlases plus `art.json`, from the WebP sprite sheets in GGG's tree export by `tools/data/build-tree-art.py` (Python 3 and Pillow; `pnpm data` runs it) |
 | `src/ui/AscendanciesPanel.tsx` | The Ascendancies tab: all current-patch trees, automatic patch-over-patch reworked/new diffs, 8-point planner |
 | `src/sync/backup.ts`, `src/ui/SyncModal.tsx` | **Save and sync** (top bar): a backup file of every `ec.*` entry except the key, connect state and overlay link, a restore that replaces them and reloads, and the phone QR link (`src/sync/code.ts`). Opening it asks the browser to keep the site's data (`navigator.storage.persist`) |
+| `src/sync/backup.ts`, `src/ui/SyncModal.tsx` | File restore replaces portable browser data and rolls back failed writes. Device bridge settings stay local. Oversized QR payloads still support link sharing and file backup. |
 | `src/report/send.ts`, `src/ui/ReportBug.tsx` | "Report a bug" (top bar and overlay footer): the form, and what the app attaches (tab, browser, recent errors; character and last item only if ticked) |
 | `src/tonight/plan.ts` | Tonight: the market summary for the AI, the plan request (JSON) and its parser |
 | `src/ui/TonightPanel.tsx` | The Tonight tab: one sentence in, a checklist with prices out |

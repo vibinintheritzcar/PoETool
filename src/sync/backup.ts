@@ -5,9 +5,9 @@
 const APP = "exile-companion";
 /** Kept out: the key and connect state stay on the device; the overlay link is per browser. */
 const SKIP = new Set(["ec.ai.key", "ec.ai.pkce", "ec.bridge"]);
-const MAX_BYTES = 20 * 1024 * 1024;
+export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 
-type Store = Pick<Storage, "length" | "key" | "getItem" | "setItem">;
+type Store = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
 
 export interface Backup {
   app: typeof APP;
@@ -16,7 +16,9 @@ export interface Backup {
   data: Record<string, string>;
 }
 
-const ours = (k: string | null): k is string => !!k && k.startsWith("ec.") && !SKIP.has(k);
+const OBJECT_STORES = new Set(["ec.character", "ec.tree", "ec.build", "ec.ascendancies", "ec.tonight", "ec.route.goals"]);
+
+const ours = (k: string | null): k is string => !!k && k.startsWith("ec.") && !SKIP.has(k) && !k.startsWith("ec.bridge.");
 
 export function makeBackup(storage: Store = localStorage, now = new Date()): Backup {
   const data: Record<string, string> = {};
@@ -51,12 +53,25 @@ export function describeBackup(b: Backup): string[] {
 
 /** Reads a backup file's text; undefined if it isn't one of ours. */
 export function readBackup(text: string): Backup | undefined {
-  if (text.length > MAX_BYTES) return undefined;
+  if (text.length > MAX_BACKUP_BYTES) return undefined;
   try {
     const j = JSON.parse(text) as Partial<Backup>;
-    if (j?.app !== APP || j.v !== 1 || !j.data || typeof j.data !== "object") return undefined;
+    if (j?.app !== APP || j.v !== 1 || !j.data || typeof j.data !== "object" || Array.isArray(j.data)) return undefined;
     const data: Record<string, string> = {};
-    for (const [k, v] of Object.entries(j.data)) if (ours(k) && typeof v === "string") data[k] = v;
+    for (const [k, v] of Object.entries(j.data)) {
+      if (!ours(k)) continue;
+      if (typeof v !== "string") return undefined;
+      if (OBJECT_STORES.has(k)) {
+        const record: unknown = JSON.parse(v);
+        if (!record || typeof record !== "object" || Array.isArray(record)) return undefined;
+      }
+      if (k === "ec.chat") {
+        const entries: unknown = JSON.parse(v);
+        if (!Array.isArray(entries) || !entries.every((e) => e && (e.role === "user" || e.role === "assistant") && typeof e.text === "string")) return undefined;
+      }
+      data[k] = v;
+    }
+    if (!Object.keys(data).length && Object.keys(j.data).length) return undefined;
     return { app: APP, v: 1, saved: typeof j.saved === "string" ? j.saved : "", data };
   } catch {
     return undefined;
@@ -65,13 +80,30 @@ export function readBackup(text: string): Backup | undefined {
 
 /** Writes a backup into this browser (replacing what it holds). Returns the number of entries. */
 export function restoreBackup(b: Backup, storage: Store = localStorage): number {
-  let n = 0;
-  for (const [k, v] of Object.entries(b.data)) {
-    if (!ours(k)) continue;
-    storage.setItem(k, v);
-    n++;
+  const previous = makeBackup(storage).data;
+  const incoming = Object.entries(b.data).filter(([k]) => ours(k));
+  const changed: string[] = [];
+  try {
+    // Free space before writing. Keep the previous values until every write succeeds.
+    for (const key of Object.keys(previous)) {
+      if (Object.hasOwn(b.data, key)) continue;
+      storage.removeItem(key);
+      changed.push(key);
+    }
+    for (const [key, value] of incoming) {
+      if (previous[key] === value) continue;
+      storage.setItem(key, value);
+      changed.push(key);
+    }
+  } catch (error) {
+    // Undo in reverse order so new entries release the space the old values need.
+    for (const key of changed.reverse()) {
+      if (Object.hasOwn(previous, key)) storage.setItem(key, previous[key]);
+      else storage.removeItem(key);
+    }
+    throw error;
   }
-  return n;
+  return incoming.length;
 }
 
 export const backupFileName = (now = new Date()) => `exile-companion-backup-${now.toISOString().slice(0, 10)}.json`;
