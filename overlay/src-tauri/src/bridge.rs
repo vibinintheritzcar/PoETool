@@ -36,6 +36,48 @@ pub struct SyncRecord {
     pub state: serde_json::Value,
 }
 
+impl SyncRecord {
+    /// Both windows may have read the same revision. Compare the edit time of each
+    /// field under the bridge lock. A timestamp without a value records a deletion.
+    fn merged(&self, incoming: SyncRecord) -> SyncRecord {
+        let edits = incoming.state.get("ts").and_then(|v| v.as_object());
+        let saved_times = self.state.get("ts").and_then(|v| v.as_object());
+        if edits.is_none() && saved_times.is_none() {
+            return if incoming.updated_at >= self.updated_at { incoming } else { self.clone() };
+        }
+        let mut state = self.state.as_object().cloned().unwrap_or_default();
+        let mut times = saved_times.cloned().unwrap_or_default();
+        if let Some(edits) = edits {
+            for (key, stamp) in edits {
+                let Some(time) = stamp.as_u64() else { continue };
+                if key == "ts" || time <= times.get(key).and_then(|v| v.as_u64()).unwrap_or(0) {
+                    continue;
+                }
+                match incoming.state.get(key) {
+                    Some(value) => { state.insert(key.clone(), value.clone()); }
+                    None => { state.remove(key); }
+                }
+                times.insert(key.clone(), time.into());
+            }
+        } else if incoming.updated_at >= self.updated_at {
+            // Older clients send only their supported fields, without individual edit times.
+            if let Some(fields) = incoming.state.as_object() {
+                for (key, value) in fields {
+                    if key != "ts" && state.get(key) != Some(value) {
+                        state.insert(key.clone(), value.clone());
+                        times.insert(key.clone(), incoming.updated_at.into());
+                    }
+                }
+            }
+        }
+        state.insert("ts".into(), times.into());
+        let state = serde_json::Value::Object(state);
+        let revision = if state == self.state { self.updated_at }
+            else { incoming.updated_at.max(self.updated_at.saturating_add(1)) };
+        SyncRecord { updated_at: revision, state }
+    }
+}
+
 #[derive(Default)]
 struct Inner {
     record: SyncRecord,
@@ -80,8 +122,9 @@ impl Bridge {
 
     pub fn update_state(&self, next: SyncRecord) -> SyncRecord {
         let mut g = self.inner.lock().unwrap();
-        if next.updated_at >= g.record.updated_at {
-            g.record = next;
+        let merged = g.record.merged(next);
+        if g.record != merged {
+            g.record = merged;
             if let Some(dir) = self.path.parent() {
                 let _ = fs::create_dir_all(dir);
             }
@@ -267,6 +310,34 @@ mod tests {
         assert_eq!(b.get_state().updated_at, 7);
         assert_eq!(b.get_state().state["b"]["guide"]["code"].as_str().map(str::len), Some(1_000_000));
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn independent_writes_survive_both_clients_closing_and_bridge_restart() {
+        use serde_json::json;
+        let dir = std::env::temp_dir().join(format!("ec-field-merge-{}", std::process::id()));
+        let path = dir.join("sync.json");
+        let _ = fs::remove_file(&path);
+        let bridge = Bridge::new(path.clone());
+        let baseline = SyncRecord { updated_at: 1, state: json!({"b":"guide A","c":"witch","ts":{"b":1,"c":1}}) };
+        bridge.update_state(baseline);
+        // Both clients read revision 1. The delayed guide write even carries an older revision.
+        bridge.update_state(SyncRecord { updated_at: 20, state: json!({"b":"guide A","c":"monk","ts":{"b":1,"c":20}}) });
+        let merged = bridge.update_state(SyncRecord { updated_at: 10, state: json!({"b":"guide B","c":"witch","ts":{"b":10,"c":1}}) });
+        assert_eq!(merged.state, json!({"b":"guide B","c":"monk","ts":{"b":10,"c":20}}));
+        assert!(merged.updated_at > 20);
+        drop(bridge);
+        assert_eq!(Bridge::new(path.clone()).get_state(), merged);
+        let _ = fs::remove_file(path);
+        let _ = fs::remove_dir(dir);
+    }
+
+    #[test]
+    fn delayed_snapshots_keep_deletions_and_equal_stamps_keep_the_bridge_value() {
+        use serde_json::json;
+        let deleted = SyncRecord { updated_at: 20, state: json!({"l":"Standard","ts":{"l":2,"b":20}}) };
+        let old = SyncRecord { updated_at: 30, state: json!({"b":"stale","l":"other","ts":{"l":2,"b":10}}) };
+        assert_eq!(deleted.merged(old), deleted);
     }
 
     #[test]

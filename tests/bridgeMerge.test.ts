@@ -84,3 +84,8 @@ test("the companion window's routes, and links that stay in it", () => {
   assert.equal(companionHashFor("#/build"), "#/companion/build");
   assert.equal(companionHashFor("#/plan"), undefined);
 });
+
+test("a first edit after tracking began has its actual edit time", () => {
+  const before = stampLocal({}, undefined, 5).tracked;
+  assert.equal(stampLocal({ b: "new guide" }, before, 20).stamped.ts.b, 20);
+});

@@ -35,7 +35,7 @@ export function fingerprint(value: unknown): string {
 
 /**
  * Stamps this window's current fields: a field that changed since the last look (appeared,
- * changed or went away) gets `now`; one never seen before gets UNTRACKED.
+ * changed or went away) gets `now`; fields on the first observation get UNTRACKED.
  */
 export function stampLocal(state: Fields, before: Tracked | undefined, now: number): { stamped: Stamped; tracked: Tracked } {
   const hash: Record<string, string> = {};
@@ -45,7 +45,8 @@ export function stampLocal(state: Fields, before: Tracked | undefined, now: numb
     const present = k in state && state[k] !== undefined;
     const h = present ? fingerprint(state[k]) : "";
     const old = before?.hash[k];
-    if (old === undefined) ts[k] = present ? UNTRACKED : 0;
+    // A field that appeared after tracking began is a real edit; an absent one never seen is no deletion.
+    if (old === undefined) ts[k] = !present ? 0 : before ? now : UNTRACKED;
     else ts[k] = old === h ? (before?.ts[k] ?? 0) : now;
     if (present || old !== undefined) hash[k] = h;
   }

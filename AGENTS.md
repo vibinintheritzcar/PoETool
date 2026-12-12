@@ -130,7 +130,7 @@ cd overlay && npm install && npm run dev   # the Windows overlay (needs Rust); s
 - Overlay 0.3 companion (D14, 2026-12-11, after guild feedback that loot-only "feels like a waste"):
   a second hotkey (Ctrl+Shift+E, or the first free spare such as Ctrl+Shift+F when another program
   holds it; the tray menu and a tray click open it too) shows `#/companion`, with chat, Build, Tree
-  and Loot. The bridge now syncs build, tree and chat with per-field timestamps; bodies up to 4 MB.
+  and Loot. The bridge merges concurrent edits under its lock using per-field timestamps and keeps deletion timestamps; bodies up to 4 MB.
   Each window connects OpenRouter itself (the two overlay windows share one WebView2 profile).
   `EC_BRIDGE_PORT` and a separate `--config` identifier let a dev build run beside an installed
   overlay. Tested with a Notepad stand-in and scripted key presses, not in the real game.
