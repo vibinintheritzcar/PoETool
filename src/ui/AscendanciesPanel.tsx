@@ -20,31 +20,9 @@ import { useCharacter } from "../character/store.ts";
 import { loadTreeArt, type TreeArt } from "../tree/art.ts";
 import { AscendancyChoice } from "./AscendancyChoice.tsx";
 import { sendToChat } from "./Chat.tsx";
+import { loadPlans, PLANS_EVENT, updatePlans } from "../ascendancies/plans.ts";
 
 const MAX_POINTS = 8;
-const PLANS_KEY = "ec.ascendancies";
-
-function loadPlans(): Record<string, number[]> {
-  try {
-    const raw = JSON.parse(localStorage.getItem(PLANS_KEY) ?? "{}") as Record<string, unknown>;
-    const out: Record<string, number[]> = {};
-    for (const [k, v] of Object.entries(raw)) {
-      if (Array.isArray(v)) out[k] = v.map(Number).filter(Number.isFinite);
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
-
-function savePlans(plans: Record<string, number[]>) {
-  try {
-    localStorage.setItem(PLANS_KEY, JSON.stringify(plans));
-  } catch {
-    // Ignore storage errors in private mode.
-  }
-}
-
 function pickDefault(data: AscendancyData, charAsc?: string): string {
   const fromHash = findAscendancyBySlug(data.ascendancies, slugFromHash(window.location.hash));
   if (fromHash) return fromHash.name;
@@ -276,9 +254,21 @@ export function AscendanciesPanel() {
   const [plans, setPlans] = useState<Record<string, number[]>>(loadPlans);
   const [copied, setCopied] = useState(false);
 
+  // Plans saved elsewhere (a sync link, the overlay bridge, another tab) show here at once, and
+  // every change below starts from what's saved, so this tab never saves an old copy over them.
   useEffect(() => {
-    savePlans(plans);
-  }, [plans]);
+    const reload = (e: Event) => {
+      if (e instanceof StorageEvent && e.key !== null && e.key !== "ec.ascendancies") return;
+      setPlans(loadPlans());
+    };
+    window.addEventListener(PLANS_EVENT, reload);
+    window.addEventListener("storage", reload);
+    return () => {
+      window.removeEventListener(PLANS_EVENT, reload);
+      window.removeEventListener("storage", reload);
+    };
+  }, []);
+  const setPlan = (name: string, ids: number[]) => setPlans(updatePlans((saved) => ({ ...saved, [name]: ids })));
 
   useEffect(() => {
     if (!data) return;
@@ -386,18 +376,18 @@ export function AscendanciesPanel() {
     if (!activeTree) return;
     setFocusedId(id);
     const next = toggleAscendancyNode(activeTree, allocated, id, MAX_POINTS);
-    setPlans((prev) => ({ ...prev, [activeTree.name]: [...next] }));
+    setPlan(activeTree.name, [...next]);
   }
 
   function pickChoice(nodeId: number, variantId: number | undefined) {
     if (!activeTree) return;
     const next = pickVariant(activeTree, allocated, nodeId, variantId);
-    setPlans((prev) => ({ ...prev, [activeTree.name]: [...next] }));
+    setPlan(activeTree.name, [...next]);
   }
 
   function resetPlan() {
     if (!activeTree) return;
-    setPlans((prev) => ({ ...prev, [activeTree.name]: [] }));
+    setPlan(activeTree.name, []);
   }
 
   return (

@@ -2,6 +2,7 @@
 // Carries character, league, ascendancy plans, and pobb.in guide link — NEVER the OpenRouter API key.
 import { getBuildState, setBuildState } from "../build/store.ts";
 import { pobbId } from "../build/pob.ts";
+import { updatePlans } from "../ascendancies/plans.ts";
 import { codeFromPaste } from "../build/load.ts";
 import { getCharacter, isEmpty, updateCharacter, type Character } from "../character/store.ts";
 import { getSelectedLeague, setSelectedLeague } from "../data/prices.ts";
@@ -96,9 +97,7 @@ export async function applySyncPayload(payload: SyncPayload): Promise<boolean> {
   }
   if (payload.a && typeof payload.a === "object") {
     try {
-      const existing = loadAscPlans() ?? {};
-      const merged = { ...existing, ...payload.a };
-      localStorage.setItem(ASC_PLANS_KEY, JSON.stringify(merged));
+      updatePlans((existing) => ({ ...existing, ...(payload.a as Record<string, number[]>) }));
       changed = true;
     } catch {
       // Ignore storage errors in private mode.
