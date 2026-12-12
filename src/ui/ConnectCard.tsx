@@ -140,6 +140,7 @@ function ConnectControls({ error }: { error?: string }) {
             Stay connected on this device
           </label>
           {paste ? (
+            <>
             <form
               className="connect-paste"
               onSubmit={(e) => {
@@ -164,6 +165,8 @@ function ConnectControls({ error }: { error?: string }) {
                 Use key
               </button>
             </form>
+            {limit === 0 && <p className="connect-small">A pasted key keeps the spend limit it has on openrouter.ai. "Free models only" here means this site only sends to models priced at $0 right now; give the key a limit on openrouter.ai to be sure.</p>}
+            </>
           ) : (
             <button type="button" className="link connect-small" onClick={() => setPaste(true)}>
               I have an OpenRouter key to paste
@@ -252,6 +255,7 @@ function ConnectForVerdicts({ error }: { error?: string }) {
           </button>
         </p>
         {paste && (
+          <>
           <form
             className="connect-paste"
             onSubmit={(e) => {
@@ -276,6 +280,8 @@ function ConnectForVerdicts({ error }: { error?: string }) {
               Use key
             </button>
           </form>
+          {limit === 0 && <p className="connect-small">A pasted key keeps the spend limit it has on openrouter.ai. "Free models only" here means this site only sends to models priced at $0 right now; give the key a limit on openrouter.ai to be sure.</p>}
+          </>
         )}
       </div>
     </section>

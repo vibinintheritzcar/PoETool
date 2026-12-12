@@ -1,7 +1,7 @@
 import { ImagePlus, MessagesSquare, SendHorizontal, Settings2, SquarePen, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ask, HELPER_NAME, relevantCards } from "../ai/agent.ts";
-import { CreditError, forgetKey, FREE_ALLOWANCE, getModel, groupModels, isFreeOnly, loadModels, pickFreeModel, readsImages, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
+import { costsNothing, CreditError, forgetKey, FREE_ALLOWANCE, getModel, groupModels, isFreeOnly, loadModels, pickFreeModel, readsImages, setModel, type ContentPart, type Message, type ModelInfo } from "../ai/openrouter.ts";
 import type { Card } from "../ai/tools.ts";
 import { CardList } from "./Cards.tsx";
 import { CHAT_SAVED_EVENT, CHAT_STORE, CHAT_SYNC_EVENT } from "../ai/chatStore.ts";
@@ -122,7 +122,8 @@ function ModelPicker() {
   const grouped = models ? groupModels(models) : undefined;
   // A free-only key can't pay for anything, so paid models aren't offered.
   const freeOnly = isFreeOnly();
-  const freeList = grouped?.free ?? [];
+  // Only models at $0 right now: the request is refused otherwise (checkFreeOnly).
+  const freeList = (grouped?.free ?? []).filter((m) => !freeOnly || costsNothing(m));
   const paidList = freeOnly ? [] : (grouped?.paid ?? []);
   const premiumList = freeOnly ? [] : (grouped?.premium ?? []);
   const hasCurrent =
