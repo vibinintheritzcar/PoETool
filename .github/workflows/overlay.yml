@@ -106,7 +106,7 @@ jobs:
           - Change any hotkey by pressing the one you want; a side mouse button works too.
 
           - **Install:** download the `.exe` below and run it. The installer isn't signed, so Windows may say it's from an unknown publisher: choose **More info**, then **Run anyway**.
-          - **Safe for the game:** it presses Ctrl+C once when you press the item hotkey, reads the item text and puts your previous clipboard text back. It reads the game's `Client.txt` log and no other game files, never reads game memory and never plays for you. Nothing from the log leaves your PC.
+          - **Safe for the game:** it presses Ctrl+C once when you press the item hotkey, reads the item text and puts back whatever was on your clipboard before (text, pictures, files), unless you copied something new in the meantime. It reads the game's `Client.txt` log and no other game files, never reads game memory and never plays for you. Nothing from the log leaves your PC.
           - **Always up to date:** the windows show the live website, so the app's own updates arrive without reinstalling. From 0.6 on, the overlay also offers its own updates: "Update to …" in the companion or the tray menu installs the next version in one click.
           - **Uninstall** from Windows Settings → Apps like any program.
           NOTES
