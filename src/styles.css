@@ -1768,6 +1768,37 @@ button.row-head {
   color: var(--faint);
 }
 
+.char-select {
+  width: 100%;
+  padding: 6px 9px;
+  cursor: pointer;
+}
+
+.char-select:hover:not(:disabled) {
+  background: var(--raise);
+  border-color: var(--line-strong);
+}
+
+.char-select:focus-visible {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 18%, transparent);
+}
+
+.char-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.char-select option {
+  color: var(--text);
+  background: var(--panel);
+}
+
+.char-field label {
+  cursor: pointer;
+}
+
 .char-field input {
   width: 100%;
   background: var(--sunk);

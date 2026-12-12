@@ -1,6 +1,7 @@
 import { Pencil, Trash2, UserRound } from "lucide-react";
 import { GemTip } from "./GemTip.tsx";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { FALLBACK_CLASSES, loadClassChoices, matchClass, type ClassChoice } from "../character/classes.ts";
 import { CHARACTER_FIELDS, clearCharacter, isEmpty, updateCharacter, useCharacter, type Character } from "../character/store.ts";
 import { HelpTip } from "./HelpTip.tsx";
 
@@ -9,11 +10,91 @@ const show = (c: Character, key: keyof Character) => {
   return Array.isArray(v) ? v.join(", ") : v === undefined ? "" : String(v);
 };
 
+/**
+ * Class and ascendancy are picked from lists: the ascendancy list opens once a class is picked and
+ * holds only that class's ascendancies. A value the chat wrote that isn't in the list stays shown.
+ */
+function ClassPickers({ c, onEdit }: { c: Character; onEdit: () => void }) {
+  const [list, setList] = useState<ClassChoice[]>(FALLBACK_CLASSES);
+  useEffect(() => {
+    let live = true;
+    void loadClassChoices().then((l) => live && setList(l));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const m = matchClass(list, c.class, c.ascendancy);
+  const choice = list.find((x) => x.className === m.class);
+  const ascendancies = choice?.ascendancies ?? [];
+  const oddClass = m.class && !choice ? m.class : undefined;
+  const oddAsc = m.ascendancy && !ascendancies.includes(m.ascendancy) ? m.ascendancy : undefined;
+  return (
+    <>
+      <div className="char-field">
+        <dt>
+          <label htmlFor="char-class">Class</label>
+        </dt>
+        <dd>
+          <select
+            id="char-class"
+            className={`char-select${m.class ? "" : " char-unset"}`}
+            value={m.class ?? ""}
+            onChange={(e) => {
+              const next = list.find((x) => x.className === e.target.value);
+              // A new class clears an ascendancy that isn't one of its own.
+              const keep = next && m.ascendancy && next.ascendancies.includes(m.ascendancy) ? m.ascendancy : "";
+              onEdit();
+              updateCharacter({ class: e.target.value, ascendancy: keep } as Partial<Character>);
+            }}
+          >
+            <option value="">Choose a class</option>
+            {oddClass && <option value={oddClass}>{oddClass}</option>}
+            {list.map((x) => (
+              <option key={x.className} value={x.className}>
+                {x.className}
+              </option>
+            ))}
+          </select>
+        </dd>
+      </div>
+      <div className="char-field">
+        <dt>
+          <label htmlFor="char-ascendancy">Ascendancy</label>
+        </dt>
+        <dd>
+          <select
+            id="char-ascendancy"
+            className={`char-select${m.ascendancy ? "" : " char-unset"}`}
+            value={m.ascendancy ?? ""}
+            disabled={!choice && !oddAsc}
+            title={choice ? undefined : "Choose a class first"}
+            onChange={(e) => {
+              onEdit();
+              updateCharacter({ ascendancy: e.target.value } as Partial<Character>);
+            }}
+          >
+            <option value="">{choice ? "Not yet" : "Choose a class first"}</option>
+            {oddAsc && <option value={oddAsc}>{oddAsc}</option>}
+            {ascendancies.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+        </dd>
+      </div>
+    </>
+  );
+}
+
 /** The player's character. Filled in by the chat; any field can be edited with a click. */
 export function CharacterCard() {
   const c = useCharacter();
   const [editing, setEditing] = useState<keyof Character>();
   const [draft, setDraft] = useState("");
+  // Fields the player is filling in stay open once the card stops being empty (else picking a
+  // class would fold the card away before the ascendancy could be picked).
+  const [open, setOpen] = useState(false);
   const empty = isEmpty(c);
   const title = [c.class, c.ascendancy].filter(Boolean).join(" · ");
   const skills = show(c, "skills");
@@ -21,6 +102,7 @@ export function CharacterCard() {
   const chips = [c.level ? `Level ${c.level}` : "", mainSkill, show(c, "progress")].filter(Boolean);
 
   function start(key: keyof Character) {
+    setOpen(true);
     setEditing(key);
     setDraft(show(c, key));
   }
@@ -31,7 +113,8 @@ export function CharacterCard() {
 
   const fields = (
     <dl className="char-fields">
-      {CHARACTER_FIELDS.map(({ key, label, hint }) => (
+      <ClassPickers c={c} onEdit={() => setOpen(true)} />
+      {CHARACTER_FIELDS.filter(({ key }) => key !== "class" && key !== "ascendancy").map(({ key, label, hint }) => (
         <div key={key} className="char-field">
           <dt>{label}</dt>
           <dd>
@@ -101,7 +184,7 @@ export function CharacterCard() {
               </div>
             )}
           </div>
-          <details className="char-more">
+          <details className="char-more" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
             <summary>Edit details</summary>
             {fields}
           </details>
