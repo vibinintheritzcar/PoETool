@@ -359,3 +359,9 @@ The owner's call: "the build tab should be the first tab, not the item tab."
   `#/loot` links and bookmarks keep working.
 - The first-run tour starts on Build: following a guide is step 1, checking an item becomes step 4.
 - The overlay's item window and the item beam to a linked tab still go to Loot.
+
+## D24. The project is closed (2026-12-12)
+- The owner closed the project: PoE Overlay (poeoverlay.com) already covers what they need.
+- Nothing updates on its own any more: the scheduled "Data update" workflow is disabled in
+  GitHub's Actions settings and Dependabot's config is removed. The open Dependabot PRs were closed.
+- Don't start new work, refresh data or cut releases unless the owner reopens the project.
