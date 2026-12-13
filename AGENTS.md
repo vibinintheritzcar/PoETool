@@ -1,5 +1,8 @@
 # Exile Companion: notes for agents
 
+**Closed on 2026-12-12 (D24).** The owner stopped the project. Don't start new work, refresh data,
+re-enable the Data update workflow or Dependabot, or cut overlay releases unless the owner reopens it.
+
 Read this first. Claude and Codex both work in this repo, so keep it current in every PR.
 
 ## What this is
